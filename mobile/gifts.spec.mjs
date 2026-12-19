@@ -186,7 +186,9 @@ test("swipe moves one photo and a quick follow-up tap works", async ({
 
 test("hero preview works with an empty search result", async ({ page }) => {
   await routes(page, 0);
+  const mounted = page.waitForRequest("**/api/member");
   await page.goto("/bn/");
+  await mounted;
   await expect(page.locator(".tile")).toHaveCount(20);
   await page.locator(".search").fill("zzzzzzzz");
   await expect(page.locator(".tile")).toHaveCount(0);
