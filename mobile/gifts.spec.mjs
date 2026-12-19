@@ -12,7 +12,7 @@ const locales = ["bn", "en", "ar"];
 const three = [0, 2, 4, 5, 6, 9, 10, 15, 18];
 const origin = "https://obocas.test";
 // Exercise the compiled worker without posting test cards to production.
-async function routes(page, theme) {
+async function routes(page, theme, locked = false) {
   const token = "g" + randomBytes(16).toString("base64url");
   const salt = randomBytes(16),
     iv = randomBytes(12);
@@ -35,6 +35,12 @@ async function routes(page, theme) {
   ].join(".");
   const id = createHash("sha256").update(token).digest("hex");
   const env = {
+    ...(locked
+      ? {
+          GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
+          GOOGLE_VAULT_SECRET: "a".repeat(64),
+        }
+      : {}),
     DB: {
       prepare: () => ({
         all: () => ({ results: [] }),
@@ -262,3 +268,15 @@ for (const lang of locales)
     await page.locator(".gift-shelf .unseal").tap();
     await expect(page.locator(".experience .reveal-control")).toBeVisible();
   });
+test("Google required except for gift recipients", async ({ page }) => {
+  const token = await routes(page, 1, true);
+  await page.goto("/bn/pink/");
+  await expect(page.locator("#signin")).toBeAttached();
+  await expect(page.locator(".birthday-hero")).toHaveCount(0);
+  await page.goto("/en/#" + token);
+  await expect(page.locator(".experience .reveal-control")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.locator(".account")).toHaveCount(0);
+  await page.locator(".experience .reveal-control").tap();
+});

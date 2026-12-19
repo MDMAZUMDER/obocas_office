@@ -1,0 +1,154 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+const keys = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/oauth2/v3/certs"),
+);
+const hex = (b) =>
+  Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(2, "0")).join(
+    "",
+  );
+const bytes = (s) => new TextEncoder().encode(s);
+const digest = async (s) =>
+  hex(await crypto.subtle.digest("SHA-256", bytes(s)));
+const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const cookie = (id, seconds) =>
+  "__Host-obocas=" +
+  id +
+  "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" +
+  seconds;
+function json(data, status = 200, set) {
+  const headers = {
+    "Cache-Control": "private,no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (set) headers["Set-Cookie"] = set;
+  return Response.json(data, { headers, status });
+}
+export async function googleGate(req, env) {
+  const { origin, pathname: p } = new URL(req.url);
+  const client = env.GOOGLE_CLIENT_ID;
+  if (!client) return p === "/api/session" ? json({ enabled: false }) : null;
+  const get = req.method === "GET";
+  if (
+    get &&
+    (/^\/api\/(cards|boxes)\/[a-f0-9]{64}$/.test(p) ||
+      /^\/(en|ar|bn)\/open\/?$/.test(p) ||
+      p.startsWith("/_next/static/") ||
+      p === "/")
+  )
+    return null;
+  if (
+    !/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(client) ||
+    !(env.GOOGLE_VAULT_SECRET?.length >= 32)
+  )
+    return json({}, 503);
+  const sid = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-obocas=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const token = sid ? await digest(sid) : "";
+  const sql = (s, ...args) => env.DB.prepare(s).bind(...args);
+  const fail = () => json({}, 401);
+  if (p === "/api/logout" || p === "/api/google") {
+    if (
+      req.method !== "POST" ||
+      req.headers.get("origin") !== origin ||
+      req.headers.get("content-type") !== "application/json"
+    )
+      return fail();
+    if (p === "/api/logout") {
+      if (token)
+        await sql("DELETE FROM google_sessions WHERE token=?", token).run();
+      return json({}, 200, cookie("", 0));
+    }
+    if (!sid || Number(req.headers.get("content-length") ?? Infinity) > 10000)
+      return fail();
+    let claims;
+    try {
+      const { credential } = await req.json();
+      const { payload } = await jwtVerify(credential, keys, {
+        issuer: ["https://accounts.google.com", "accounts.google.com"],
+        audience: client,
+        algorithms: ["RS256"],
+        requiredClaims: ["exp", "sub", "iat"],
+        maxTokenAge: "10m",
+      });
+      if (
+        payload.nonce !== token ||
+        !payload.sub ||
+        payload.email_verified !== true ||
+        (payload.azp && payload.azp !== client)
+      )
+        return fail();
+      claims = payload;
+    } catch {
+      return fail();
+    }
+    const session = random();
+    await sql(
+      "DELETE FROM google_sessions WHERE expires<=unixepoch() OR token=?",
+      token,
+    ).run();
+    await sql(
+      "INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+604800)",
+      await digest(session),
+      claims.sub,
+      String(claims.name || "Google").slice(0, 70),
+    ).run();
+    return json({}, 200, cookie(session, 604800));
+  }
+  const row =
+    token &&
+    (await sql(
+      "SELECT subject,display_name FROM google_sessions WHERE token=? AND expires>unixepoch()",
+      token,
+    ).first());
+  if (row) {
+    if (p !== "/api/session") return null;
+    const h = await crypto.subtle.importKey(
+      "raw",
+      bytes(env.GOOGLE_VAULT_SECRET),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const key = hex(
+      await crypto.subtle.sign(
+        "HMAC",
+        h,
+        bytes("obocas-google:" + row.subject),
+      ),
+    );
+    const owner = await digest(await digest("login:" + key));
+    await sql("INSERT OR IGNORE INTO members(id) VALUES(?)", owner).run();
+    return json({ enabled: true, key, name: row.display_name });
+  }
+  if (!get || !/^\/(en|bn|ar)(\/(pink|support|gifts))?\/?$/.test(p))
+    return fail();
+  const lang = p.split("/")[1],
+    nonce = sid || random();
+  const title = {
+    en: "Sign in to OBocas",
+    bn: "OBocas-এ লগইন করুন",
+    ar: "تسجيل الدخول إلى OBocas",
+  }[lang];
+  return new Response(
+    `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:linear-gradient(135deg,#fff7ed,#ffeaf3,#faf0ff);color:#46263c;font-family:system-ui}main{text-align:center;background:white;padding:42px 12px;border-radius:30px;box-shadow:0 12px 46px #87235c16;width:min(86%,410px)}b{color:#b52960;font-size:38px}h1{font-size:22px;margin:20px 0 30px}#signin{display:flex;justify-content:center}</style>
+<main><b>♡ OBocas</b><h1>${title}</h1><div id="signin"></div><p role="alert"></p></main>
+<script>
+if(/^#(?:[kg][\\w-]{22}$|[vp]1\\.)/.test(location.hash))location.replace('/${lang}/open/'+location.hash);
+else{
+const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
+const error=()=>document.querySelector('p').textContent=${JSON.stringify({ en: "Sign-in failed. Reload to retry.", bn: "লগইন হয়নি। পেজটি আবার খুলুন।", ar: "تعذر الدخول. أعد تحميل الصفحة." }[lang])};
+s.onerror=error;s.onload=()=>{google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok)location.reload();else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{theme:"outline",size:"large",shape:"pill",locale:"${lang}"})};document.head.append(s)}
+</script></html>`,
+    {
+      headers: {
+        "Content-Type": "text/html;charset=utf-8",
+        "Cache-Control": "private,no-store",
+        "Set-Cookie": cookie(nonce, 600),
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin",
+      },
+    },
+  );
+}

@@ -1,0 +1,89 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import { googleGate } from "../worker/google.mjs";
+
+test("Google gate, verified identity, public recipient, session revocation", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  for (const name of ["0001_members", "0002_sessions"])
+    db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
+  const client = "test.apps.googleusercontent.com",
+    origin = "https://obocas.test";
+  const env = {
+    GOOGLE_CLIENT_ID: client,
+    GOOGLE_VAULT_SECRET: "a".repeat(64),
+    DB: {
+      prepare: (s) => ({
+        bind: (...args) => ({
+          first: () => db.prepare(s).get(...args),
+          run: () => db.prepare(s).run(...args),
+        }),
+      }),
+    },
+  };
+  function call(path, cookie = "", data) {
+    const body = JSON.stringify(data);
+    return googleGate(
+      new Request(origin + path, {
+        method: body ? "POST" : "GET",
+        headers: {
+          cookie,
+          origin,
+          "content-type": "application/json",
+          "content-length": String(body?.length || 0),
+        },
+        body,
+      }),
+      env,
+    );
+  }
+  const response = await call("/bn/gifts/");
+  const cookie = response.headers.get("set-cookie").split(";")[0];
+  const html = await response.text();
+  const nonce = html.match(/nonce:'([a-f0-9]+)'/)[1];
+  assert.match(html, /লগইন/);
+  assert.equal(await call("/bn/open/"), null);
+  assert.equal(await call("/api/cards/" + "b".repeat(64)), null);
+  assert.equal(
+    (await call("/api/cards/" + "b".repeat(64), "", {})).status,
+    401,
+  );
+  assert.equal((await call("/api/member")).status, 401);
+  const { privateKey, publicKey } = await generateKeyPair("RS256");
+  const jwk = await exportJWK(publicKey);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ keys: [{ ...jwk, kid: "test" }] }),
+  );
+  const credential = await new SignJWT({
+    nonce,
+    email_verified: true,
+    name: "Demo",
+  })
+    .setSubject("user123")
+    .setIssuedAt()
+    .setExpirationTime("5m")
+    .setAudience(client)
+    .setIssuer("https://accounts.google.com")
+    .setProtectedHeader({ alg: "RS256", kid: "test" })
+    .sign(privateKey);
+  assert.equal(
+    (
+      await call("/api/google", "__Host-obocas=" + "0".repeat(64), {
+        credential,
+      })
+    ).status,
+    401,
+  );
+  const signed = await call("/api/google", cookie, { credential });
+  assert.equal(signed.status, 200);
+  const sid = signed.headers.get("set-cookie").split(";")[0];
+  assert.equal(await call("/bn/gifts/", sid), null);
+  const account = await (await call("/api/session", sid)).json();
+  assert.equal(account.name, "Demo");
+  assert.match(account.key, /^[0-9a-f]{64}$/);
+  assert.equal((await call("/api/logout", sid, {})).status, 200);
+  assert.equal((await call("/api/session", sid)).status, 401);
+  db.close();
+});

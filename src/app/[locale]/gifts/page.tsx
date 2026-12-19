@@ -49,7 +49,7 @@ export default function Gifts() {
         url=""
         name=""
         restore
-        controls={(open, saved, signedIn, busy) => {
+        controls={(open, saved, signedIn, busy, profile, signOut) => {
           const items = new Map((local ?? []).map((link) => [link, ""]));
           for (const g of saved) items.set(g.link, g.name);
           return (
@@ -110,11 +110,17 @@ export default function Gifts() {
                     </a>
                   </div>
                 )}
+                {profile && <p dir="auto">{profile}</p>}
                 <button className="manage" onClick={() => open("gifts")}>
                   {signedIn
                     ? w("Manage account", "অ্যাকাউন্ট দেখুন", "إدارة الحساب")
                     : w("Sign in or join", "লগইন বা নিবন্ধন", "دخول أو تسجيل")}
                 </button>
+                {profile && (
+                  <button className="manage" disabled={busy} onClick={signOut}>
+                    {w("Sign out", "লগআউট", "خروج")}
+                  </button>
+                )}
               </div>
               <footer>
                 {logo}

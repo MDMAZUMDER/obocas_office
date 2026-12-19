@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  cpSync,
-  readFileSync,
-  writeFileSync,
-  readdirSync,
-} from "node:fs";
+import { mkdirSync, cpSync, readFileSync, readdirSync } from "node:fs";
 const assets = {};
 for (const path of readdirSync("out", { recursive: true })) {
   if (/\.woff2?$/.test(path))
@@ -15,15 +9,13 @@ for (const path of readdirSync("out", { recursive: true })) {
 mkdirSync("dist/server", { recursive: true });
 for (const folder of [".openai", "drizzle"])
   cpSync(folder, "dist/" + folder, { recursive: true });
-writeFileSync(
-  "dist/server/index.js",
-  "const assets=" +
-    JSON.stringify(assets) +
-    ";\n" +
-    readFileSync("worker/members.mjs", "utf8") +
-    "\n" +
-    readFileSync("worker/index.mjs", "utf8").replace(
-      /^import .*members.mjs.*$/m,
-      "",
-    ),
-);
+const { build } = await import("esbuild");
+await build({
+  entryPoints: ["worker/index.mjs"],
+  outfile: "dist/server/index.js",
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  banner: { js: "const assets=" + JSON.stringify(assets) + ";" },
+});

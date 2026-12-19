@@ -5,6 +5,7 @@ import worker from "../dist/server/index.js";
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("drizzle/0000_cards.sql", "utf8"));
 db.exec(readFileSync("drizzle/0001_members.sql", "utf8"));
+db.exec(readFileSync("drizzle/0002_sessions.sql", "utf8"));
 const objects = new Map();
 const env = {
   DB: {

@@ -1031,3 +1031,35 @@ footer b {
   min-width: 44px;
   min-height: 44px;
 }
+
+.studio .account dialog {
+  background: linear-gradient(160deg, #fff1f6, white 240px);
+  border: 1px solid #ffe2ef;
+  box-shadow: 0 22px 84px #36092130;
+  text-align: start;
+}
+.account .desk h2 {
+  font-family: "DM Serif Display", "Hind Siliguri", serif;
+  color: #50223e;
+}
+.account .desk :is(input, textarea) {
+  background: white;
+  color: #352039;
+  border: 1px solid #dfc6d2;
+  border-radius: 14px;
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+}
+.account .desk button:not(.plain) {
+  background: #af2359;
+  border-radius: 22px;
+  color: white;
+  min-height: 46px;
+}
+.account .desk :is(a, button.plain) {
+  color: #922253;
+}
+.account .desk :is(.secret, .ticket) {
+  background: #fff1f6;
+}

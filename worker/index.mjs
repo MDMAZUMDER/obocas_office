@@ -1,6 +1,9 @@
+import { googleGate } from "./google.mjs";
 import { memberEndpoint } from "./members.mjs";
 export default {
   async fetch(request, env) {
+    const gated = await googleGate(request, env);
+    if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
     if (path === "/api/member") return memberEndpoint(request, env);
     const respond = (body, status = 200, type = "text/plain") =>
@@ -79,7 +82,7 @@ export default {
     const file =
       path === "/"
         ? "/index.html"
-        : /^\/(ar|bn|en)(?:\/(?:pink|support|gifts))?\/?$/.test(path)
+        : /^\/(ar|bn|en)(?:\/(?:pink|support|gifts|open))?\/?$/.test(path)
           ? path.replace(/\/$/, "") + "/index.html"
           : path;
     if (!Object.hasOwn(assets, file)) return respond("Not found", 404);

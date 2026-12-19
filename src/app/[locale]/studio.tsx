@@ -41,7 +41,13 @@ function Parcel() {
     </svg>
   );
 }
-export default function Studio({ pink = false }: { pink?: boolean }) {
+export default function Studio({
+  pink = false,
+  recipientOnly = false,
+}: {
+  pink?: boolean;
+  recipientOnly?: boolean;
+}) {
   const Gallery = pink ? PinkLibrary : Library;
   const suffix = pink ? "/pink/" : "/";
   const t = useTranslations("Gift"),
@@ -58,6 +64,10 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
     [copied, copy] = useState(false);
   useEffect(() => {
     function sync() {
+      if (recipientOnly && !location.hash) {
+        location.replace("/" + locale + "/");
+        return;
+      }
       hash(location.hash.slice(1));
       open(false);
       unlock(false);
@@ -155,6 +165,7 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
       wait(false);
     }
   }
+  if (recipientOnly && !fragment) return null;
   return (
     <div className={!pink && !fragment && browse ? "studio blue" : "studio"}>
       {!pink && !fragment && browse && <Banner />}
@@ -195,7 +206,7 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
             </a>
           ))}
         </nav>
-        {(!fragment || opened) && (
+        {!recipientOnly && (!fragment || opened) && (
           <Account
             supportHref={
               !fragment && browse ? "/" + locale + "/support/" : undefined
@@ -271,7 +282,7 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
                   </strong>
                 </article>
               )}
-              {(!fragment || opened) && (
+              {!recipientOnly && (!fragment || opened) && (
                 <Story key={"story-" + card.theme} card={card} />
               )}
               {!fragment && !url && (

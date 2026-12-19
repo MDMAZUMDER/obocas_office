@@ -21,6 +21,8 @@ export function Account({
     saved: Shelf["gifts"],
     signedIn: boolean,
     loading: boolean,
+    profile: string,
+    signOut: () => Promise<void>,
   ) => React.ReactNode;
 }) {
   const w = useWords(),
@@ -34,6 +36,10 @@ export function Account({
     [status, notify] = useState(""),
     [question, ask] = useState(""),
     [local, setLocal] = useState<string[]>([]);
+  const [google, setGoogle] = useState<{ key: string; name: string } | null>(
+    null,
+  );
+  const [checking, check] = useState(true);
   const staff = tab === "staff";
   const account = w("My account", "আমার অ্যাকাউন্ট", "حسابي");
   const support = w("Support", "সাপোর্ট", "الدعم");
@@ -54,7 +60,11 @@ export function Account({
       update(result);
       setKey(secret);
       type("");
-      if (!["reply", "inbox", "approve", "reject"].includes(action)) {
+      if (
+        !google &&
+        !checking &&
+        !["reply", "inbox", "approve", "reject"].includes(action)
+      ) {
         try {
           sessionStorage.setItem("obocas-member", secret);
         } catch {}
@@ -111,7 +121,10 @@ export function Account({
       setLocal(historyLinks());
     } catch {}
     dialog.current?.showModal();
-    if (mode !== "staff") {
+    if (mode !== "staff" && checking) return;
+    if (mode !== "staff" && google) {
+      void run("list", google.key);
+    } else if (mode !== "staff") {
       try {
         const last = sessionStorage.getItem("obocas-member");
         if (last) void run("list", last);
@@ -119,16 +132,64 @@ export function Account({
     }
   }
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("staff") === "1")
+    const staffMode = new URLSearchParams(location.search).get("staff") === "1";
+    if (staffMode) {
+      check(false);
       launch("staff");
-    else if (restore) {
-      try {
-        const last = sessionStorage.getItem("obocas-member");
-        if (last) void run("list", last);
-      } catch {}
+      return;
     }
+    let active = true;
+    const reload = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", reload);
+    fetch("/api/session", { cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 401) {
+          location.reload();
+          return;
+        }
+        if (!r.ok) throw Error();
+        const session = await r.json();
+        if (!active) return;
+        if (session.enabled) {
+          setGoogle(session);
+          setKey(session.key);
+          if (restore || dialog.current?.open) void run("list", session.key);
+        } else if (restore || dialog.current?.open) {
+          const last = sessionStorage.getItem("obocas-member");
+          if (last) void run("list", last);
+        }
+      })
+      .catch(() => {
+        if (active) notify(w("Please reload", "আবার লোড করুন", "أعد التحميل"));
+      })
+      .finally(() => {
+        if (active) check(false);
+      });
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", reload);
+    };
   }, []);
-  function logout() {
+  async function logout() {
+    if (google) {
+      wait(true);
+      try {
+        const r = await fetch("/api/logout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!r.ok) throw Error();
+        sessionStorage.removeItem("obocas-member");
+        location.reload();
+      } catch {
+        notify(w("Try again", "আবার চেষ্টা করুন", "حاول مجددا"));
+        wait(false);
+      }
+      return;
+    }
     if (!staff)
       try {
         sessionStorage.removeItem("obocas-member");
@@ -143,7 +204,14 @@ export function Account({
   return (
     <div className="account">
       {controls ? (
-        controls(launch, data.gifts, !!key, busy)
+        controls(
+          launch,
+          data.gifts,
+          !!key,
+          busy || checking,
+          google?.name || "",
+          logout,
+        )
       ) : (
         <>
           {" "}
@@ -175,7 +243,7 @@ export function Account({
         onClose={() => {
           show(false);
           type("");
-          if (staff) logout();
+          if (staff) void logout();
         }}
         onCancel={(e) => {
           if (busy) e.preventDefault();
@@ -208,7 +276,9 @@ export function Account({
             </>
           )}
           <fieldset disabled={busy}>
-            {!key ? (
+            {checking ? (
+              <p>…</p>
+            ) : !key ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -251,6 +321,7 @@ export function Account({
               </form>
             ) : (
               <>
+                {google && <strong dir="auto">{google.name}</strong>}
                 <div className="bar">
                   <button
                     className="plain"
@@ -258,7 +329,7 @@ export function Account({
                   >
                     {w("Refresh", "আপডেট দেখুন", "تحديث")}
                   </button>
-                  {!staff && (
+                  {!staff && !google && (
                     <button className="plain" onClick={() => show(!showKey)}>
                       {code}
                     </button>
@@ -303,6 +374,67 @@ export function Account({
                 )}
                 {tab === "gifts" ? (
                   <>
+                    {google && (
+                      <details>
+                        <summary>
+                          {w(
+                            "Import old gifts",
+                            "পুরোনো গিফট আনুন",
+                            "استيراد الهدايا القديمة",
+                          )}
+                        </summary>
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            wait(true);
+                            try {
+                              const previous = await member(
+                                input.trim(),
+                                "list",
+                              );
+                              const existing = new Set(
+                                data.gifts.map((g) => g.link),
+                              );
+                              let result = data;
+                              for (const g of previous.gifts)
+                                if (!existing.has(g.link)) {
+                                  result = await member(
+                                    key,
+                                    "save",
+                                    g.link,
+                                    g.name,
+                                  );
+                                  update(result);
+                                }
+                              notify(sent);
+                              type("");
+                            } catch {
+                              notify(
+                                w(
+                                  "Check your old code and retry.",
+                                  "পুরোনো কোড দেখে আবার চেষ্টা করুন।",
+                                  "تحقق من الرمز القديم وحاول مجددًا.",
+                                ),
+                              );
+                            } finally {
+                              wait(false);
+                            }
+                          }}
+                        >
+                          <label>
+                            {code}
+                            <input
+                              required
+                              autoComplete="off"
+                              type="password"
+                              value={input}
+                              onChange={(e) => type(e.target.value)}
+                            />
+                          </label>
+                          <button>{w("Import", "আনুন", "استيراد")}</button>
+                        </form>
+                      </details>
+                    )}
                     {path && (
                       <button
                         disabled={data.gifts.some((g) => g.link === path)}
