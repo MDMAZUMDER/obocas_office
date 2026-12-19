@@ -1,16 +1,29 @@
-export type Card = { theme: number; to: string; from: string; note: string };
+export type Card = {
+  theme: number;
+  to: string;
+  from: string;
+  note: string;
+  date?: string;
+  reasons?: string[];
+  photos?: string[];
+  captions?: string[];
+  song?: string;
+  movie?: string;
+  milestones?: string;
+  font?: number;
+};
 const encoder = new TextEncoder();
 function encode(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/, "");
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 24576)
+    out += btoa(String.fromCharCode(...bytes.subarray(i, i + 24576)));
+  return out.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 function decode(value: string) {
-  return Uint8Array.from(
-    atob(value.replaceAll("-", "+").replaceAll("_", "/")),
-    (c) => c.charCodeAt(0),
-  );
+  const raw = atob(value.replaceAll("-", "+").replaceAll("_", "/"));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>) {
   const base = await crypto.subtle.importKey(
@@ -46,7 +59,7 @@ export async function readCard(
   fragment: string,
   password: string,
 ): Promise<Card> {
-  if (fragment.length > 2600) throw Error();
+  if (fragment.length > 12000000) throw Error();
   const [version, a, b, c, ...rest] = fragment.split(".");
   let bytes;
   if (version === "v1" && b === undefined) bytes = decode(a);
@@ -64,15 +77,84 @@ export async function readCard(
     );
   else throw Error();
   const card = JSON.parse(new TextDecoder().decode(bytes));
-  if (![0, 1, 2, 3].includes(card.theme)) throw Error();
+  if (!Number.isInteger(card.theme) || card.theme < 0 || card.theme > 19)
+    throw Error();
+  for (const field of ["photos", "captions", "reasons"]) {
+    const list = card[field];
+    if (
+      list !== undefined &&
+      (!Array.isArray(list) ||
+        list.length > 6 ||
+        list.some(
+          (x) =>
+            typeof x !== "string" ||
+            (field === "photos"
+              ? !/^data:image\/(jpeg|png|webp);base64,/.test(x)
+              : x.length > 160),
+        ))
+    )
+      throw Error();
+  }
+  for (const field of ["date", "milestones", "song", "movie"])
+    if (card[field] !== undefined && typeof card[field] !== "string")
+      throw Error();
+  if (card.song && !/^data:audio\/(mpeg|wav|ogg|mp4);base64,/.test(card.song))
+    throw Error();
+  if (card.movie && !/^data:video\/(mp4|webm);base64,/.test(card.movie))
+    throw Error();
+  if (card.date && !Number.isFinite(Date.parse(card.date))) throw Error();
+  if (card.font !== undefined && ![0, 1, 2].includes(card.font)) throw Error();
   for (const key of ["to", "from", "note"]) {
     const value = card[key];
     if (
       typeof value !== "string" ||
       !value.trim() ||
-      value.length > (key === "note" ? 300 : 40)
+      value.length > (key === "note" ? 1500 : 40)
     )
       throw Error();
   }
   return card;
+}
+
+// Only the digest is sent to storage. The random key stays in the URL fragment.
+async function endpoint(token: string) {
+  const hash = await crypto.subtle.digest("SHA-256", encoder.encode(token));
+  return (
+    "/api/cards/" +
+    Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("")
+  );
+}
+export async function saveGift(card: Card, password: string, limited = false) {
+  const token =
+    (password ? "k" : "g") + encode(crypto.getRandomValues(new Uint8Array(16)));
+  const body = await seal(card, token + password);
+  if (body.length > 12000000) throw Error();
+  const route = await endpoint(token);
+  const response = await fetch(
+    limited || body.length > 2500 ? route.replace("/cards/", "/boxes/") : route,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        ...(limited ? { "X-Gift-Days": "90" } : {}),
+      },
+      body,
+    },
+  );
+  if (response.status !== 201) throw Error();
+  return token;
+}
+export async function loadGift(token: string, password: string) {
+  if (!/^[kg][\w-]{22}$/.test(token)) return readCard(token, password);
+  const route = await endpoint(token);
+  let response = await fetch(route);
+  if (response.status === 404)
+    response = await fetch(route.replace("/cards/", "/boxes/"));
+  if (response.status === 410) throw Error("expired");
+  if (!response.ok) throw Error();
+  const body = await response.text();
+  if (!body.startsWith("p1.")) throw Error();
+  return readCard(body, token + password);
 }

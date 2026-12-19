@@ -1,0 +1,660 @@
+body .studio.blue {
+  --gutter: max(6vw, calc((100vw - 1160px) / 2));
+  --sea: #296bdc;
+  --night: #2e2640;
+  --sky: #e8f1ff;
+  background: linear-gradient(#e9f2ff, #f6f9ff 640px);
+  padding: 0 var(--gutter);
+  color: var(--night);
+}
+.blue .notice,
+.blue footer,
+.blue .trust,
+.blue .steps,
+.blue .reviews,
+.blue .guide {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  max-width: none;
+}
+.notice {
+  background: #367be4;
+  color: white;
+  text-align: center;
+  padding-block: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.notice i {
+  margin-inline: 22px;
+  color: #fff6c8;
+}
+.studio.blue header {
+  height: 100px;
+  position: relative;
+  z-index: 2;
+}
+.blue .wordmark {
+  font-size: 39px;
+}
+.blue .wordmark i {
+  font-size: 24px;
+}
+.studio.blue header .browse,
+.blue .start,
+.blue .toggle-list {
+  order: 3;
+  color: white;
+  background: var(--sea);
+  padding: 13px 23px;
+  border-radius: 36px;
+  margin: 0;
+  font-weight: 700;
+  box-shadow: 0 5px 12px #1a65d52b;
+}
+.blue header .account {
+  background: #fff;
+  border: 1px solid #d3e2f8;
+  border-radius: 34px;
+  padding-inline: 16px;
+}
+.studio.blue header .account > .plain,
+.blue header nav a {
+  color: #302945;
+  font-weight: 600;
+}
+.studio.blue header nav [aria-current] {
+  background: #377ce6;
+  color: white;
+}
+.blue header nav {
+  font-size: 14px;
+}
+.front {
+  min-height: 510px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4%;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  padding-block: 24px 40px;
+}
+.snowline {
+  position: absolute;
+  inset: 0 calc(-1 * var(--gutter));
+  background:
+    radial-gradient(#589afa48 1.6px, transparent 2px) 8px 16px/177px 121px,
+    radial-gradient(white 2px, transparent 3px) 40px 11px/213px 152px;
+  z-index: -2;
+  pointer-events: none;
+}
+.snowline svg {
+  width: 100%;
+  height: 110px;
+  position: absolute;
+  bottom: 0;
+}
+.trees {
+  position: absolute;
+  bottom: -8px;
+  inset-inline: calc(-1 * var(--gutter));
+  z-index: -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+.trees .drawing {
+  margin: 0;
+  width: min(18vw, 240px);
+  transform: translateX(20%);
+}
+.trees .drawing:first-child {
+  width: min(12vw, 160px);
+  transform: translateX(-28%);
+}
+[dir="rtl"] .trees {
+  transform: scaleX(-1);
+  direction: ltr;
+}
+.blue .intro {
+  padding-bottom: 20px;
+}
+.blue .intro small,
+.blue .catalog-heading small,
+.blue .steps small,
+.blue .reviews > small {
+  color: #235dad;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.blue small:not(:lang(en)) {
+  letter-spacing: normal;
+}
+.blue .intro h1,
+.blue .library h2:not(.opening h2, article h2) {
+  font:
+    400 clamp(43px, 4.75vw, 71px)/1.03 "DM Serif Display",
+    "Hind Siliguri",
+    Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  color: var(--night);
+  margin: 15px 0;
+}
+.blue .intro h1:not(:lang(en)),
+.blue .library h2:not(:lang(en), .opening h2, article h2) {
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.22;
+}
+.intro h1 em {
+  color: #3779e7;
+}
+.intro h1 em:not(:lang(en)) {
+  font-style: normal;
+}
+.intro p {
+  font-size: 18px;
+  line-height: 1.55;
+  color: #525670;
+  max-width: 420px;
+}
+.intro .start {
+  margin: 22px 0 12px;
+  font-size: 18px;
+}
+.intro .hint {
+  font-size: 14px;
+}
+.deck {
+  width: 100%;
+  text-align: center;
+  position: relative;
+}
+.phones {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  container-type: inline-size;
+  padding-block: 10px;
+}
+.mock {
+  grid-area: 1/1;
+  width: min(44cqw, 226px);
+  aspect-ratio: 0.535;
+  border: 4px solid #242330;
+  border-radius: 12% / 6.5%;
+  background:
+    radial-gradient(circle at 88% 15%, #ffffff8c 0 4%, transparent 4.5%),
+    linear-gradient(165deg, #ffffff36, transparent 70%), var(--paper);
+  box-shadow: 0 14px 24px #34396233;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  position: relative;
+  animation: show 0.3s ease-out;
+}
+.mock i {
+  position: absolute;
+  top: 3%;
+  width: 28%;
+  height: 3%;
+  border-radius: 50px;
+  background: #262331;
+}
+.mock .drawing,
+.mock .friends {
+  width: 80%;
+  margin: 0;
+}
+.mock strong {
+  font:
+    600 clamp(17px, 4cqw, 24px)/1.23 Fredoka,
+    "Hind Siliguri",
+    sans-serif;
+  color: var(--tone);
+  padding-inline: 10%;
+}
+.mock button {
+  background: #c82d68;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 34px;
+  padding: 10px 17px;
+  min-height: 44px;
+}
+.mock.theme8 {
+  --paper: #beddff;
+  --tone: #b72c5c;
+}
+.mock.phone-1,
+.mock.phone1 {
+  transform: translateX(-48%) rotate(-10deg) scale(0.86);
+  z-index: -1;
+  box-shadow: 0 8px 16px #36476621;
+  filter: saturate(0.8);
+  animation: none;
+}
+.mock.phone1 {
+  transform: translateX(48%) rotate(10deg) scale(0.86);
+}
+.picker {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+.picker button.plain,
+.blue .rail-btn {
+  height: 44px;
+  width: 44px;
+  flex: none;
+  font: 28px Arial;
+  line-height: 1;
+  text-decoration: none;
+  background: #fff;
+  border-radius: 50%;
+  color: #303958;
+  box-shadow: 0 4px 12px #20335c1c;
+}
+[dir="rtl"] .picker button,
+[dir="rtl"] .rail-btn {
+  transform: scaleX(-1);
+}
+.picker b {
+  font-size: 15px;
+}
+.studio.blue .library {
+  margin-top: 0;
+  padding-block: 86px 0;
+  border: 0;
+}
+.blue .library h2:not(.opening h2, article h2) {
+  font-size: clamp(32px, 3.4vw, 50px);
+}
+.blue .filters button[aria-pressed="true"] {
+  background: #306fd6;
+  border-color: #306fd6;
+}
+.blue .filters button[aria-pressed="false"],
+.blue .little-help summary {
+  color: #424963;
+}
+.blue .filters button[aria-pressed="false"],
+.blue .catalog-heading input.search {
+  border-color: #d6dfef;
+}
+.rail {
+  position: relative;
+}
+.blue .shelf {
+  gap: 18px;
+  padding-bottom: 28px;
+}
+.blue .library:not(.expanded) .shelf {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.listing {
+  background: white;
+  box-shadow: 0 6px 16px #324b7310;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex: 0 0 calc(24% - 14px);
+  scroll-snap-align: start;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #e6eefa;
+}
+.blue .listing button.tile {
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  flex: 1 0 auto;
+  background: #fff;
+  border-radius: 0;
+  justify-content: start;
+}
+.blue .tile:hover {
+  transform: none;
+}
+.blue .listing .print {
+  display: grid;
+  width: 100%;
+  border-radius: 0;
+  aspect-ratio: 1.08;
+}
+.blue .tile-caption {
+  padding: 16px;
+  align-items: start;
+  flex: 0;
+  color: var(--night);
+}
+.listing-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 16px;
+}
+.listing-actions button {
+  font-size: 14px;
+  flex: 1;
+  padding: 7px 5px;
+  border-radius: 11px;
+  background: var(--sea);
+  min-height: 44px;
+}
+.listing-actions button:first-child {
+  color: var(--night);
+  border: 1px solid #dbe3ee;
+  background: white;
+}
+.rail-btn {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline-start: -22px;
+}
+.rail-btn.next {
+  inset-inline-start: auto;
+  inset-inline-end: -22px;
+}
+.blue .toggle-list {
+  display: block;
+  margin: 8px auto 70px;
+}
+.blue .trust {
+  background: #e5efff;
+  display: flex;
+  justify-content: space-around;
+  gap: 15px;
+  padding-block: 30px;
+}
+.trust b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.trust i {
+  font: 24px Georgia;
+  border-radius: 50%;
+  background: #fff;
+  color: #286cd9;
+  width: 40px;
+  text-align: center;
+  line-height: 40px;
+}
+.blue .steps,
+.blue .reviews,
+.blue .guide {
+  background: white;
+  padding-block: 80px;
+}
+.blue .steps > div,
+.blue .reviews > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 34px;
+}
+.steps section,
+.reviews blockquote {
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #dee6f2;
+  overflow-wrap: anywhere;
+}
+.steps section > div {
+  background: var(--paper, #ffe3ee);
+  border-radius: 10px;
+  position: relative;
+}
+.steps section:nth-child(2) > div {
+  background: #ece5ff;
+}
+.steps section:nth-child(3) > div {
+  background: #fff1c7;
+}
+.steps section b {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 14px;
+  color: #8f4864;
+}
+.steps .drawing {
+  width: 148px;
+}
+.steps h3 {
+  font-size: 21px;
+  margin: 16px 0 6px;
+  font-weight: 700;
+}
+.steps p {
+  color: #515772;
+}
+.blue .reviews {
+  background: #e5efff;
+}
+.reviews blockquote {
+  position: relative;
+  font:
+    italic 21px/1.6 Georgia,
+    "Hind Siliguri",
+    serif;
+  box-shadow: 0 10px 15px #32386413;
+  padding: 25px;
+}
+.reviews blockquote:not(:lang(en)) {
+  font-style: normal;
+}
+.reviews blockquote small {
+  display: block;
+  margin-top: 18px;
+  font:
+    600 14px "Hind Siliguri",
+    Arial;
+  color: #697289;
+}
+.reviews blockquote:before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 28px;
+  top: -8px;
+  width: 68px;
+  height: 17px;
+  transform: rotate(-6deg);
+  background: repeating-linear-gradient(50deg, #81affd 0 5px, #f1f7ff 5px 9px);
+}
+.blue .guide {
+  display: block;
+}
+.blue .guide h2 {
+  text-align: center;
+  padding-bottom: 18px;
+}
+.blue .guide details {
+  max-width: 860px;
+  margin: 10px auto;
+  background: #f1f6ff;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 24px;
+}
+.blue .guide summary {
+  color: #29293d;
+  font-size: 17px;
+}
+.blue footer {
+  background: #322b42;
+  color: white;
+  padding-block: 52px;
+  justify-content: start;
+  gap: 26px;
+  font-size: 16px;
+}
+.blue footer b {
+  margin-inline-end: auto;
+  color: white;
+}
+@media (max-width: 1024px) {
+  .listing {
+    flex-basis: 30%;
+  }
+  .studio.blue header {
+    gap: 8px;
+  }
+  .blue header .account {
+    padding-inline: 6px;
+  }
+  .blue .listing-actions {
+    flex-wrap: wrap;
+  }
+  .blue .steps > div,
+  .blue .reviews > div {
+    gap: 12px;
+  }
+  .front {
+    min-height: 425px;
+  }
+  .trees {
+    opacity: 0.65;
+  }
+}
+@media (max-width: 760px) {
+  body .studio.blue {
+    --gutter: 5vw;
+  }
+  .studio.blue header {
+    height: auto;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding-block: 18px;
+    gap: 12px 6px;
+  }
+  .studio.blue header nav {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .studio.blue header .account {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    padding: 0 4px;
+  }
+  .studio.blue header .browse {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 14px;
+    padding: 9px 14px;
+  }
+  .blue .front {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 22px 0;
+    text-align: center;
+  }
+  .blue .intro {
+    padding: 0;
+  }
+  .blue .intro h1 {
+    font-size: clamp(36px, 8.7vw, 49px);
+    max-width: 520px;
+    margin: 12px auto;
+  }
+  .blue .intro p {
+    margin-inline: auto;
+    font-size: 16px;
+  }
+  .blue .intro .hint {
+    font-size: 13px;
+  }
+  .notice {
+    font-size: 12px;
+  }
+  .notice span {
+    display: none;
+  }
+  .notice i {
+    margin-inline: 6px;
+  }
+  .phones {
+    max-width: 350px;
+    margin: auto;
+  }
+  .trees .drawing {
+    width: 26vw;
+  }
+  .trees .drawing:first-child {
+    width: 20vw;
+  }
+  .picker {
+    gap: 5px;
+  }
+  .picker b {
+    font-size: 13px;
+  }
+  .studio.blue .library {
+    padding-top: 42px;
+  }
+  .blue .shelf {
+    gap: 12px;
+  }
+  .listing {
+    flex-basis: min(72vw, 246px);
+  }
+  .blue .expanded .listing-actions {
+    padding: 0 6px 10px;
+    flex-direction: column;
+  }
+  .rail-btn.prev {
+    inset-inline-start: -12px;
+  }
+  .rail-btn.next {
+    inset-inline-end: -12px;
+  }
+  .blue .trust {
+    align-items: start;
+    gap: 8px;
+  }
+  .trust b {
+    font-size: 13px;
+    text-align: center;
+    flex-direction: column;
+    flex: 1;
+  }
+  .blue .steps > div,
+  .blue .reviews > div {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .blue .steps,
+  .blue .reviews,
+  .blue .guide {
+    padding-block: 45px;
+  }
+  .blue .toggle-list {
+    margin-bottom: 45px;
+  }
+  .blue .guide details {
+    padding: 10px 16px;
+  }
+  .blue footer {
+    gap: 15px;
+    font-size: 14px;
+  }
+  .blue footer b {
+    flex-basis: 100%;
+  }
+}

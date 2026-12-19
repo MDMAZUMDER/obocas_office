@@ -1,0 +1,1 @@
+CREATE TABLE cards (id TEXT PRIMARY KEY, body TEXT NOT NULL CHECK(length(body)<=2600));

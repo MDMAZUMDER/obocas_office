@@ -43,3 +43,6 @@ Desktop.ini
 AD_Port
 
 .vercel/
+
+/test-results/
+/playwright-report/

@@ -1,26 +1,29 @@
-import {NextIntlClientProvider} from 'next-intl';
-import {getMessages} from 'next-intl/server';
-import {notFound} from 'next/navigation';
-import {routing} from '@/i18n/routing';
+import { NextIntlClientProvider } from "next-intl";
+import { setRequestLocale, getMessages } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
 import "../globals.css";
+import "../collection.css";
+import "../blue.css";
 
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({locale}));
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 export const metadata = {
   title: "OBocas — Digital Gift Store",
-  description: "Send personalized digital gifts to Saudi Arabia and Bangladesh.",
-}
+  description:
+    "Send personalized digital gifts to Saudi Arabia and Bangladesh.",
+};
 
 export default async function LocaleLayout({
   children,
-  params
+  params,
 }: {
   children: React.ReactNode;
-  params: Promise<{locale: string}>;
+  params: Promise<{ locale: string }>;
 }) {
-  const {locale} = await params;
+  const { locale } = await params;
 
   // Ensure that the incoming `locale` is valid
   if (!routing.locales.includes(locale as any)) {
@@ -29,10 +32,11 @@ export default async function LocaleLayout({
 
   // Providing all messages to the client
   // side is the easiest way to get started
+  setRequestLocale(locale);
   const messages = await getMessages();
 
   // Determine direction
-  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+  const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>

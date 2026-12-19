@@ -1,12 +1,25 @@
 "use client";
+import { Drawing } from "./illustrations";
+import { Opening } from "./opening";
+import { Banner, jump } from "./home";
+import { Bear } from "./birthday";
+import { Account } from "./account";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
-import { Card, readCard, seal } from "@/lib/card";
+import {
+  Story,
+  Editor,
+  Library,
+  useTitles,
+  useWords,
+  historyLinks,
+} from "./extras";
+import { Card, loadGift, saveGift } from "@/lib/card";
 
 function Parcel() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 320 240" width="280">
+    <svg aria-hidden="true" viewBox="0 0 320 240" width="240">
       <ellipse cx="160" cy="217" rx="110" ry="12" fill="#22082a22" />
       <g fill="none" stroke="var(--ribbon)" strokeWidth="16">
         <path d="M160 83C30 78 101 -38 160 83C219 -38 290 78 160 83Z" />
@@ -34,6 +47,8 @@ export default function Home() {
   const [fragment, hash] = useState(""),
     [password, pass] = useState(""),
     [url, share] = useState("");
+  const [unlocked, unlock] = useState(false);
+  const [testing, preview] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [opened, open] = useState(false),
@@ -42,6 +57,9 @@ export default function Home() {
     function sync() {
       hash(location.hash.slice(1));
       open(false);
+      unlock(false);
+      preview(false);
+      wait(false);
       fail("");
       pass("");
       share("");
@@ -51,22 +69,61 @@ export default function Home() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const themes = ["birthday", "love", "thanks", "eid"];
-  const title = t(themes[card.theme]);
+  const titles = useTitles(),
+    w = useWords();
+  const title = titles[card.theme];
+  const needsPassword = fragment.startsWith("p1.") || fragment.startsWith("k");
+  useEffect(() => {
+    if (!fragment || needsPassword) return;
+    let current = true;
+    wait(true);
+    loadGift(fragment, "")
+      .then((next) => {
+        if (current) {
+          set(next);
+          unlock(true);
+        }
+      })
+      .catch((e) => {
+        if (current)
+          fail(
+            e.message === "expired"
+              ? w(
+                  "This gift has expired.",
+                  "গিফটের মেয়াদ শেষ হয়েছে।",
+                  "انتهت صلاحية الهدية.",
+                )
+              : t("invalid"),
+          );
+      })
+      .finally(() => {
+        if (current) wait(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [fragment, needsPassword]);
+
+  const [limited, limit] = useState(false);
+  const [browse, showLibrary] = useState(true),
+    [remembered, remember] = useState(false);
   async function submit() {
     wait(true);
     fail("");
     try {
       if (fragment) {
-        set(await readCard(fragment, password));
-        open(true);
+        const result = await loadGift(fragment, password);
+        if (location.hash.slice(1) !== fragment) return;
+        set(result);
+        unlock(true);
+        pass("");
       } else {
         const link =
           location.origin +
           "/" +
           locale +
-          "#" +
-          (await seal(
+          "/#" +
+          (await saveGift(
             {
               ...card,
               to: card.to.trim(),
@@ -74,23 +131,55 @@ export default function Home() {
               note: card.note.trim(),
             },
             password,
+            limited,
           ));
         if (link.length > 2300) throw Error();
         share(link);
+        remember(false);
         copy(false);
       }
-    } catch {
-      fail(t(fragment ? "invalid" : "failed"));
+    } catch (error) {
+      fail(
+        error instanceof Error && error.message === "expired"
+          ? w(
+              "This gift has expired.",
+              "গিফটের মেয়াদ শেষ হয়েছে।",
+              "انتهت صلاحية الهدية.",
+            )
+          : t(fragment ? "invalid" : "failed"),
+      );
     } finally {
       wait(false);
     }
   }
   return (
-    <div className="studio">
+    <div className={!fragment && browse ? "studio blue" : "studio"}>
+      {!fragment && browse && <Banner />}
       <header>
         <a href={"/" + locale}>
-          OBocas<span>✳</span>
+          <span className="wordmark" dir="ltr" aria-label="OBocas">
+            {Array.from("OBocas").map((c, i) => (
+              <b key={i}>{c}</b>
+            ))}
+            <i>gifts</i>
+          </span>
         </a>
+        {!fragment && browse && (
+          <button
+            className="plain browse"
+            onClick={() =>
+              document.getElementById("collection")?.scrollIntoView({
+                behavior: window.matchMedia?.(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches
+                  ? "instant"
+                  : "smooth",
+              })
+            }
+          >
+            {w("All themes", "সব থিম", "كل القوالب")} ↓
+          </button>
+        )}
         <nav>
           {["en", "ar", "bn"].map((l, i) => (
             <a
@@ -103,151 +192,337 @@ export default function Home() {
             </a>
           ))}
         </nav>
+        {(!fragment || opened) && <Account url={url} name={card.to} />}
       </header>
-      <div className={"layout " + (fragment ? "recipient" : "")}>
-        <section className={"art theme" + card.theme}>
-          {!opened && <Parcel />}
-          {fragment && !opened ? (
-            <h1>{t("waiting")}</h1>
-          ) : (
-            <article key={card.theme}>
-              <small>{card.to || t("to")}</small>
-              <h2>{title}</h2>
-              <p dir="auto">{card.note || t("placeholder")}</p>
-              <strong>
-                {t("from")} · <bdi>{card.from || "…"}</bdi>
-              </strong>
-            </article>
-          )}
-          {opened && (
-            <button onClick={() => window.print()}>{t("save")}</button>
-          )}
-        </section>
-        {opened ? (
-          <a href={"/" + locale}>{t("create")}</a>
-        ) : url ? (
-          <section className="panel">
-            <h1>{t("ready")}</h1>
-            <p>{password ? t("separate") : t("privacy")}</p>
-            <QRCodeSVG
-              value={url}
-              size={224}
-              marginSize={4}
-              level="L"
-              title={t("ready")}
-            />
-            <input
-              aria-label={t("link")}
-              readOnly
-              value={url}
-              onFocus={(e) => e.target.select()}
-            />
-            <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(url);
-                  copy(true);
-                } catch {
-                  fail(t("manual"));
-                }
-              }}
+      {!fragment && browse ? (
+        <>
+          <Library
+            select={(theme) => {
+              set({ ...card, theme });
+              showLibrary(false);
+              window.scrollTo(0, 0);
+            }}
+          />
+        </>
+      ) : (
+        <div className={"layout " + (fragment ? "recipient" : "")}>
+          {(fragment && unlocked && !opened) || testing ? (
+            <section
+              key="opening"
+              className={"art experience theme" + card.theme}
             >
-              {t(copied ? "copied" : "copy")}
-            </button>
-            <nav>
-              <a href={"mailto:?body=" + encodeURIComponent(url)}>
-                {t("email")}
-              </a>
-              <a
-                target="_blank"
-                rel="noreferrer"
-                href={"https://wa.me/?text=" + encodeURIComponent(url)}
-              >
-                WhatsApp
-              </a>
+              <Opening
+                id={card.theme}
+                recipient={card.to}
+                onReveal={() => {
+                  if (testing) preview(false);
+                  else open(true);
+                }}
+              />
+              {testing && (
+                <button className="plain repeat" onClick={() => preview(false)}>
+                  {w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")}
+                </button>
+              )}
+            </section>
+          ) : (
+            <section key="keepsake" className={"art theme" + card.theme}>
+              {fragment && !opened ? (
+                <Parcel />
+              ) : card.theme === 0 ? (
+                <Bear party={opened} />
+              ) : (
+                <Drawing id={card.theme} />
+              )}
+              {fragment && !opened ? (
+                <h1>{t("waiting")}</h1>
+              ) : (
+                <article
+                  className={"font" + (card.font || 0)}
+                  key={"message-" + card.theme}
+                >
+                  <small>{card.to || t("to")}</small>
+                  <h2>{title}</h2>
+                  <p className="letter" dir="auto">
+                    {card.note || t("placeholder")}
+                  </p>
+                  <strong>
+                    {t("from")} · <bdi>{card.from || "…"}</bdi>
+                  </strong>
+                </article>
+              )}
+              {(!fragment || opened) && (
+                <Story key={"story-" + card.theme} card={card} />
+              )}
+              {!fragment && !url && (
+                <button
+                  className="plain repeat"
+                  type="button"
+                  onClick={() => preview(true)}
+                >
+                  {w("Preview opening", "খোলার দৃশ্য দেখুন", "معاينة الفتح")}
+                </button>
+              )}
+              {opened && (
+                <button
+                  className="plain repeat"
+                  type="button"
+                  onClick={() => {
+                    open(false);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  {w("Open again", "আবার খোলো", "افتح من جديد")}
+                </button>
+              )}
+              {opened && (
+                <button onClick={() => window.print()}>{t("save")}</button>
+              )}
+            </section>
+          )}
+          {fragment && unlocked && !opened ? null : opened ? (
+            <a href={"/" + locale}>{t("create")}</a>
+          ) : url ? (
+            <section className="panel ready">
+              <h1>{t("ready")}</h1>
+              <p>{password ? t("separate") : t("privacy")}</p>
+              {limited && (
+                <p>
+                  {w(
+                    "Link expires after 90 days",
+                    "লিংকের মেয়াদ ৯০ দিন",
+                    "ينتهي الرابط بعد ٩٠ يوماً",
+                  )}
+                </p>
+              )}
+              <div className="actions">
+                <button
+                  className="plain"
+                  onClick={() => {
+                    const svg = document
+                      .querySelector(".ready svg")
+                      ?.cloneNode(true) as SVGSVGElement;
+                    if (!svg) return;
+                    svg.setAttribute("width", "1200");
+                    svg.setAttribute("height", "1200");
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(
+                      new Blob([new XMLSerializer().serializeToString(svg)], {
+                        type: "image/svg+xml",
+                      }),
+                    );
+                    a.download = "OBocas-QR.svg";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                  }}
+                >
+                  {w("Download QR", "কিউআর ডাউনলোড", "تنزيل الرمز")}
+                </button>
+                <button className="plain" onClick={() => window.print()}>
+                  {w("Print QR", "কিউআর প্রিন্ট", "طباعة الرمز")}
+                </button>
+                <button
+                  className="plain"
+                  onClick={() => {
+                    try {
+                      const path = new URL(url).pathname + new URL(url).hash;
+                      localStorage.setItem(
+                        "obocas-links",
+                        JSON.stringify(
+                          [
+                            path,
+                            ...historyLinks().filter((x) => x !== path),
+                          ].slice(0, 50),
+                        ),
+                      );
+                      remember(true);
+                    } catch {
+                      fail(t("manual"));
+                    }
+                  }}
+                >
+                  {remembered ? "✓ " : ""}
+                  {w(
+                    "Save link on device",
+                    "ডিভাইসে লিংক রাখুন",
+                    "حفظ الرابط محلياً",
+                  )}
+                </button>
+                <button
+                  className="plain"
+                  onClick={() => {
+                    if (navigator.share)
+                      navigator.share({ url }).catch(() => {});
+                    else
+                      window.location.href =
+                        "sms:?body=" + encodeURIComponent(url);
+                  }}
+                >
+                  {w("Share", "শেয়ার", "مشاركة")}
+                </button>
+              </div>
+              <QRCodeSVG
+                value={url}
+                size={168}
+                marginSize={4}
+                level="L"
+                title={t("ready")}
+              />
+              <textarea
+                rows={2}
+                aria-label={t("link")}
+                dir="ltr"
+                readOnly
+                value={url}
+                onFocus={(e) => e.target.select()}
+              />
               <button
-                className="plain"
-                onClick={() => {
-                  share("");
-                  fail("");
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    copy(true);
+                  } catch {
+                    fail(t("manual"));
+                  }
                 }}
               >
-                {t("edit")}
+                {t(copied ? "copied" : "copy")}
               </button>
-            </nav>
-          </section>
-        ) : (
-          <form
-            className="panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            {!fragment && (
-              <>
-                <small>{t("free")}</small>
-                <h1>{t("create")}</h1>
-                <div className="choices">
-                  {themes.map((name, theme) => (
-                    <button
-                      key={name}
-                      type="button"
-                      aria-pressed={theme === card.theme}
-                      onClick={() => set({ ...card, theme })}
-                    >
-                      {t(name)}
-                    </button>
-                  ))}
-                </div>
-                <div className="names">
-                  {(["to", "from"] as const).map((k) => (
-                    <label key={k}>
-                      {t(k)}
+              <nav>
+                <a href={"mailto:?body=" + encodeURIComponent(url)}>
+                  {t("email")}
+                </a>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={"https://wa.me/?text=" + encodeURIComponent(url)}
+                >
+                  WhatsApp
+                </a>
+                <button
+                  className="plain"
+                  onClick={() => {
+                    share("");
+                    fail("");
+                  }}
+                >
+                  {t("edit")}
+                </button>
+              </nav>
+            </section>
+          ) : (
+            <form
+              className="panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              {!fragment && (
+                <>
+                  <small>{t("free")}</small>
+                  <h1>{t("create")}</h1>
+                  <button
+                    className="plain change"
+                    type="button"
+                    onClick={() => {
+                      preview(false);
+                      showLibrary(true);
+                      requestAnimationFrame(() =>
+                        document.getElementById("collection")?.scrollIntoView(),
+                      );
+                    }}
+                  >
+                    {title} · {w("Change theme", "থিম বদলান", "تغيير القالب")}
+                  </button>
+                  <div className="names">
+                    {(["to", "from"] as const).map((k) => (
+                      <label key={k}>
+                        {t(k)}
+                        <input
+                          required
+                          pattern=".*\S.*"
+                          maxLength={40}
+                          value={card[k]}
+                          onChange={(e) =>
+                            set({ ...card, [k]: e.target.value })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <label>
+                    {t("message")} · {card.note.length}/1500
+                    <textarea
+                      required
+                      maxLength={1500}
+                      rows={3}
+                      value={card.note}
+                      onChange={(e) => set({ ...card, note: e.target.value })}
+                    />
+                  </label>
+                  <fieldset disabled={busy}>
+                    <label className="limit">
                       <input
-                        required
-                        pattern=".*\S.*"
-                        maxLength={40}
-                        value={card[k]}
-                        onChange={(e) => set({ ...card, [k]: e.target.value })}
+                        type="checkbox"
+                        checked={limited}
+                        onChange={(e) => limit(e.target.checked)}
                       />
+                      {w(
+                        "Expire link in 90 days",
+                        "৯০ দিন পর লিংক বন্ধ করুন",
+                        "إيقاف الرابط بعد ٩٠ يوماً",
+                      )}
                     </label>
-                  ))}
-                </div>
+                    <Editor card={card} set={set} busy={wait} />
+                  </fieldset>
+                </>
+              )}
+              {(!fragment ||
+                fragment.startsWith("p1.") ||
+                fragment.startsWith("k")) && (
                 <label>
-                  {t("message")} · {card.note.length}/300
-                  <textarea
-                    required
-                    maxLength={300}
-                    rows={3}
-                    value={card.note}
-                    onChange={(e) => set({ ...card, note: e.target.value })}
+                  {t(fragment ? "unlock" : "password")}
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    required={!!fragment}
+                    minLength={12}
+                    maxLength={128}
+                    value={password}
+                    onChange={(e) => pass(e.target.value)}
                   />
                 </label>
-              </>
-            )}
-            {(!fragment || fragment.startsWith("p1.")) && (
-              <label>
-                {t(fragment ? "unlock" : "password")}
-                <input
-                  type="password"
-                  autoComplete="off"
-                  required={!!fragment}
-                  minLength={12}
-                  maxLength={128}
-                  value={password}
-                  onChange={(e) => pass(e.target.value)}
-                />
-              </label>
-            )}
-            {!fragment && <p>{password ? t("separate") : t("privacy")}</p>}
-            <button disabled={busy || (!fragment && !card.note.trim())}>
-              {busy ? "…" : t(fragment ? "open" : "generate")}
-            </button>
-          </form>
-        )}
-        {error && <p role="alert">{error}</p>}
-      </div>
+              )}
+              {!fragment && <p>{password ? t("separate") : t("privacy")}</p>}
+              <button disabled={busy || (!fragment && !card.note.trim())}>
+                {busy ? "…" : t(fragment ? "open" : "generate")}
+              </button>
+            </form>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </div>
+      )}
+      {!fragment && browse && (
+        <footer>
+          <b>OBocas</b>
+          <button className="plain" onClick={() => jump("collection")}>
+            {w("Themes", "থিম", "القوالب")}
+          </button>
+          <button className="plain" onClick={() => jump("how")}>
+            {w("How it works", "কীভাবে বানাবেন", "الخطوات")}
+          </button>
+          <button className="plain" onClick={() => jump("faq")}>
+            FAQ
+          </button>
+          <a href="mailto:mdmasumbillahmazumder95@gmail.com">
+            {w("Support", "সাপোর্ট", "الدعم")}
+          </a>
+          <button className="plain" onClick={() => window.scrollTo(0, 0)}>
+            {w("Back to top", "উপরে যান", "للأعلى")} ↑
+          </button>
+        </footer>
+      )}
     </div>
   );
 }

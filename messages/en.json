@@ -12,7 +12,7 @@
     "create": "Make a gift",
     "ready": "Your gift is ready",
     "separate": "Send the password separately. Keep the link and password safe. Neither can be recovered.",
-    "privacy": "Anyone with the link can read your message. Links cannot be revoked.",
+    "privacy": "Cards are stored encrypted. Anyone with this link can open yours.",
     "link": "Gift link",
     "copied": "Copied!",
     "copy": "Copy link",
@@ -25,7 +25,7 @@
     "open": "Open gift",
     "generate": "Create gift link",
     "invalid": "Check the link and password and try again.",
-    "failed": "Could not create the link. Try a shorter message on HTTPS.",
+    "failed": "Check your connection and try creating the link again.",
     "manual": "Select the link and copy it manually."
   }
 }

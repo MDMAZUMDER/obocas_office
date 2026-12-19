@@ -1,0 +1,196 @@
+import { test, expect } from "@playwright/test";
+import compiled from "../dist/server/index.js";
+import {
+  randomBytes,
+  pbkdf2Sync,
+  createCipheriv,
+  createHash,
+} from "node:crypto";
+
+const worker = compiled.default ?? compiled;
+const locales = ["bn", "en", "ar"];
+const three = [0, 2, 4, 5, 6, 9, 10, 15, 18];
+const origin = "https://obocas.test";
+// Exercise the compiled worker without posting test cards to production.
+async function routes(page, theme) {
+  const token = "g" + randomBytes(16).toString("base64url");
+  const salt = randomBytes(16),
+    iv = randomBytes(12);
+  const key = pbkdf2Sync(token, salt, 600000, 32, "sha256");
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const raw = JSON.stringify({
+    theme,
+    to: "আফসানা",
+    from: "Mira",
+    note: "A gift for you " + theme,
+  });
+  const box = Buffer.concat([
+    cipher.update(raw),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]);
+  const body = [
+    "p1",
+    ...[salt, iv, box].map((x) => x.toString("base64url")),
+  ].join(".");
+  const id = createHash("sha256").update(token).digest("hex");
+  const env = {
+    DB: {
+      prepare: () => ({
+        all: () => ({ results: [] }),
+        bind: (x) => ({ first: () => (x === id ? { body } : null) }),
+      }),
+    },
+  };
+  await page.route("**/*", async (route) => {
+    const url = route.request().url();
+    if (!url.startsWith(origin + "/")) return route.abort();
+    const res = await worker.fetch(new Request(url), env);
+    await route.fulfill({
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body: Buffer.from(await res.arrayBuffer()),
+    });
+  });
+  return token;
+}
+async function fit(page) {
+  const size = await page.evaluate(() => ({
+    width: innerWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect.soft(size.scroll).toBeLessThanOrEqual(size.width + 1);
+}
+async function checkTouch(target) {
+  await target.scrollIntoViewIfNeeded();
+  const rect = await target.boundingBox();
+  expect.soft(rect.height).toBeGreaterThanOrEqual(43.9);
+  expect.soft(rect.width).toBeGreaterThanOrEqual(43.9);
+  expect.soft(rect.x).toBeGreaterThanOrEqual(-1);
+  expect
+    .soft(rect.x + rect.width)
+    .toBeLessThanOrEqual(target.page().viewportSize().width + 1);
+}
+for (let id = 0; id < 20; id++)
+  test("open theme " + id, async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const token = await routes(page, id);
+    await page.goto("/" + locales[id % 3] + "/#" + token);
+    const control = page.locator(".experience .reveal-control");
+    await expect(control).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await fit(page);
+    await checkTouch(control);
+    const n = three.includes(id) ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      await expect(control.locator(".image" + id + ".level" + i)).toHaveCount(
+        1,
+      );
+      await control.tap();
+      await expect(
+        control.locator(".image" + id + ".level" + (i + 1)),
+      ).toHaveCount(1);
+      const animated = await control.evaluate(
+        (el) => el.querySelector("svg").getAnimations({ subtree: true }).length,
+      );
+      expect.soft(animated, "animated drawing part").toBeGreaterThan(0);
+    }
+    await expect(page.locator(".letter")).toHaveText("A gift for you " + id);
+    await fit(page);
+    const replay = page.locator(".recipient .repeat");
+    await checkTouch(replay);
+    await replay.tap();
+    await expect(control.locator(".level0")).toHaveCount(1);
+    await expect(page.locator(".recipient .letter")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+for (const lang of locales)
+  test("gallery " + lang, async ({ page }) => {
+    await routes(page, 0);
+    await page.goto("/" + lang + "/");
+    await page.evaluate(() => document.fonts.ready);
+    await fit(page);
+    await expect(page.locator(".tile")).toHaveCount(20);
+    for (const selector of [
+      "header nav a",
+      "header .browse",
+      ".account>button",
+      ".front .start",
+      ".mock button",
+      ".rail-btn",
+      ".picker button",
+      ".filters button",
+    ])
+      for (const b of await page.locator(selector).all()) await checkTouch(b);
+    await page.locator(".toggle-list").tap();
+    await page.locator(".tile").nth(1).tap();
+    await page.locator("dialog.sample .reveal-control").tap();
+    await expect(page.locator("dialog.sample article")).toBeVisible();
+    await page.locator("dialog.sample .art>button:last-child").tap();
+    await expect(page.locator(".names")).toBeVisible();
+    await fit(page);
+  });
+test("phone and desktop layouts", async ({ page }, info) => {
+  await routes(page, 1);
+  await page.goto("/bn/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [844, 390],
+    [1366, 940],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await fit(page);
+    await page.screenshot({
+      path: info.outputPath("home-" + width + ".png"),
+      fullPage: width === 1366,
+      scale: "css",
+      animations: "disabled",
+    });
+  }
+});
+test("swipe moves one photo and a quick follow-up tap works", async ({
+  page,
+}) => {
+  const token = await routes(page, 5);
+  await page.goto("/bn/#" + token);
+  const control = page.locator(".reveal-control");
+  await expect(control).toBeVisible();
+  await control.evaluate((el) => {
+    el.setPointerCapture = () => {};
+    const r = el.getBoundingClientRect();
+    for (const [type, dx] of [
+      ["pointerdown", 50],
+      ["pointerup", -50],
+    ])
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          isPrimary: true,
+          pointerType: "touch",
+          clientX: r.x + r.width / 2 + dx,
+          clientY: r.y + 80,
+          bubbles: true,
+        }),
+      );
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+  await expect(control.locator(".level1")).toHaveCount(1);
+  await control.tap();
+  await expect(control.locator(".level2")).toHaveCount(1);
+  await control.tap();
+  await expect(page.locator(".letter")).toBeVisible();
+});
+
+test("hero preview works with an empty search result", async ({ page }) => {
+  await routes(page, 0);
+  await page.goto("/bn/");
+  await expect(page.locator(".tile")).toHaveCount(20);
+  await page.locator(".search").fill("zzzzzzzz");
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await page.locator(".mock button").tap();
+  await page.locator("dialog.sample .reveal-control").tap();
+  await expect(page.locator("dialog.sample article")).toBeVisible();
+});
