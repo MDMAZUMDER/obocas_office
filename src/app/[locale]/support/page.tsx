@@ -29,13 +29,6 @@ export default function Support() {
         name=""
         controls={(open) => (
           <>
-            <div className="ribbon">
-              {w(
-                "20 free themes  ✦  Share by link or QR code",
-                "২০টি ফ্রি থিম  ✦  লিংক বা কিউআর কোড দিয়ে শেয়ার করুন",
-                "٢٠ قالبًا مجانيًا  ✦  شارك برابط أو رمز QR",
-              )}
-            </div>
             <div className="help-bar">
               {logo}
               <div className="help-nav">
@@ -47,21 +40,11 @@ export default function Support() {
               </a>
             </div>
             <section className="help-intro">
-              <small>
-                ✦　{w("HERE TO HELP", "আমরা আছি পাশে", "نحن هنا لمساعدتك")}　✦
-              </small>
               <h1>
-                {w("How can we ", "কীভাবে ", "كيف يمكننا ")}
-                <em>{w("support", "সাহায্য", "مساعدتك")}</em>
-                {w(" you?", " করতে পারি?", "؟")}
+                {w("Need ", "", "هل تحتاج إلى ")}
+                <em>{w("help", "সাহায্য", "مساعدة")}</em>
+                {w("?", " লাগবে?", "؟")}
               </h1>
-              <p>
-                {w(
-                  "Need help choosing a theme, opening a gift or sharing a link? Tell us where you got stuck.",
-                  "থিম বাছাই, গিফট খোলা বা লিংক শেয়ার করতে সমস্যা হচ্ছে? কোথায় আটকে গেছেন আমাদের জানান।",
-                  "هل تحتاج إلى مساعدة في اختيار قالب أو فتح هدية أو مشاركة رابط؟ أخبرنا بما حدث.",
-                )}
-              </p>
             </section>
             <div className="channels">
               {[false, true].map((isWhatsApp) => (
@@ -86,19 +69,6 @@ export default function Support() {
                       ? "WhatsApp"
                       : w("Send an email", "ইমেইল করুন", "راسلنا بالبريد")}
                   </h2>
-                  <p>
-                    {isWhatsApp
-                      ? w(
-                          "Message us about a theme or get help sharing your gift.",
-                          "থিম নিয়ে প্রশ্ন থাকলে বা গিফট শেয়ার করতে সাহায্য লাগলে মেসেজ করুন।",
-                          "راسلنا للاستفسار عن قالب أو لطلب المساعدة في مشاركة هديتك.",
-                        )
-                      : w(
-                          "Describe the issue and tell us which phone or browser you used.",
-                          "সমস্যাটি লিখুন। কোন ফোন বা ব্রাউজার ব্যবহার করেছেন তা জানালে সুবিধা হবে।",
-                          "صف المشكلة واذكر الهاتف أو المتصفح الذي استخدمته.",
-                        )}
-                  </p>
                   {isWhatsApp ? (
                     <a
                       href="https://wa.me/966551829436"
@@ -122,8 +92,8 @@ export default function Support() {
             </div>
             <p className="privacy">
               {w(
-                "Keep your account code, password and private gift link to yourself.",
-                "অ্যাকাউন্ট কোড, পাসওয়ার্ড বা ব্যক্তিগত গিফট লিংক পাঠাবেন না।",
+                "Never share codes, passwords or private links.",
+                "কোড, পাসওয়ার্ড বা ব্যক্তিগত লিংক পাঠাবেন না।",
                 "لا تشارك رمز حسابك أو كلمة المرور أو رابط هديتك الخاص.",
               )}
             </p>
@@ -154,6 +124,7 @@ export default function Support() {
           </>
         )}
       />
+      ,
     </div>
   );
 }

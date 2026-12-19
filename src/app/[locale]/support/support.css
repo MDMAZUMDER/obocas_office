@@ -10,14 +10,6 @@ body .studio.help-page {
 .help-page dialog {
   text-align: start;
 }
-.help-page .ribbon {
-  background: #ba3368;
-  color: white;
-  font:
-    bold 14px/1.6 "Hind Siliguri",
-    Arial;
-  padding: 8px;
-}
 .help-bar,
 .help-page footer {
   display: flex;
@@ -63,11 +55,6 @@ body .studio.help-page {
 .help-intro {
   padding: 42px 18px 0;
 }
-.help-intro small {
-  font-weight: bold;
-  letter-spacing: 0.08em;
-  color: #ac285b;
-}
 .help-intro h1,
 .channels h2 {
   font:
@@ -85,8 +72,6 @@ body .studio.help-page {
   font-weight: bold;
   font-style: normal;
 }
-.help-intro p,
-.channels p,
 .help-page .privacy {
   color: #644e69;
   line-height: 1.65;
@@ -127,12 +112,7 @@ body .studio.help-page {
 }
 .channels h2 {
   font-size: 27px;
-  margin: 22px 0 6px;
-}
-.channels p {
-  font-size: 16px;
-  margin-bottom: 20px;
-  max-width: 290px;
+  margin: 22px 0 20px;
 }
 .help-page .channels :is(a, button) {
   margin-top: auto;
@@ -197,9 +177,6 @@ body .studio.help-page {
   }
   .help-intro {
     padding-top: 14px;
-  }
-  .help-intro p {
-    font-size: 16px;
   }
   .channels section {
     padding: 24px 12px;
