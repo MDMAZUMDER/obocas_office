@@ -61,7 +61,7 @@ p[role=alert]{font-size:14px;color:#9e2652}
 @media(prefers-reduced-motion:no-preference){.spark{animation:float 3s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-5px)}}}
 @media(max-height:650px){body{padding-block:10px}.post{max-height:118px}header{padding-top:14px}section{padding-top:12px}}
 </style>
-<main><header><b dir="ltr">obocas</b>${art}</header>
+<main><header><b dir="ltr">OBOCAS</b>${art}</header>
 <section><h1>${heading}</h1><div class="sub">${caption}</div><div id="signin"><span>${loading}</span></div><p role="alert"></p><button hidden id="retry">${retry}</button></section>
 <nav dir="ltr">${Object.entries(languages)
     .map(
