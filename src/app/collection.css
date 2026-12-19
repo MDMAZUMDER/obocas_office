@@ -1023,3 +1023,11 @@ footer b {
     padding-inline: 13px;
   }
 }
+
+.studio header .account > a.plain {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}

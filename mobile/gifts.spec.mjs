@@ -115,7 +115,7 @@ for (const lang of locales)
     for (const selector of [
       "header nav a",
       "header .browse",
-      ".account>button",
+      ".account>.plain",
       ".front .start",
       ".mock button",
       ".rail-btn",
@@ -218,13 +218,47 @@ for (const lang of locales)
     await page.locator(".tickets").tap();
     await expect(page.locator("dialog a[href^='mailto:']")).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.locator(".help-nav button").tap();
-    await expect(page.locator("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.locator(".help-nav a")).toHaveAttribute(
+      "href",
+      "/" + lang + "/gifts/",
+    );
     await page.setViewportSize({ width: 1366, height: 940 });
     await page.screenshot({
       path: info.outputPath("wide.png"),
       scale: "css",
       fullPage: true,
     });
+  });
+for (const lang of locales)
+  test("my gifts " + lang, async ({ page }, info) => {
+    const token = await routes(page, 1);
+    await page.goto("/" + lang + "/support/");
+    await page.locator(".help-nav a").tap();
+    await expect(page.locator(".first-gift .unseal")).toHaveAttribute(
+      "href",
+      "/" + lang + "/pink/#collection",
+    );
+    await expect(page.locator(".first-gift p")).not.toHaveText("…");
+    await fit(page);
+    await page.screenshot({
+      path: info.outputPath("empty.png"),
+      scale: "css",
+      fullPage: true,
+    });
+    await page.locator(".manage").tap();
+    await expect(page.locator("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.evaluate(
+      (link) =>
+        localStorage.setItem(
+          "obocas-links",
+          JSON.stringify([link, link, "invalid"]),
+        ),
+      "/" + lang + "/#" + token,
+    );
+    await page.reload();
+    await expect(page.locator(".gift-shelf li")).toHaveCount(1);
+    await fit(page);
+    await page.locator(".gift-shelf .unseal").tap();
+    await expect(page.locator(".experience .reveal-control")).toBeVisible();
   });

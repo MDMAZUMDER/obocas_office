@@ -10,11 +10,18 @@ export function Account({
   name,
   supportHref,
   controls,
+  restore = false,
 }: {
   url: string;
   name: string;
   supportHref?: string;
-  controls?: (launch: (mode: "help" | "gifts") => void) => React.ReactNode;
+  restore?: boolean;
+  controls?: (
+    launch: (mode: "help" | "gifts") => void,
+    saved: Shelf["gifts"],
+    signedIn: boolean,
+    loading: boolean,
+  ) => React.ReactNode;
 }) {
   const w = useWords(),
     dialog = useRef<HTMLDialogElement>(null);
@@ -114,6 +121,12 @@ export function Account({
   useEffect(() => {
     if (new URLSearchParams(location.search).get("staff") === "1")
       launch("staff");
+    else if (restore) {
+      try {
+        const last = sessionStorage.getItem("obocas-member");
+        if (last) void run("list", last);
+      } catch {}
+    }
   }, []);
   function logout() {
     if (!staff)
@@ -130,13 +143,22 @@ export function Account({
   return (
     <div className="account">
       {controls ? (
-        controls(launch)
+        controls(launch, data.gifts, !!key, busy)
       ) : (
         <>
           {" "}
-          <button className="plain" onClick={() => launch("gifts")}>
-            {url ? save : account}
-          </button>
+          {supportHref ? (
+            <a
+              className="plain"
+              href={supportHref.replace("/support/", "/gifts/")}
+            >
+              {w("My Gifts", "আমার গিফট", "هداياي")}
+            </a>
+          ) : (
+            <button className="plain" onClick={() => launch("gifts")}>
+              {url ? save : account}
+            </button>
+          )}
           {supportHref ? (
             <a className="plain" href={supportHref}>
               {support}

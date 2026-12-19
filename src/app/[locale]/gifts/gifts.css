@@ -1,0 +1,96 @@
+.gift-room .gift-shelf {
+  width: min(92%, 660px);
+  margin: 32px auto 64px;
+}
+.gift-room .first-gift,
+.gift-room .gift-shelf li {
+  background: #fff;
+  border-radius: 30px;
+  box-shadow: 0 12px 36px #8a396112;
+  border: 1px solid #ffe4ec;
+}
+.gift-room .first-gift {
+  padding: 30px 12px 38px;
+  max-width: 465px;
+  margin: auto;
+}
+.gift-room .gift-shelf svg.drawing {
+  position: static;
+  display: block;
+  width: 84px;
+  height: auto;
+  margin: 0;
+  flex: none;
+}
+.gift-room .first-gift svg.drawing {
+  width: min(64%, 200px);
+  margin: auto;
+}
+.gift-room .first-gift p {
+  font-size: 19px;
+  margin: 10px auto 24px;
+  color: #62405e;
+}
+.gift-room .gift-shelf .unseal {
+  display: inline-block;
+  background: #b52960;
+  color: white;
+  padding: 12px 22px;
+  border-radius: 32px;
+  line-height: 24px;
+  text-decoration: none;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.gift-room .gift-shelf ul {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+}
+.gift-room .gift-shelf li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+.gift-room .gift-shelf li div {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.gift-room .gift-shelf strong {
+  font-size: 19px;
+  color: #46263c;
+}
+.gift-room .gift-shelf small {
+  display: block;
+  color: #78546b;
+}
+.gift-room .gift-shelf .manage {
+  margin-top: 18px;
+  background: transparent;
+  border: none;
+  font-weight: bold;
+  color: #972055;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 12px;
+  min-height: 46px;
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  .gift-room .gift-shelf li {
+    gap: 8px;
+    padding: 14px 10px;
+  }
+  .gift-room .gift-shelf li svg.drawing {
+    width: 52px;
+  }
+  .gift-room .gift-shelf li .unseal {
+    padding: 10px 14px;
+  }
+  .gift-room .gift-shelf {
+    margin: 22px auto 36px;
+  }
+}

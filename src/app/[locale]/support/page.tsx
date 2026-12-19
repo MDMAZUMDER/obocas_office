@@ -32,7 +32,7 @@ export default function Support() {
             <div className="help-bar">
               {logo}
               <div className="help-nav">
-                <button onClick={() => open("gifts")}>{gifts}</button>
+                <a href={"/" + lang + "/gifts/"}>{gifts}</a>
                 <span aria-current="page">{help}</span>
               </div>
               <a className="discover" href={themes}>
@@ -104,7 +104,7 @@ export default function Support() {
                 <button className="tickets" onClick={() => open("help")}>
                   {w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")}
                 </button>
-                <button onClick={() => open("gifts")}>{gifts}</button>
+                <a href={"/" + lang + "/gifts/"}>{gifts}</a>
                 <a href={"/" + lang + "/#faq"}>
                   {w("FAQs", "সাধারণ প্রশ্ন", "أسئلة شائعة")}
                 </a>
