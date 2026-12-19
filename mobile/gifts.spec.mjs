@@ -120,16 +120,12 @@ for (const lang of locales)
     await expect(page.locator(".tile")).toHaveCount(20);
     for (const selector of [
       "header nav a",
-      "header .browse",
       ".account>.plain",
-      ".front .start",
-      ".mock button",
-      ".rail-btn",
-      ".picker button",
+      ".birthday-hero .make",
+      ".issue-nav button",
       ".filters button",
     ])
       for (const b of await page.locator(selector).all()) await checkTouch(b);
-    await page.locator(".toggle-list").tap();
     await page.locator(".tile").nth(1).tap();
     await page.locator("dialog.sample .reveal-control").tap();
     await expect(page.locator("dialog.sample article")).toBeVisible();
@@ -192,15 +188,15 @@ test("swipe moves one photo and a quick follow-up tap works", async ({
 
 test("hero preview works with an empty search result", async ({ page }) => {
   await routes(page, 0);
-  const mounted = page.waitForRequest("**/api/member");
+  const mounted = page.waitForRequest("**/api/session");
   await page.goto("/bn/");
   await mounted;
   await expect(page.locator(".tile")).toHaveCount(20);
   await page.locator(".search").fill("zzzzzzzz");
   await expect(page.locator(".tile")).toHaveCount(0);
-  await page.locator(".mock button").tap();
-  await page.locator("dialog.sample .reveal-control").tap();
-  await expect(page.locator("dialog.sample article")).toBeVisible();
+  await page.locator(".issue-nav button").last().tap();
+  await page.locator(".featured-paper .reveal-control").tap();
+  await expect(page.locator(".featured-paper article")).toBeVisible();
 });
 for (const lang of locales)
   test("support " + lang, async ({ page }, info) => {
@@ -277,8 +273,8 @@ test("Public browsing and gift reading, Google required to create", async ({
   await page.locator(".birthday-hero .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/");
-  await expect(page.locator(".front")).toBeVisible();
-  await page.locator(".front .start").tap();
+  await expect(page.locator(".birthday-hero")).toBeVisible();
+  await page.locator(".birthday-hero .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/support/");
   await page.locator(".tickets").tap();

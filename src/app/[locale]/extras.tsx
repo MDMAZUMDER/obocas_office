@@ -796,7 +796,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
           {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
         </p>
       )}
-      <div className="guide">
+      <div className="guide" id="faq">
         <details
           onToggle={(e) => {
             if (e.currentTarget.open)
