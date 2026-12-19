@@ -64,8 +64,8 @@ export default function Support() {
               </p>
             </section>
             <div className="channels">
-              {[false, true].map((ticket) => (
-                <section key={String(ticket)}>
+              {[false, true].map((isWhatsApp) => (
+                <section key={String(isWhatsApp)}>
                   <svg
                     viewBox="0 0 32 32"
                     aria-hidden="true"
@@ -75,23 +75,23 @@ export default function Support() {
                     strokeLinejoin="round"
                     strokeLinecap="round"
                   >
-                    {ticket ? (
-                      <path d="M8 4H24Q29 4 29 10V19Q29 24 24 24H14L7 29V24Q3 24 3 19V10Q3 4 8 4ZM10 12H22M10 17H18" />
+                    {isWhatsApp ? (
+                      <path d="M5 23a13 13 0 1 1 5 5l-7 2z M11 9l3 5-2 2q1 3 5 5l2-2 5 2q-1 5-6 3Q9 20 8 13q0-3 3-4z" />
                     ) : (
                       <path d="M6 6H26Q29 6 29 9V23Q29 26 26 26H6Q3 26 3 23V9Q3 6 6 6ZM4 9L16 18L28 9" />
                     )}
                   </svg>
                   <h2>
-                    {ticket
-                      ? w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")
+                    {isWhatsApp
+                      ? "WhatsApp"
                       : w("Send an email", "ইমেইল করুন", "راسلنا بالبريد")}
                   </h2>
                   <p>
-                    {ticket
+                    {isWhatsApp
                       ? w(
-                          "Sign in to ask a question and read replies in your account.",
-                          "অ্যাকাউন্টে ঢুকে প্রশ্ন পাঠান এবং এখানেই উত্তর দেখুন।",
-                          "سجّل الدخول لطرح سؤال وقراءة الردود في حسابك.",
+                          "Message us about a theme or get help sharing your gift.",
+                          "থিম নিয়ে প্রশ্ন থাকলে বা গিফট শেয়ার করতে সাহায্য লাগলে মেসেজ করুন।",
+                          "راسلنا للاستفسار عن قالب أو لطلب المساعدة في مشاركة هديتك.",
                         )
                       : w(
                           "Describe the issue and tell us which phone or browser you used.",
@@ -99,10 +99,19 @@ export default function Support() {
                           "صف المشكلة واذكر الهاتف أو المتصفح الذي استخدمته.",
                         )}
                   </p>
-                  {ticket ? (
-                    <button onClick={() => open("help")}>
-                      {w("Open tickets", "টিকিট খুলুন", "افتح التذاكر")} ↗
-                    </button>
+                  {isWhatsApp ? (
+                    <a
+                      href="https://wa.me/966551829436"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {w(
+                        "Chat on WhatsApp",
+                        "WhatsApp-এ চ্যাট করুন",
+                        "تواصل عبر واتساب",
+                      )}{" "}
+                      ↗
+                    </a>
                   ) : (
                     <a dir="ltr" href={"mailto:" + email}>
                       {email}
@@ -122,6 +131,9 @@ export default function Support() {
               {logo}
               <div>
                 <a href={themes}>{browse}</a>
+                <button className="tickets" onClick={() => open("help")}>
+                  {w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")}
+                </button>
                 <button onClick={() => open("gifts")}>{gifts}</button>
                 <a href={"/" + lang + "/#faq"}>
                   {w("FAQs", "সাধারণ প্রশ্ন", "أسئلة شائعة")}

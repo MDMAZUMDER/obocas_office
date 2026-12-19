@@ -202,7 +202,7 @@ for (const lang of locales)
     await page.goto("/" + lang + "/support/");
     await page.evaluate(() => document.fonts.ready);
     await fit(page);
-    await expect(page.locator(".channels a")).toHaveAttribute(
+    await expect(page.locator(".channels a[href^=mailto]")).toHaveAttribute(
       "href",
       "mailto:mdmasumbillahmazumder95@gmail.com",
     );
@@ -211,7 +211,11 @@ for (const lang of locales)
       scale: "css",
       fullPage: true,
     });
-    await page.locator(".channels button").tap();
+    await expect(page.locator(".channels a[target=_blank]")).toHaveAttribute(
+      "href",
+      "https://wa.me/966551829436",
+    );
+    await page.locator(".tickets").tap();
     await expect(page.locator("dialog a[href^='mailto:']")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.locator(".help-nav button").tap();
