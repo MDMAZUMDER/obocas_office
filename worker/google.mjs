@@ -127,9 +127,9 @@ export async function googleGate(req, env) {
   const lang = p.split("/")[1],
     nonce = sid || random();
   const title = {
-    en: "Sign in to OBocas",
-    bn: "OBocas-এ লগইন করুন",
-    ar: "تسجيل الدخول إلى OBocas",
+    en: "Sign in to obocas",
+    bn: "obocas-এ লগইন করুন",
+    ar: "تسجيل الدخول إلى obocas",
   }[lang];
   return new Response(
     `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
