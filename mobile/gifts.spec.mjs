@@ -196,3 +196,31 @@ test("hero preview works with an empty search result", async ({ page }) => {
   await page.locator("dialog.sample .reveal-control").tap();
   await expect(page.locator("dialog.sample article")).toBeVisible();
 });
+for (const lang of locales)
+  test("support " + lang, async ({ page }, info) => {
+    await routes(page, 0);
+    await page.goto("/" + lang + "/support/");
+    await page.evaluate(() => document.fonts.ready);
+    await fit(page);
+    await expect(page.locator(".channels a")).toHaveAttribute(
+      "href",
+      "mailto:mdmasumbillahmazumder95@gmail.com",
+    );
+    await page.screenshot({
+      path: info.outputPath("support.png"),
+      scale: "css",
+      fullPage: true,
+    });
+    await page.locator(".channels button").tap();
+    await expect(page.locator("dialog a[href^='mailto:']")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator(".help-nav button").tap();
+    await expect(page.locator("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1366, height: 940 });
+    await page.screenshot({
+      path: info.outputPath("wide.png"),
+      scale: "css",
+      fullPage: true,
+    });
+  });

@@ -1,0 +1,217 @@
+body .studio.help-page {
+  padding: 0;
+  text-align: center;
+}
+.help-page > .account {
+  display: block;
+  max-width: none;
+  margin: 0;
+}
+.help-page dialog {
+  text-align: start;
+}
+.help-page .ribbon {
+  background: #ba3368;
+  color: white;
+  font:
+    bold 14px/1.6 "Hind Siliguri",
+    Arial;
+  padding: 8px;
+}
+.help-bar,
+.help-page footer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 26px max(5%, calc(50% - 560px));
+  flex-wrap: wrap;
+}
+.help-page .help-bar a,
+.help-page footer a {
+  text-decoration: none;
+}
+.help-nav {
+  margin-inline-start: auto;
+  background: white;
+  border-radius: 40px;
+  box-shadow: 0 3px 14px #67214512;
+}
+.help-page :is(.help-bar, .channels, footer) button {
+  background: none;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+.help-nav span,
+.help-page .help-nav button,
+.help-page .discover {
+  display: inline-block;
+  padding: 12px 18px;
+  font-weight: bold;
+  line-height: 22px;
+}
+.help-nav span {
+  color: #aa235a;
+  border-inline-start: 1px solid #f6dce9;
+}
+.help-page .help-bar .discover {
+  background: #bb2964;
+  color: white;
+  border-radius: 30px;
+}
+.help-intro {
+  padding: 42px 18px 0;
+}
+.help-intro small {
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  color: #ac285b;
+}
+.help-intro h1,
+.channels h2 {
+  font:
+    400 clamp(34px, 5vw, 66px)/1.25 "DM Serif Display",
+    "Hind Siliguri",
+    serif;
+  color: #36213e;
+  margin: 14px auto;
+}
+.help-intro h1 em {
+  color: #cf326f;
+}
+.help-intro:lang(bn) :is(h1, em),
+.channels:lang(bn) h2 {
+  font-weight: bold;
+  font-style: normal;
+}
+.help-intro p,
+.channels p,
+.help-page .privacy {
+  color: #644e69;
+  line-height: 1.65;
+  margin: 0 auto;
+  max-width: 540px;
+  font-size: 18px;
+}
+.channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  max-width: 850px;
+  margin: 54px auto 30px;
+  padding: 0 18px;
+}
+.channels section {
+  background: #fff;
+  border-radius: 32px;
+  box-shadow: 0 12px 36px #8a396114;
+  padding: 36px 22px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  --ink: #ad2057;
+  --wash: #fff0f6;
+}
+.channels section + section {
+  --ink: #7241a4;
+  --wash: #f6eeff;
+}
+.channels svg {
+  width: 76px;
+  height: 76px;
+  padding: 19px;
+  border-radius: 22px;
+  background: var(--wash);
+  color: var(--ink);
+}
+.channels h2 {
+  font-size: 27px;
+  margin: 22px 0 6px;
+}
+.channels p {
+  font-size: 16px;
+  margin-bottom: 20px;
+  max-width: 290px;
+}
+.help-page .channels :is(a, button) {
+  margin-top: auto;
+  border-radius: 40px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: bold;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-decoration: none;
+  min-height: 46px;
+}
+.help-page .channels :is(a, button):hover {
+  background: var(--ink);
+  color: white;
+}
+.help-page .privacy {
+  font-size: 15px;
+  padding: 0 18px 50px;
+}
+.help-page footer {
+  background: #35233f;
+  color: white;
+  text-align: start;
+  justify-content: space-between;
+  padding-block: 48px;
+}
+.help-page footer div {
+  display: grid;
+}
+.help-page footer :is(a, button) {
+  color: white;
+  text-align: start;
+  line-height: 44px;
+}
+.help-page footer small {
+  width: 100%;
+  border-top: 1px solid #ffffff36;
+  padding-top: 20px;
+}
+@media (max-width: 740px) {
+  .channels {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin-top: 28px;
+    gap: 18px;
+  }
+  .help-bar {
+    gap: 12px;
+    justify-content: space-between;
+    padding-block: 18px;
+  }
+  .help-bar .wordmark {
+    font-size: 32px;
+  }
+  .help-nav {
+    order: 3;
+    margin: auto;
+    width: 100%;
+  }
+  .help-intro {
+    padding-top: 14px;
+  }
+  .help-intro p {
+    font-size: 16px;
+  }
+  .channels section {
+    padding: 24px 12px;
+  }
+  .help-page footer > a {
+    width: 100%;
+  }
+  .help-page .discover {
+    font-size: 14px;
+    padding: 11px;
+  }
+  .help-page .channels a {
+    font-size: 13px;
+  }
+}

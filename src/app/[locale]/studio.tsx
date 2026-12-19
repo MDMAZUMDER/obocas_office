@@ -195,7 +195,15 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
             </a>
           ))}
         </nav>
-        {(!fragment || opened) && <Account url={url} name={card.to} />}
+        {(!fragment || opened) && (
+          <Account
+            supportHref={
+              !fragment && browse ? "/" + locale + "/support/" : undefined
+            }
+            url={url}
+            name={card.to}
+          />
+        )}
       </header>
       {!fragment && browse ? (
         <>
@@ -527,7 +535,7 @@ export default function Studio({ pink = false }: { pink?: boolean }) {
           <button className="plain" onClick={() => jump("faq")}>
             FAQ
           </button>
-          <a href="mailto:mdmasumbillahmazumder95@gmail.com">
+          <a href={"/" + locale + "/support/"}>
             {w("Support", "সাপোর্ট", "الدعم")}
           </a>
           <button className="plain" onClick={() => window.scrollTo(0, 0)}>

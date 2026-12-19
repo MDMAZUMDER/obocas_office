@@ -3,9 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { createKey, member, type Shelf } from "@/lib/member";
 import { historyLinks, useWords } from "./extras";
 
-const email = "mdmasumbillahmazumder95@gmail.com";
+export const email = "mdmasumbillahmazumder95@gmail.com";
 const empty: Shelf = { gifts: [], tickets: [] };
-export function Account({ url, name }: { url: string; name: string }) {
+export function Account({
+  url,
+  name,
+  supportHref,
+  controls,
+}: {
+  url: string;
+  name: string;
+  supportHref?: string;
+  controls?: (launch: (mode: "help" | "gifts") => void) => React.ReactNode;
+}) {
   const w = useWords(),
     dialog = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState("gifts"),
@@ -119,12 +129,25 @@ export function Account({ url, name }: { url: string; name: string }) {
   }
   return (
     <div className="account">
-      <button className="plain" onClick={() => launch("gifts")}>
-        {url ? save : account}
-      </button>
-      <button className="plain" onClick={() => launch("help")}>
-        {support}
-      </button>
+      {controls ? (
+        controls(launch)
+      ) : (
+        <>
+          {" "}
+          <button className="plain" onClick={() => launch("gifts")}>
+            {url ? save : account}
+          </button>
+          {supportHref ? (
+            <a className="plain" href={supportHref}>
+              {support}
+            </a>
+          ) : (
+            <button className="plain" onClick={() => launch("help")}>
+              {support}
+            </button>
+          )}
+        </>
+      )}
       <dialog
         ref={dialog}
         onClose={() => {
