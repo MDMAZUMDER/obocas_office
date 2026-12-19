@@ -50,7 +50,11 @@ test("Google gate, verified identity, public recipient, session revocation", asy
     (await call("/api/cards/" + "b".repeat(64), "", {})).status,
     401,
   );
-  assert.equal((await call("/api/member")).status, 401);
+  assert.equal(await call("/api/member"), null);
+  assert.equal((await call("/api/member", "", {})).status, 401);
+  for (const path of ["/bn/", "/en/pink/", "/ar/support/"])
+    assert.equal(await call(path), null);
+  assert.match(await (await call("/bn/?create=0")).text(), /id="signin"/);
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const jwk = await exportJWK(publicKey);
   t.mock.method(globalThis, "fetch", async () =>

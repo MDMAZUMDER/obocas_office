@@ -29,6 +29,17 @@ export async function googleGate(req, env) {
   const client = env.GOOGLE_CLIENT_ID;
   if (!client) return p === "/api/session" ? json({ enabled: false }) : null;
   const get = req.method === "GET";
+  const q = new URL(req.url).searchParams;
+  const intent = /^(?:[0-9]|1[0-9])$/.test(q.get("create") ?? "")
+    ? "?create=" + q.get("create")
+    : q.get("tickets") === "1"
+      ? "?tickets=1"
+      : q.get("staff") === "1"
+        ? "?staff=1"
+        : "";
+  if (get && !intent && /^\/(en|bn|ar)(?:\/(pink|support))?\/?$/.test(p))
+    return null;
+  if (get && p === "/api/member") return null;
   if (
     get &&
     (/^\/api\/(cards|boxes)\/[a-f0-9]{64}$/.test(p) ||
@@ -133,7 +144,7 @@ export async function googleGate(req, env) {
   }[lang];
   return new Response(
     `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
-${loginView(lang, p)}
+${loginView(lang, p + intent)}
 <script>
 if(/^#(?:[kg][\\w-]{22}$|[vp]1\\.)/.test(location.hash))location.replace('/${lang}/open/'+location.hash);
 else{

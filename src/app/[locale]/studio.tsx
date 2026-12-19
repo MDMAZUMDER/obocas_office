@@ -120,6 +120,32 @@ export default function Studio({
   const [limited, limit] = useState(false);
   const [browse, showLibrary] = useState(true),
     [remembered, remember] = useState(false);
+  function editTheme(theme: number) {
+    set((prev) => ({ ...prev, theme }));
+    showLibrary(false);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const theme = query.get("create");
+    if (!location.hash && theme !== null && /^(?:[0-9]|1[0-9])$/.test(theme)) {
+      editTheme(Number(theme));
+      history.replaceState(null, "", location.pathname);
+    }
+  }, []);
+  async function chooseTheme(theme: number) {
+    try {
+      const response = await fetch("/api/session", { cache: "no-store" });
+      if (response.status === 401) {
+        location.assign(location.pathname + "?create=" + theme);
+        return;
+      }
+      if (!response.ok) throw Error();
+      editTheme(theme);
+    } catch {
+      window.alert(w("Please retry.", "আবার চেষ্টা করুন।", "حاول مجددًا."));
+    }
+  }
   async function submit() {
     wait(true);
     fail("");
@@ -218,22 +244,8 @@ export default function Studio({
       </header>
       {!fragment && browse ? (
         <>
-          {pink && (
-            <Birthday
-              choose={(theme) => {
-                set({ ...card, theme });
-                showLibrary(false);
-                window.scrollTo(0, 0);
-              }}
-            />
-          )}
-          <Gallery
-            select={(theme) => {
-              set({ ...card, theme });
-              showLibrary(false);
-              window.scrollTo(0, 0);
-            }}
-          />
+          {pink && <Birthday choose={chooseTheme} />}
+          <Gallery select={chooseTheme} />
         </>
       ) : (
         <div className={"layout " + (fragment ? "recipient" : "")}>

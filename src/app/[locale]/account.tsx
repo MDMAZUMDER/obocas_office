@@ -112,7 +112,16 @@ export function Account({
       wait(false);
     }
   }
+  const guest = useRef(false);
+  function requireLogin(mode: string) {
+    if (mode === "help") location.assign(location.pathname + "?tickets=1");
+    else location.assign("/" + location.pathname.split("/")[1] + "/gifts/");
+  }
   function launch(mode: string) {
+    if (guest.current) {
+      requireLogin(mode);
+      return;
+    }
     select(mode);
     notify("");
     show(false);
@@ -146,7 +155,8 @@ export function Account({
     fetch("/api/session", { cache: "no-store" })
       .then(async (r) => {
         if (r.status === 401) {
-          location.reload();
+          guest.current = true;
+          if (dialog.current?.open) requireLogin("help");
           return;
         }
         if (!r.ok) throw Error();
@@ -155,6 +165,11 @@ export function Account({
         if (session.enabled) {
           setGoogle(session);
           setKey(session.key);
+          if (new URLSearchParams(location.search).get("tickets") === "1") {
+            select("help");
+            dialog.current?.showModal();
+            history.replaceState(null, "", location.pathname);
+          }
           if (restore || dialog.current?.open) void run("list", session.key);
         } else if (restore || dialog.current?.open) {
           const last = sessionStorage.getItem("obocas-member");
