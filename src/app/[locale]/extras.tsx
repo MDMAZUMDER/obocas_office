@@ -656,3 +656,256 @@ export function Story({ card }: { card: Card }) {
     </div>
   );
 }
+
+export function PinkLibrary({ select }: { select: (n: number) => void }) {
+  const w = useWords(),
+    titles = useTitles();
+  const sample = useSample();
+  const scene = useScene(),
+    [revealed, reveal] = useState(false);
+  const [group, filter] = useState(0),
+    [demo, show] = useState(-1),
+    [links, keep] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      keep(historyLinks());
+    } catch {}
+  }, []);
+  const [query, search] = useState("");
+  const [reviews, showReviews] = useState<
+    import("@/lib/member").Review[] | null
+  >(null);
+  const groups = [
+    titles.map((_, i) => i),
+    [0, 9, 14],
+    [1, 8, 10, 11, 12, 13, 16, 18, 19],
+    [3, 4, 6, 15, 17],
+    [2, 5, 7],
+  ];
+  return (
+    <section className="library" id="collection">
+      <div className="catalog-heading">
+        <div>
+          <small>{w("The collection", "থিমের সংগ্রহ", "المجموعة")}</small>
+          <h2>{w("Find their gift", "কার জন্য কী উপহার?", "اختر هديتهم")}</h2>
+        </div>
+        <input
+          className="search"
+          type="search"
+          placeholder={w("Search themes", "থিম খুঁজুন", "ابحث في القوالب")}
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            filter(0);
+          }}
+        />
+      </div>
+      <div className="collection-nav">
+        <div className="filters">
+          {w(
+            "All|Birthday|Love|Festivals|Memories",
+            "সব|জন্মদিন|ভালোবাসা|উৎসব|স্মৃতি",
+            "الكل|ميلاد|حب|أعياد|ذكريات",
+          )
+            .split("|")
+            .map((x, i) => (
+              <button
+                key={i}
+                aria-pressed={i === group}
+                onClick={() => filter(i)}
+              >
+                {x}
+              </button>
+            ))}
+        </div>
+        <div className="little-help">
+          {" "}
+          <details>
+            <summary>
+              {w(
+                "My gifts on this device",
+                "এই ডিভাইসে আমার গিফট",
+                "هداياي على هذا الجهاز",
+              )}{" "}
+              · {links.length}
+            </summary>
+            {links.map((link, i) => (
+              <div className="saved" key={link}>
+                <a href={link}>
+                  {w("Gift", "গিফট", "هدية")} {links.length - i} ·{" "}
+                  {link.slice(-5)}
+                </a>
+                <button
+                  className="plain"
+                  onClick={() => {
+                    const next = links.filter((x) => x !== link);
+                    localStorage.setItem("obocas-links", JSON.stringify(next));
+                    keep(next);
+                  }}
+                >
+                  {w("Forget locally", "তালিকা থেকে সরান", "إزالة محلياً")}
+                </button>
+              </div>
+            ))}
+          </details>
+          <details>
+            <summary>
+              {w("Gift ideas & help", "আইডিয়া ও সহায়তা", "أفكار ومساعدة")}
+            </summary>
+            <p>
+              {w(
+                "Choose a theme. Add photos and a song, then share the link or print the QR. Try a timeline for anniversaries and six folded notes for someone far away. Anyone with an unlocked link can read it. Save the password separately.",
+                "থিম বেছে ছবি ও গান যোগ করুন। লিংক পাঠান বা কিউআর প্রিন্ট করুন। বর্ষপূর্তিতে টাইমলাইন আর দূরের প্রিয়জনের জন্য ছয়টি চিরকুট দিন। পাসওয়ার্ড না থাকলে লিংক পেলেই পড়া যাবে। পাসওয়ার্ড আলাদা করে রাখুন।",
+                "اختر قالباً وأضف الصور والموسيقى ثم شارك الرابط أو اطبع الرمز. جرّب الخط الزمني للذكرى وست رسائل لمن تشتاق إليه. أي شخص لديه الرابط المفتوح يستطيع قراءته. احفظ كلمة المرور منفصلة.",
+              )}
+            </p>
+          </details>
+        </div>
+      </div>
+      <div className="shelf">
+        {groups[group]
+          .filter((i) =>
+            titles[i].toLowerCase().includes(query.trim().toLowerCase()),
+          )
+          .map((i) => (
+            <button
+              className={"tile theme" + i}
+              key={i}
+              onClick={() => {
+                reveal(false);
+                show(i);
+              }}
+            >
+              <div className="print">
+                <Drawing id={i} />
+              </div>
+              <div className="tile-caption">
+                <div>
+                  <strong>{titles[i]}</strong>
+                  <small>{scene(i).action}</small>
+                </div>
+                <b aria-hidden="true">↗</b>
+              </div>
+            </button>
+          ))}
+      </div>
+      {!groups[group].some((i) =>
+        titles[i].toLowerCase().includes(query.trim().toLowerCase()),
+      ) && (
+        <p>
+          {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
+        </p>
+      )}
+      <div className="guide">
+        <details
+          onToggle={(e) => {
+            if (e.currentTarget.open)
+              fetch("/api/member")
+                .then((r) => r.json())
+                .then((o) => showReviews(o.reviews))
+                .catch(() => showReviews(null));
+          }}
+        >
+          <summary>
+            {w("Community reviews", "ব্যবহারকারীর রিভিউ", "آراء المستخدمين")}
+          </summary>
+          {reviews?.map((r) => (
+            <blockquote dir="auto" key={r.id}>
+              {"★".repeat(r.stars)} · {r.message}
+            </blockquote>
+          ))}
+          {!reviews?.length && (
+            <p>
+              {w(
+                "Approved reviews appear here. Share yours under Support.",
+                "অনুমোদিত রিভিউ এখানে দেখা যাবে। সাপোর্ট থেকে রিভিউ দিন।",
+                "تظهر الآراء بعد الموافقة. أضف رأيك عبر الدعم.",
+              )}
+            </p>
+          )}
+        </details>
+        <details>
+          <summary>
+            {w(
+              "How long does a link work?",
+              "লিংকের মেয়াদ কত দিন?",
+              "كم تدوم صلاحية الرابط؟",
+            )}
+          </summary>
+          <p>
+            {w(
+              "No automatic expiry unless you select 90 days. Expiry blocks access but does not delete stored data or downloaded copies.",
+              "৯০ দিনের অপশন না নিলে লিংকের নির্দিষ্ট মেয়াদ নেই। মেয়াদ শেষ হলে লিংক বন্ধ হয়, সংরক্ষিত ডেটা বা ডাউনলোড করা কপি মুছে যায় না।",
+              "لا تنتهي الصلاحية إلا عند اختيار ٩٠ يوماً. يتوقف الوصول دون حذف البيانات أو النسخ المحفوظة.",
+            )}
+          </p>
+        </details>
+        <details>
+          <summary>
+            {w("Privacy & terms", "গোপনীয়তা ও শর্ত", "الخصوصية والشروط")}
+          </summary>
+          <p>
+            {w(
+              "Share only media you have permission to use. Gifts and account links are encrypted. Support staff can read tickets. Keep codes and links private. To request deletion, contact Support.",
+              "শুধু অনুমতি আছে এমন ছবি, অডিও ও ভিডিও দিন। গিফট ও অ্যাকাউন্টের লিংক এনক্রিপ্ট করা থাকে। সাপোর্ট টিম টিকিট পড়তে পারে। কোড ও লিংক গোপন রাখুন। তথ্য মুছতে সাপোর্টে যোগাযোগ করুন।",
+              "شارك وسائط تملك حق استخدامها. الهدايا والروابط مشفرة. يستطيع الدعم قراءة التذاكر. احفظ الرموز والروابط بسرية. للحذف تواصل مع الدعم.",
+            )}
+          </p>
+        </details>
+        <details>
+          <summary>
+            {w("Cost & delivery", "খরচ ও ডেলিভারি", "التكلفة والتسليم")}
+          </summary>
+          <p>
+            {w(
+              "Gifts are free. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
+              "গিফট সম্পূর্ণ ফ্রি। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
+              "الهدايا مجانية. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
+            )}
+          </p>
+        </details>
+      </div>
+      {demo >= 0 && (
+        <dialog
+          className="sample"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onClose={() => show(-1)}
+        >
+          <div className={"art theme" + demo}>
+            <button
+              className="plain"
+              aria-label={w("Close", "বন্ধ করুন", "إغلاق")}
+              onClick={() => show(-1)}
+            >
+              ×
+            </button>
+            {!revealed ? (
+              <Opening id={demo} onReveal={() => reveal(true)} />
+            ) : (
+              <>
+                <Drawing id={demo} />
+                <article>
+                  <h2>{titles[demo]}</h2>
+                  <p>{sample(demo)}</p>
+                </article>
+                <button className="plain repeat" onClick={() => reveal(false)}>
+                  {w("Play again", "আবার দেখুন", "إعادة العرض")}
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => {
+                select(demo);
+                show(-1);
+              }}
+            >
+              {w("Personalize", "নিজের মতো সাজান", "تخصيص")}
+            </button>
+          </div>
+        </dialog>
+      )}
+    </section>
+  );
+}

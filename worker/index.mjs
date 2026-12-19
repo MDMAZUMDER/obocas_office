@@ -79,8 +79,8 @@ export default {
     const file =
       path === "/"
         ? "/index.html"
-        : /^\/(ar|bn|en)\/?$/.test(path)
-          ? path.slice(0, 3) + "/index.html"
+        : /^\/(ar|bn|en)(?:\/pink)?\/?$/.test(path)
+          ? path.replace(/\/$/, "") + "/index.html"
           : path;
     if (!Object.hasOwn(assets, file)) return respond("Not found", 404);
     if (/\.woff2?$/.test(file))
