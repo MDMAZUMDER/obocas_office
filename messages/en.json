@@ -1,6 +1,31 @@
 {
-  "Index": {
-    "title": "Welcome to OBocas",
-    "description": "Premium Digital Gift Store"
+  "Gift": {
+    "birthday": "Happy birthday!",
+    "love": "With love",
+    "thanks": "Thank you!",
+    "eid": "Eid Mubarak",
+    "to": "To",
+    "from": "From",
+    "placeholder": "Your message will appear here.",
+    "waiting": "A gift for you",
+    "save": "Print or save as PDF",
+    "create": "Make a gift",
+    "ready": "Your gift is ready",
+    "separate": "Send the password separately. Keep the link and password safe. Neither can be recovered.",
+    "privacy": "Anyone with the link can read your message. Links cannot be revoked.",
+    "link": "Gift link",
+    "copied": "Copied!",
+    "copy": "Copy link",
+    "email": "Email",
+    "edit": "Edit",
+    "free": "FREE DIGITAL CARDS",
+    "message": "Message",
+    "unlock": "Enter the password",
+    "password": "Password (optional, 12+ characters)",
+    "open": "Open gift",
+    "generate": "Create gift link",
+    "invalid": "Check the link and password and try again.",
+    "failed": "Could not create the link. Try a shorter message on HTTPS.",
+    "manual": "Select the link and copy it manually."
   }
 }

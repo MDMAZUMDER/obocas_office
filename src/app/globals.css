@@ -1,11 +1,235 @@
 @import "tailwindcss";
-
-html,
-body {
-  @apply bg-white text-slate-900 antialiased;
-}
-
-body {
-  margin: 0;
+body .studio {
+  background: #faf7ef;
+  color: #26213b;
   min-height: 100vh;
+  padding: 0 5vw 40px;
+  font-family: Arial, sans-serif;
+}
+header,
+.layout {
+  max-width: 1120px;
+  margin: auto;
+}
+header,
+nav,
+.names {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+header {
+  height: 86px;
+  border-bottom: 1px solid #dedad1;
+  margin-bottom: 36px;
+}
+header > a {
+  font: bold 32px Georgia;
+  letter-spacing: -1px;
+}
+header span,
+small {
+  color: #b13648;
+}
+nav {
+  font-size: 14px;
+}
+nav a:hover,
+[aria-current],
+.plain,
+.recipient > a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+.theme0 {
+  background: #e6dafa;
+  --ribbon: #7846b3;
+}
+.theme1 {
+  background: #f8d5d6;
+  --ribbon: #da3c53;
+}
+.theme2 {
+  background: #ffdfa2;
+  --ribbon: #e6612d;
+}
+.theme3 {
+  background: #bce6da;
+  --ribbon: #147963;
+}
+.art {
+  border-radius: 32px;
+  padding: 42px 7%;
+  text-align: center;
+  min-height: 580px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+article {
+  width: 100%;
+  background: #fffdf7;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px #29153210;
+  animation: show 0.45s ease-out;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  article {
+    animation: none;
+  }
+}
+h1,
+h2 {
+  font:
+    normal clamp(32px, 4vw, 54px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 36px;
+  margin: 12px 0;
+}
+small,
+strong,
+label {
+  font-size: 14px;
+  font-weight: bold;
+}
+article p {
+  white-space: pre-wrap;
+  margin: 16px 0 24px;
+}
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.panel p {
+  color: #625b70;
+  font-size: 14px;
+}
+.panel svg {
+  justify-self: center;
+  max-width: 100%;
+  height: auto;
+}
+input,
+textarea {
+  background: white;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cec9c1;
+  border-radius: 9px;
+  display: block;
+  margin-top: 5px;
+  font: normal 16px/1.4 Arial;
+}
+.names label {
+  flex: 1;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+}
+button:not(.plain) {
+  background: #302346;
+  color: white;
+  border-radius: 12px;
+  padding: 15px;
+  font-weight: bold;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:enabled {
+  filter: brightness(1.2);
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.choices button[aria-pressed] {
+  font-size: 14px;
+  padding: 10px;
+  border: 1px solid #ccc5ba;
+}
+.choices button[aria-pressed="false"] {
+  background: transparent;
+  color: inherit;
+}
+.recipient {
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.recipient section,
+.recipient form {
+  width: 100%;
+}
+[role="alert"] {
+  color: #aa2233;
+  grid-column: 1/-1;
+}
+@media (max-width: 760px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .art,
+  .panel {
+    width: 100%;
+  }
+  .art {
+    min-height: 0;
+    padding: 20px;
+  }
+  .art svg {
+    width: 144px;
+  }
+  article {
+    padding: 16px;
+  }
+  header {
+    height: 68px;
+    margin-bottom: 20px;
+  }
+  header > a {
+    font-size: 24px;
+  }
+  nav {
+    gap: 10px;
+  }
+  h2 {
+    font-size: 28px;
+  }
+}
+@media print {
+  header,
+  .recipient > a,
+  button {
+    display: none;
+  }
+  .art {
+    print-color-adjust: exact;
+  }
 }

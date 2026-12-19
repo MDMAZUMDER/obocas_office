@@ -1,6 +1,6 @@
 # OBocas – Digital Gift Store
 
-> [Production deployment guide](DEPLOYMENT.md) — This release serves the localized landing page only. The store features below describe the planned product.
+> [Deploy OBocas Office](DEPLOYMENT.md) — Create and share free digital cards in English, Arabic or Bengali. Run npm ci and npm run dev with Node.js 24. The architecture below also describes future commercial features.
 
 [![Repository Status](https://img.shields.io/badge/Status-Architecture%20%26%20Design%20Complete-success)](https://github.com/MDMAZUMDER/obocas)
 [![Database](https://img.shields.io/badge/Database-Supabase%20PostgreSQL%2015-3ECF8E?logo=supabase)](https://supabase.com)
