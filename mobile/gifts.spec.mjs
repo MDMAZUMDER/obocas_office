@@ -280,3 +280,29 @@ test("Google required except for gift recipients", async ({ page }) => {
   await expect(page.locator(".account")).toHaveCount(0);
   await page.locator(".experience .reveal-control").tap();
 });
+
+test("login layout and language links", async ({ page }, info) => {
+  await routes(page, 1, true);
+  await page.route("https://accounts.google.com/gsi/client", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `window.google={accounts:{id:{initialize(){},renderButton(slot,options){let button=document.createElement("button");button.style.cssText="width:"+options.width+"px;background:white;border:1px solid #ddd;color:#333";button.textContent="Google";slot.append(button)}}}}`,
+    }),
+  );
+  await page.goto("/bn/pink/");
+  await expect(page.locator("#signin button")).toBeVisible();
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 840 });
+    await fit(page);
+    await page.screenshot({
+      path: info.outputPath("login-" + width + ".png"),
+      scale: "css",
+      fullPage: true,
+    });
+  }
+  await page.locator("nav a[lang=ar]").tap();
+  await expect(page).toHaveURL(/ar\/pink\//);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.locator("nav a[lang=en]").tap();
+  await expect(page.locator("h1")).toHaveText("Welcome");
+});

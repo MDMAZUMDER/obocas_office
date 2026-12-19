@@ -1,3 +1,4 @@
+import { loginView } from "./login.mjs";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 const keys = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
@@ -132,14 +133,15 @@ export async function googleGate(req, env) {
   }[lang];
   return new Response(
     `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:linear-gradient(135deg,#fff7ed,#ffeaf3,#faf0ff);color:#46263c;font-family:system-ui}main{text-align:center;background:white;padding:42px 12px;border-radius:30px;box-shadow:0 12px 46px #87235c16;width:min(86%,410px)}b{color:#b52960;font-size:38px}h1{font-size:22px;margin:20px 0 30px}#signin{display:flex;justify-content:center}</style>
-<main><b>♡ OBocas</b><h1>${title}</h1><div id="signin"></div><p role="alert"></p></main>
+${loginView(lang, p)}
 <script>
 if(/^#(?:[kg][\\w-]{22}$|[vp]1\\.)/.test(location.hash))location.replace('/${lang}/open/'+location.hash);
 else{
 const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
-const error=()=>document.querySelector('p').textContent=${JSON.stringify({ en: "Sign-in failed. Reload to retry.", bn: "লগইন হয়নি। পেজটি আবার খুলুন।", ar: "تعذر الدخول. أعد تحميل الصفحة." }[lang])};
-s.onerror=error;s.onload=()=>{google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok)location.reload();else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{theme:"outline",size:"large",shape:"pill",locale:"${lang}"})};document.head.append(s)}
+const slot=document.getElementById('signin'),retry=document.getElementById('retry');
+retry.onclick=()=>location.reload();
+const error=()=>{slot.replaceChildren();retry.hidden=false;document.querySelector('p').textContent=${JSON.stringify({ en: "Sign-in failed. Reload to retry.", bn: "লগইন হয়নি। পেজটি আবার খুলুন।", ar: "تعذر الدخول. أعد تحميل الصفحة." }[lang])}};
+s.onerror=error;s.onload=()=>{try{slot.replaceChildren();google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok)location.reload();else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{width:Math.min(320,slot.clientWidth),theme:"outline",size:"large",shape:"pill",locale:"${lang}"})}catch{error()}};document.head.append(s)}
 </script></html>`,
     {
       headers: {
