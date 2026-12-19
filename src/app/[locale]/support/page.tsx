@@ -64,23 +64,13 @@ export default function Support() {
                       <path d="M6 6H26Q29 6 29 9V23Q29 26 26 26H6Q3 26 3 23V9Q3 6 6 6ZM4 9L16 18L28 9" />
                     )}
                   </svg>
-                  <h2>
-                    {isWhatsApp
-                      ? "WhatsApp"
-                      : w("Send an email", "ইমেইল করুন", "راسلنا بالبريد")}
-                  </h2>
                   {isWhatsApp ? (
                     <a
                       href="https://wa.me/966551829436"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {w(
-                        "Chat on WhatsApp",
-                        "WhatsApp-এ চ্যাট করুন",
-                        "تواصل عبر واتساب",
-                      )}{" "}
-                      ↗
+                      WhatsApp ↗
                     </a>
                   ) : (
                     <a dir="ltr" href={"mailto:" + email}>
@@ -90,25 +80,13 @@ export default function Support() {
                 </section>
               ))}
             </div>
-            <p className="privacy">
-              {w(
-                "Never share codes, passwords or private links.",
-                "কোড, পাসওয়ার্ড বা ব্যক্তিগত লিংক পাঠাবেন না।",
-                "لا تشارك رمز حسابك أو كلمة المرور أو رابط هديتك الخاص.",
-              )}
-            </p>
-            <footer>
-              {logo}
-              <div>
-                <a href={themes}>{browse}</a>
-                <button className="tickets" onClick={() => open("help")}>
-                  {w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")}
-                </button>
-                <a href={"/" + lang + "/gifts/"}>{gifts}</a>
-                <a href={"/" + lang + "/#faq"}>
-                  {w("FAQs", "সাধারণ প্রশ্ন", "أسئلة شائعة")}
-                </a>
-              </div>
+            <footer className="contact-foot">
+              <button className="tickets" onClick={() => open("help")}>
+                {w("Tickets", "টিকিট", "التذاكر")}
+              </button>
+              <a href={"/" + lang + "/#faq"}>
+                {w("FAQ", "প্রশ্নোত্তর", "الأسئلة")}
+              </a>
               <div>
                 {["বাংলা", "English", "العربية"].map((label, i) => (
                   <a
@@ -119,12 +97,10 @@ export default function Support() {
                   </a>
                 ))}
               </div>
-              <small>© 2026 OBocas</small>
             </footer>
           </>
         )}
       />
-      ,
     </div>
   );
 }
