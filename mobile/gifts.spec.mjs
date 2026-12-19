@@ -204,7 +204,7 @@ for (const lang of locales)
     await fit(page);
     await expect(page.locator(".channels a[href^=mailto]")).toHaveAttribute(
       "href",
-      "mailto:mdmasumbillahmazumder95@gmail.com",
+      "mailto:support@obocas.com",
     );
     await page.screenshot({
       path: info.outputPath("support.png"),

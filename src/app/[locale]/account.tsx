@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createKey, member, type Shelf } from "@/lib/member";
 import { historyLinks, useWords } from "./extras";
 
-export const email = "mdmasumbillahmazumder95@gmail.com";
+export const email = "support@obocas.com";
 const empty: Shelf = { gifts: [], tickets: [] };
 export function Account({
   url,
