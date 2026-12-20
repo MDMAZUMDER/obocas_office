@@ -3,19 +3,18 @@ const art = `<svg class="post" viewBox="0 0 340 184" aria-hidden="true" fill="no
  <linearGradient id="paper" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff6ea"/></linearGradient>
  <linearGradient id="fold" x2=".5" y2="1"><stop stop-color="#ffbbcc"/><stop offset="1" stop-color="#ff86a7"/></linearGradient>
  <path id="heart" d="M0 10C-28-8-7-20 0-9C7-20 28-8 0 10" fill="#df336b"/>
- <path id="star" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12" fill="#ffb442"/>
 </defs>
 <ellipse cx="170" cy="169" rx="92" ry="7" fill="#b33769" opacity=".13"/>
 <path d="M1 128Q55 155 68 108C71 81 28 100 58 120Q80 131 108 103M236 92Q267 109 298 77Q320 43 287 50Q267 63 301 85Q322 93 340 78" stroke="#db7393" stroke-dasharray="4 5" stroke-linecap="round"/>
 <g transform="rotate(-7 170 100)" stroke="#c44470" stroke-width="1.6" stroke-linejoin="round">
 <path d="M92 74L160 21Q170 14 180 21L248 74V147Q248 157 238 157H102Q92 157 92 147Z" fill="#f67698"/>
 <rect x="110" y="39" width="121" height="99" rx="9" fill="url(#paper)" stroke="#e19a87" transform="rotate(12 170 90)"/>
-<g stroke="none"><use href="#heart" transform="translate(175 75) rotate(13) scale(1.5)"/><use href="#star" transform="translate(142 78) scale(.5)"/><use href="#star" transform="translate(203 65) scale(.65)"/></g>
+<g stroke="none"><use href="#heart" transform="translate(175 75) rotate(13) scale(1.5)"/></g>
 <path d="M92 74L170 122L248 74V148Q248 157 238 157H102Q92 157 92 148Z" fill="#ffc1cd"/>
 <path d="M95 154L160 109Q170 102 180 109L245 154Q242 157 236 157H104Q98 157 95 154Z" fill="url(#fold)"/>
 <circle cx="170" cy="115" r="14" fill="#cc285b"/><path d="M170 121C154 110 167 105 170 112C174 105 186 110 170 121" fill="white" stroke="none"/>
 </g>
-<g class="spark"><use href="#star" x="76" y="62"/><use href="#star" x="272" y="125"/><use href="#heart" transform="translate(249 27) rotate(20) scale(.76)"/><use href="#heart" transform="translate(110 22) rotate(-20) scale(.45)"/></g></svg>`;
+<g class="spark"><use href="#heart" transform="translate(249 27) rotate(20) scale(.76)"/><use href="#heart" transform="translate(110 22) rotate(-20) scale(.45)"/></g></svg>`;
 
 export function loginView(lang, path) {
   const [heading, caption, loading, retry] = {

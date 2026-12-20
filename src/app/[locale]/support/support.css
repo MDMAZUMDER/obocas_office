@@ -200,3 +200,10 @@ body .studio.help-page {
   min-width: 44px;
   text-align: center;
 }
+.help-page .help-copy {
+  margin: 0;
+  color: #69485e;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: balance;
+}

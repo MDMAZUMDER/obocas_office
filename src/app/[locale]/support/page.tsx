@@ -45,6 +45,13 @@ export default function Support() {
                 <em>{w("help", "সাহায্য", "مساعدة")}</em>
                 {w("?", " লাগবে?", "؟")}
               </h1>
+              <p className="help-copy">
+                {w(
+                  "Having trouble creating or opening a gift? Let us know.",
+                  "গিফট তৈরি করতে বা খুলতে সমস্যা হলে আমাদের জানান।",
+                  "إذا واجهت مشكلة في إنشاء هدية أو فتحها، فأخبرنا.",
+                )}
+              </p>
             </section>
             <div className="channels">
               {[false, true].map((isWhatsApp) => (
@@ -64,6 +71,19 @@ export default function Support() {
                       <path d="M6 6H26Q29 6 29 9V23Q29 26 26 26H6Q3 26 3 23V9Q3 6 6 6ZM4 9L16 18L28 9" />
                     )}
                   </svg>
+                  <p className="help-copy">
+                    {isWhatsApp
+                      ? w(
+                          "Send us a quick message.",
+                          "ছোট কোনো প্রশ্ন থাকলে চ্যাট করুন।",
+                          "راسلنا لأي سؤال سريع.",
+                        )
+                      : w(
+                          "Tell us what happened by email.",
+                          "ইমেইলে সমস্যাটি বিস্তারিত লিখুন।",
+                          "اشرح المشكلة بالتفصيل عبر البريد.",
+                        )}
+                  </p>
                   {isWhatsApp ? (
                     <a
                       href="https://wa.me/966551829436"
