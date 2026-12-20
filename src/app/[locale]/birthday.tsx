@@ -169,7 +169,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           <div className="glass">
             <div className="glass-bar">
               <Dots />
-              <b>birthday-star.{["intro", "note", "wish"][step]}</b>
+              <b>obocas.com</b>
               <Dots />
             </div>
             <div className="moment" key={step} aria-live="polite">
