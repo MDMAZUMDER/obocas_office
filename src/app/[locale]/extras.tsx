@@ -1,7 +1,7 @@
 "use client";
 import { useShop } from "./shop";
 import { useLocale } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { Card } from "@/lib/card";
 
 export function useWords() {
@@ -657,6 +657,44 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
     [2, 5, 7],
   ];
   const visible = groups[group].filter((i) => !store.hidden.includes(i));
+  const matches = visible.filter((i) =>
+    titles[i].toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const rail = useRef<HTMLDivElement>(null);
+  const [expanded, expand] = useState(false);
+  const [edges, track] = useState({ start: true, end: false });
+  function measure() {
+    const el = rail.current;
+    if (!el) return;
+    const left = Math.abs(el.scrollLeft);
+    track({
+      start: left < 2,
+      end: left + el.clientWidth >= el.scrollWidth - 2,
+    });
+  }
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [query, group, expanded, matches.length]);
+  function move(direction: number) {
+    const el = rail.current;
+    if (!el) return;
+    const width = el.firstElementChild?.getBoundingClientRect().width ?? 0;
+    el.scrollBy({
+      left:
+        (width + parseFloat(getComputedStyle(el).columnGap)) *
+        direction *
+        (getComputedStyle(el).direction === "rtl" ? -1 : 1),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   return (
     <section className="library" id="collection">
       <div className="catalog-heading">
@@ -737,36 +775,100 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
           </details>
         </div>
       </div>
-      <div className="shelf">
-        {visible
-          .filter((i) =>
-            titles[i].toLowerCase().includes(query.trim().toLowerCase()),
-          )
-          .map((i) => (
-            <button
-              className={"tile theme" + i}
-              key={i}
-              onClick={() => {
-                reveal(false);
-                show(i);
-              }}
-            >
-              <div className="print">
-                <Drawing id={i} />
-              </div>
-              <div className="tile-caption">
-                <div>
-                  <strong>{titles[i]}</strong>
-                  <small>{scene(i).action}</small>
+      <div className="gift-strip">
+        <div
+          ref={rail}
+          onScroll={measure}
+          className={"gift-track" + (expanded ? " expanded" : "")}
+        >
+          {matches.map((i) => {
+            const preview = () => {
+              reveal(false);
+              show(i);
+            };
+            return (
+              <article className={"gift-product theme" + i} key={i}>
+                <button
+                  type="button"
+                  className="plain tile"
+                  aria-label={w("Preview", "দেখুন", "معاينة") + " " + titles[i]}
+                  onClick={preview}
+                >
+                  {i === store.featured && (
+                    <b className="gift-pick">
+                      ♥ {w("Featured", "বিশেষ পছন্দ", "مختار")}
+                    </b>
+                  )}
+                  <Drawing id={i} />
+                  <em>{scene(i).phrase}</em>
+                </button>
+                <h3>{titles[i]}</h3>
+                <strong>{w("Free", "ফ্রি", "مجاناً")}</strong>
+                <div className="product-buttons">
+                  <button className="plain" onClick={preview}>
+                    {w("Preview", "দেখুন", "معاينة")}
+                  </button>
+                  <button className="personalize" onClick={() => select(i)}>
+                    {w("Personalize", "সাজান", "تخصيص")}
+                  </button>
                 </div>
-                <b aria-hidden="true">↗</b>
-              </div>
+              </article>
+            );
+          })}
+        </div>
+        {!expanded &&
+          !(edges.start && edges.end) &&
+          matches.length > 1 &&
+          [-1, 1].map((d) => (
+            <button
+              key={d}
+              className={
+                "plain product-arrow " + (d === 1 ? "forward" : "back")
+              }
+              aria-label={
+                d === 1
+                  ? w("Next gift", "পরের গিফট", "الهدية التالية")
+                  : w("Previous gift", "আগের গিফট", "الهدية السابقة")
+              }
+              disabled={d === 1 ? edges.end : edges.start}
+              onClick={() => move(d)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m7 4 6 6-6 6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           ))}
       </div>
-      {!visible.some((i) =>
-        titles[i].toLowerCase().includes(query.trim().toLowerCase()),
-      ) && (
+      {matches.length > 1 && (expanded || !(edges.start && edges.end)) && (
+        <button
+          className="plain view-gifts"
+          aria-expanded={expanded}
+          onClick={() => {
+            if (expanded) rail.current?.scrollIntoView({ block: "start" });
+            expand(!expanded);
+          }}
+        >
+          {expanded
+            ? w("Show fewer", "কম দেখুন", "عرض أقل")
+            : w("View all", "সব দেখুন", "عرض الكل") +
+              " (" +
+              matches.length +
+              ")"}
+        </button>
+      )}
+      {!matches.length && (
         <p>
           {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
         </p>

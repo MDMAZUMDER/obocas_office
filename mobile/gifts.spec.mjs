@@ -624,3 +624,48 @@ test("customer controls", async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await fit(page);
 });
+
+test("gift cards navigation and personalization", async ({ page }, info) => {
+  await routes(page, 0);
+  await page.goto("/bn/pink/");
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".gift-strip").scrollIntoViewIfNeeded();
+  await fit(page);
+  await page
+    .locator(".gift-strip")
+    .evaluate((el) =>
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + scrollY - 70,
+        behavior: "instant",
+      }),
+    );
+  await page.screenshot({
+    path: info.outputPath("mobile.png"),
+    scale: "css",
+    animations: "disabled",
+  });
+  await page.locator(".product-arrow.forward").tap();
+  await expect
+    .poll(() => page.locator(".gift-track").evaluate((e) => e.scrollLeft))
+    .toBeGreaterThan(100);
+  await page.locator(".view-gifts").tap();
+  await expect(page.locator(".gift-track.expanded article")).toHaveCount(20);
+  await page.locator(".view-gifts").tap();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await fit(page);
+  await page
+    .locator("#collection")
+    .evaluate((el) =>
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + scrollY,
+        behavior: "instant",
+      }),
+    );
+  await page.screenshot({
+    path: info.outputPath("desktop.png"),
+    scale: "css",
+    animations: "disabled",
+  });
+  await page.locator(".personalize").first().tap();
+  await expect(page.locator(".names")).toBeVisible();
+});
