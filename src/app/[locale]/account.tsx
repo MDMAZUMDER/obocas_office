@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createKey, member, type Shelf } from "@/lib/member";
 import { historyLinks, useWords } from "./extras";
 
-export const email = "support@obocas.com";
+import { useShop } from "./shop";
 const empty: Shelf = { gifts: [], tickets: [] };
 export function Account({
   url,
@@ -25,6 +25,7 @@ export function Account({
     signOut: () => Promise<void>,
   ) => React.ReactNode;
 }) {
+  const { email } = useShop();
   const w = useWords(),
     dialog = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState("gifts"),

@@ -1,0 +1,455 @@
+.studio {
+  --rose: #aa2156;
+  --ink: #42223c;
+  --border: #f2dbe5;
+  --soft: #fff1f6;
+}
+.shopbar,
+.shopbar .desktop-links,
+.shopbar .langs,
+.drawer-top,
+.room .actions,
+.sections,
+.identity,
+.faces {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.shopbar {
+  margin: auto;
+  max-width: 1260px;
+  min-height: 106px;
+  justify-content: space-between;
+  text-align: start;
+  color: var(--ink);
+}
+.help-page .shopbar {
+  padding-inline: 5vw;
+}
+.shopbar a,
+.store-foot a,
+.drawer-top button,
+.room a,
+.shopbar .plain,
+.store-foot .plain,
+.room .plain,
+.help-page .tickets {
+  font-size: 15px;
+  text-decoration: none;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1.4;
+}
+.shopbar a:hover,
+.shopbar a[aria-current],
+.room a,
+.room button.plain {
+  color: var(--rose);
+}
+.shopbar .langs {
+  gap: 0;
+  padding: 2px;
+  background: #ffffffc9;
+  border-radius: 32px;
+}
+.shopbar .langs a {
+  font-size: 14px;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 24px;
+}
+.shopbar .langs a[aria-current] {
+  background: var(--rose);
+  color: white;
+}
+.shopbar .drawer-toggle {
+  display: none;
+}
+.shopbar .drawer {
+  margin: 0 0 0 auto;
+  width: min(86vw, 345px);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  background: #fffbfc;
+  color: var(--ink);
+  border-radius: 26px 0 0 26px;
+  padding: 0;
+}
+.shopbar .drawer > div {
+  display: grid;
+  padding: 32px 22px;
+  gap: 8px;
+}
+.drawer-top {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.shopbar .drawer-top button {
+  font-size: 28px;
+  justify-content: center;
+  width: 44px;
+}
+.shopbar .drawer > div > a {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 17px;
+}
+.drawer small {
+  margin: 24px 8px 0;
+  color: #7e5164;
+}
+.shopbar .drawer .langs {
+  background: #fce8f0;
+  justify-content: space-between;
+}
+.home-controls .account {
+  margin: 0;
+}
+.home-controls .account > .plain {
+  display: none;
+}
+.edit-controls .account {
+  justify-content: center;
+}
+.shop-note {
+  padding: 12px;
+  text-align: center;
+  background: white;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.studio .store-foot {
+  background: #45233c;
+  color: #fceef7;
+  text-align: start;
+  padding: 46px max(5vw, calc(50vw - 590px)) 26px;
+  margin: 64px -5vw -40px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.studio.help-page .store-foot {
+  margin: 54px 0 0;
+}
+.foot-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.1fr;
+  gap: 32px;
+}
+.foot-grid > div {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  min-width: 0;
+}
+.foot-grid strong {
+  color: #ffbdd4;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.foot-grid p {
+  color: #ebccdb;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.store-foot .wordmark {
+  font-size: 34px;
+}
+.store-foot .wordmark i {
+  color: #fff0de;
+}
+.store-foot .foot-grid :is(a, button) {
+  font-weight: 400;
+  font-size: 14px;
+  text-align: start;
+  padding: 0;
+  max-width: 100%;
+  color: #fff4f9;
+}
+.store-foot .foot-grid :is(a, button):hover {
+  text-decoration: underline;
+}
+.store-foot > small {
+  display: block;
+  margin-top: 24px;
+  border-top: 1px solid #fff2;
+  padding-top: 18px;
+  font-size: 13px;
+  color: #eccfdd;
+}
+.store-foot dialog {
+  padding: 26px;
+  color: var(--ink);
+  background: white;
+  text-align: start;
+}
+.store-foot dialog .plain {
+  float: right;
+  font-size: 28px;
+  width: 44px;
+  justify-content: center;
+}
+.store-foot dialog h2 {
+  font-size: 24px;
+  margin-bottom: 15px;
+}
+.store-foot dialog p {
+  line-height: 1.75;
+  white-space: pre-line;
+}
+.store-foot dialog a,
+.help-page .tickets {
+  color: var(--rose);
+  text-decoration: underline;
+}
+.room {
+  margin: 20px auto 60px;
+  width: min(100%, 620px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.room.admin {
+  width: min(100%, 930px);
+}
+.room h1 {
+  font:
+    400 clamp(32px, 4vw, 48px)/1.3 "DM Serif Display",
+    "Hind Siliguri",
+    serif;
+  text-align: center;
+  margin: 22px auto 32px;
+  letter-spacing: normal;
+}
+.room h2 {
+  font-size: 23px;
+  font-weight: bold;
+  letter-spacing: normal;
+  line-height: 1.4;
+  margin: 0;
+}
+.room fieldset {
+  min-width: 0;
+}
+.room .sheet,
+.summary > div {
+  display: grid;
+  gap: 18px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  background: #ffffffed;
+  border-radius: 24px;
+  box-shadow: 0 8px 28px #87245708;
+  margin-bottom: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.room .identity {
+  display: flex;
+  background: linear-gradient(115deg, #fff, #ffdef0);
+  gap: 24px;
+}
+.portrait,
+.room .faces button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  flex: none;
+  width: 90px;
+  height: 90px;
+}
+.room .identity a {
+  padding: 0;
+}
+.room .drawing {
+  width: 100%;
+  height: auto;
+  position: static;
+  display: block;
+}
+.room .faces {
+  gap: 8px;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+.room .faces button {
+  width: 60px;
+  height: 60px;
+  border: 2px solid transparent;
+  padding: 1px;
+  background: var(--soft);
+}
+.room .faces button[aria-pressed="true"] {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 4px #ffebf3;
+}
+.room label {
+  font-weight: 600;
+  display: block;
+  font-size: 15px;
+}
+.room :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  font-weight: 400;
+  line-height: 1.5;
+  font-size: 16px;
+  color: var(--ink);
+  background: #fffafb;
+  border: 1px solid #eaceda;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 6px;
+  min-height: 48px;
+}
+.room textarea {
+  min-height: 110px;
+  margin-bottom: 10px;
+}
+.room input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  accent-color: var(--rose);
+  margin-inline-end: 8px;
+}
+.room summary {
+  color: var(--rose);
+  cursor: pointer;
+  padding-block: 12px;
+}
+.room .checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.room .checks label {
+  font-weight: 400;
+  padding: 10px 0;
+  min-height: 44px;
+}
+.room .actions,
+.sections {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.room button:not(.plain),
+.room .sections button[aria-pressed="true"] {
+  border-radius: 26px;
+  background: var(--rose);
+  color: white;
+  padding: 12px 22px;
+  min-height: 46px;
+}
+.room .sections {
+  justify-content: flex-start;
+  margin: 12px 0 22px;
+}
+.room .sections button.plain {
+  padding: 10px 16px;
+}
+.room [role="status"]:not(:empty) {
+  position: sticky;
+  bottom: 18px;
+  padding: 14px;
+  background: #45233c;
+  color: white;
+  text-align: center;
+  border-radius: 22px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.summary > div {
+  gap: 4px;
+  padding: 18px;
+  font-size: 14px;
+  margin: 0;
+}
+.summary strong {
+  font-size: 28px;
+  color: var(--rose);
+}
+.admin .unlock {
+  max-width: 420px;
+  margin: auto;
+}
+@media (max-width: 800px) {
+  .shopbar {
+    min-height: 86px;
+    direction: ltr;
+  }
+  .shopbar .desktop-links {
+    display: none;
+  }
+  .shopbar .drawer-toggle {
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: var(--rose);
+    width: 46px;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px #8d2e5112;
+  }
+  .shopbar .wordmark {
+    font-size: 34px;
+  }
+  [dir="rtl"] .shopbar .drawer {
+    direction: rtl;
+  }
+  .foot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+  .foot-grid > div:first-child,
+  .foot-grid > div:last-child {
+    grid-column: 1/-1;
+  }
+  .foot-grid > div:last-child {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+  .foot-grid > div:last-child strong {
+    width: 100%;
+    margin-bottom: 2px;
+  }
+  .room .sheet {
+    padding: 18px;
+  }
+  .room .portrait {
+    width: 66px;
+    height: 66px;
+  }
+  .room .faces {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+  }
+  .summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .summary > div {
+    padding: 10px;
+    border-radius: 16px;
+  }
+  .room .sections button.plain {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 480px) {
+  .room .checks {
+    grid-template-columns: 1fr;
+  }
+}

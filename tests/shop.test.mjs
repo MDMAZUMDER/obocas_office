@@ -1,0 +1,142 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import worker from "../worker/index.mjs";
+const hash = (x) => createHash("sha256").update(x).digest("hex");
+const secret = () => randomBytes(32).toString("hex");
+const origin = "https://obocas.test";
+function setup(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  for (const f of ["0000_cards", "0001_members", "0002_sessions", "0003_shop"])
+    db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
+  const staff = secret(),
+    sid = secret(),
+    other = secret();
+  const env = {
+    GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
+    GOOGLE_VAULT_SECRET: secret(),
+    SUPPORT_DIGEST: hash(staff),
+    DB: {
+      prepare(sql) {
+        const s = db.prepare(sql);
+        return {
+          first: () => s.get(),
+          all: () => ({ results: s.all() }),
+          bind: (...a) => ({
+            first: () => s.get(...a),
+            all: () => ({ results: s.all(...a) }),
+            run: () => ({ meta: s.run(...a) }),
+          }),
+        };
+      },
+    },
+  };
+  for (const id of [sid, other])
+    db.prepare(
+      "INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+3600)",
+    ).run(hash(id), secret(), "User");
+  function call(path, data, key = staff, session = sid, site = origin) {
+    const body = JSON.stringify(data);
+    return worker.fetch(
+      new Request(origin + path, {
+        method: body ? "POST" : "GET",
+        headers: {
+          origin: site,
+          cookie: "__Host-obocas=" + session,
+          "X-Obocas": key,
+          "Content-Type": "application/json",
+          "Content-Length": String(Buffer.byteLength(body || "")),
+        },
+        body,
+      }),
+      env,
+    );
+  }
+  return { db, call, staff, sid, other };
+}
+test("admin requires both session and staff access, settings validate and conflicts preserve data", async (t) => {
+  const { call, staff, other, sid } = setup(t);
+  const value = {
+    version: 0,
+    action: "save",
+    brand: "Demo",
+    address: "Dhaka",
+    registration: "Demo",
+    email: "help@example.org",
+    phone: "8801700000000",
+    featured: 5,
+    hidden: [0, 1],
+    en: "Test",
+    bn: "",
+    ar: "",
+    aboutEn: "",
+    aboutBn: "",
+    aboutAr: "",
+    paused: true,
+    copy: { "bn-policy-2": "শর্ত", "bn-theme-2": "ফুল" },
+  };
+  assert.equal((await call("/api/shop", value, secret())).status, 403);
+  assert.equal((await call("/api/shop", value, staff, secret())).status, 401);
+  assert.equal(
+    (await call("/api/shop", value, staff, sid, "https://elsewhere.test"))
+      .status,
+    403,
+  );
+  for (const change of [
+    { hidden: [5] },
+    { phone: "tel:1" },
+    { email: "broken" },
+    { copy: { bad: "x" } },
+  ])
+    assert.equal(
+      (await call("/api/shop", { ...value, ...change })).status,
+      400,
+    );
+  const saved = await (await call("/api/shop", value)).json();
+  assert.equal(saved.settings.version, 1);
+  assert.equal(saved.sessions.length, 1);
+  assert.equal(saved.sessions[0].id, hash(other));
+  assert.equal((await call("/api/shop", value)).status, 409);
+  const data = await (await call("/api/shop", undefined, "", secret())).json();
+  assert.equal(data.copy["bn-theme-2"], "ফুল");
+  assert(!data.sessions && !data.stats);
+  assert.equal((await call("/api/cards/" + secret(), {})).status, 503);
+  assert.equal((await call("/api/boxes/" + secret(), {})).status, 503);
+  assert.equal(
+    (await call("/api/shop", { ...value, version: 1, paused: false })).status,
+    200,
+  );
+  assert.equal(
+    (await call("/api/shop", { action: "revoke", item: hash(other) })).status,
+    200,
+  );
+  assert.equal(
+    (await call("/api/session", undefined, staff, other)).status,
+    401,
+  );
+  assert.equal((await call("/api/session")).status, 200);
+});
+test("personalization is isolated by signed-in account", async (t) => {
+  const { call, staff, other } = setup(t);
+  const data = { name: "Mira", signature: "M", avatar: 4, favorites: [2, 3] };
+  assert.equal((await call("/api/profile", data, staff, secret())).status, 401);
+  assert.equal(
+    (await call("/api/profile", { ...data, favorites: [30] })).status,
+    400,
+  );
+  assert.equal((await call("/api/profile", data)).status, 200);
+  assert.deepEqual(await (await call("/api/profile")).json(), data);
+  assert.equal(
+    (await (await call("/api/profile", undefined, staff, other)).json())
+      .signature,
+    "",
+  );
+  for (const path of ["/bn/profile/", "/en/admin/"])
+    assert.match(
+      await (await call(path, undefined, "", secret())).text(),
+      /id="signin"/,
+    );
+});

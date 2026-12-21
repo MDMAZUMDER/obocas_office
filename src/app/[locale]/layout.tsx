@@ -1,3 +1,5 @@
+import { Store } from "./shop";
+import "../shop.css";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale, getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -42,7 +44,9 @@ export default async function LocaleLayout({
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <body className="min-h-screen bg-white text-slate-900 antialiased">
         <NextIntlClientProvider messages={messages}>
-          <main>{children}</main>
+          <Store>
+            <main>{children}</main>
+          </Store>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,0 +1,197 @@
+const reply = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+const theme = (n) => Number.isInteger(n) && n >= 0 && n < 20;
+const str = (s, max) =>
+  typeof s === "string" && s.length <= max && !/[\x00-\x1f]/.test(s);
+const safe = (req) =>
+  req.method === "POST" &&
+  req.headers.get("Origin") === new URL(req.url).origin &&
+  req.headers.get("Content-Type") === "application/json" &&
+  Number(req.headers.get("Content-Length") ?? Infinity) <= 65536;
+export async function shop(db) {
+  const row = await db
+    .prepare("SELECT version,value FROM shop_settings WHERE id=?")
+    .bind(1)
+    .first();
+  return row
+    ? { ...JSON.parse(row.value), version: row.version }
+    : { version: 0 };
+}
+export async function manage(req, env) {
+  const db = env.DB;
+  if (req.method === "GET") return reply(await shop(db));
+  if (!safe(req) || !env.SUPPORT_DIGEST) return reply({}, 403);
+  const key = req.headers.get("X-Obocas") || "";
+  if (!/^[0-9a-f]{64}$/.test(key)) return reply({}, 403);
+  const hash = Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+    ),
+    (n) => n.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hash !== env.SUPPORT_DIGEST) return reply({}, 403);
+  const input = await req.json().catch(() => null);
+  if (input?.action === "revoke") {
+    if (!/^[a-f0-9]{64}$/.test(input.item)) return reply({}, 400);
+    await db
+      .prepare("DELETE FROM google_sessions WHERE token=?")
+      .bind(input.item)
+      .run();
+  } else if (input?.action === "save") {
+    const copy = input.copy || {};
+    if (
+      typeof copy !== "object" ||
+      Array.isArray(copy) ||
+      Object.entries(copy).some(
+        ([k, v]) =>
+          !/^(en|ar|bn)-(theme-([0-9]|1[0-9])|policy-[1-4])$/.test(k) ||
+          !str(v, k.includes("-theme-") ? 42 : 900),
+      )
+    )
+      return reply({}, 400);
+
+    const {
+      version,
+      brand,
+      address,
+      registration,
+      email,
+      phone,
+      hidden,
+      featured,
+      paused,
+      en,
+      bn,
+      ar,
+      aboutEn,
+      aboutBn,
+      aboutAr,
+    } = input;
+    if (
+      !Number.isSafeInteger(version) ||
+      ![brand, address, registration, en, bn, ar].every((v) => str(v, 160)) ||
+      ![aboutEn, aboutBn, aboutAr].every((v) => str(v, 500)) ||
+      !str(email, 120) ||
+      !/^[-+.\w]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ||
+      !str(phone, 15) ||
+      !/^\d{8,15}$/.test(phone) ||
+      !theme(featured) ||
+      !Array.isArray(hidden) ||
+      hidden.length > 19 ||
+      !hidden.every(theme) ||
+      hidden.includes(featured) ||
+      typeof paused !== "boolean"
+    )
+      return reply({}, 400);
+    const value = JSON.stringify({
+      copy,
+      brand,
+      address,
+      registration,
+      email,
+      phone,
+      hidden,
+      featured,
+      paused,
+      en,
+      bn,
+      ar,
+      aboutEn,
+      aboutBn,
+      aboutAr,
+    });
+    const result = await (
+      version === 0
+        ? db
+            .prepare(
+              "INSERT OR IGNORE INTO shop_settings(id,version,value) VALUES(1,1,?)",
+            )
+            .bind(value)
+        : db
+            .prepare(
+              "UPDATE shop_settings SET value=?,version=version+1 WHERE id=1 AND version=?",
+            )
+            .bind(value, version)
+    ).run();
+    if (!result.meta.changes) return reply({}, 409);
+  } else if (input?.action !== "overview") return reply({}, 400);
+  const stats = await db
+    .prepare(
+      "SELECT (SELECT count(*) FROM members) AS members,(SELECT count(*) FROM bookmarks) AS saved,(SELECT count(*) FROM tickets WHERE answer IS NULL) AS pending,(SELECT count(*) FROM reviews WHERE approved=0) AS reviews,(SELECT count(*) FROM google_sessions WHERE expires>unixepoch()) AS sessions",
+    )
+    .first();
+  const current = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-obocas=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const own = current
+    ? Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(current),
+          ),
+        ),
+        (b) => b.toString(16).padStart(2, "0"),
+      ).join("")
+    : "";
+  const sessions = (
+    await db
+      .prepare(
+        "SELECT token AS id, display_name AS name, expires FROM google_sessions WHERE expires>unixepoch() AND token<>? ORDER BY expires DESC LIMIT 100",
+      )
+      .bind(own)
+      .all()
+  ).results;
+  return reply({ stats, sessions, settings: await shop(db) });
+}
+export async function profile(req, db, owner, name) {
+  if (req.method === "GET") {
+    const row = await db
+      .prepare("SELECT value FROM gift_profiles WHERE owner=?")
+      .bind(owner)
+      .first();
+    return reply(
+      row
+        ? JSON.parse(row.value)
+        : { name: name.slice(0, 40), avatar: 0, favorites: [], signature: "" },
+    );
+  }
+  if (!safe(req)) return reply({}, 403);
+  const {
+    name: label,
+    signature,
+    avatar,
+    favorites,
+  } = (await req.json().catch(() => null)) || {};
+  if (
+    !str(label, 40) ||
+    !label.trim() ||
+    !str(signature, 40) ||
+    !Number.isInteger(avatar) ||
+    avatar < 0 ||
+    avatar > 5 ||
+    !Array.isArray(favorites) ||
+    favorites.length > 20 ||
+    !favorites.every(theme)
+  )
+    return reply({}, 400);
+  const data = {
+    name: label.trim(),
+    signature: signature.trim(),
+    avatar,
+    favorites: [...new Set(favorites)],
+  };
+  await db
+    .prepare(
+      "INSERT INTO gift_profiles(owner,value) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET value=excluded.value",
+    )
+    .bind(owner, JSON.stringify(data))
+    .run();
+  return reply(data);
+}

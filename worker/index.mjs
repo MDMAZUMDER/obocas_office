@@ -1,3 +1,4 @@
+import { shop, manage } from "./shop.mjs";
 import { googleGate } from "./google.mjs";
 import { memberEndpoint } from "./members.mjs";
 export default {
@@ -5,6 +6,14 @@ export default {
     const gated = await googleGate(request, env);
     if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
+    if (path === "/api/shop") return manage(request, env);
+    if (path === "/api/profile") return Response.json({}, { status: 401 });
+    if (
+      request.method === "POST" &&
+      /^\/api\/(cards|boxes)\//.test(path) &&
+      (await shop(env.DB)).paused
+    )
+      return Response.json({}, { status: 503 });
     if (path === "/api/member") return memberEndpoint(request, env);
     const respond = (body, status = 200, type = "text/plain") =>
       new Response(request.method === "HEAD" ? null : body, {
@@ -82,7 +91,9 @@ export default {
     const file =
       path === "/"
         ? "/index.html"
-        : /^\/(ar|bn|en)(?:\/(?:pink|support|gifts|open))?\/?$/.test(path)
+        : /^\/(ar|bn|en)(?:\/(?:pink|support|gifts|open|profile|admin))?\/?$/.test(
+              path,
+            )
           ? path.replace(/\/$/, "") + "/index.html"
           : path;
     if (!Object.hasOwn(assets, file)) return respond("Not found", 404);

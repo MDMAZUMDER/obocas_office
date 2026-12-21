@@ -7,6 +7,7 @@ import worker from "../worker/index.mjs";
 test("encrypted short links, legacy links and passwords", async (t) => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("drizzle/0000_cards.sql", "utf8"));
+  db.exec(readFileSync("drizzle/0003_shop.sql", "utf8"));
   const env = {
     DB: {
       prepare(sql) {

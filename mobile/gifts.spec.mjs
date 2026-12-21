@@ -119,8 +119,8 @@ for (const lang of locales)
     await fit(page);
     await expect(page.locator(".tile")).toHaveCount(20);
     for (const selector of [
-      "header nav a",
-      ".account>.plain",
+      ".drawer-toggle",
+
       ".birthday-hero .make",
       ".issue-nav button",
       ".filters button",
@@ -220,7 +220,7 @@ for (const lang of locales)
     await page.locator(".tickets").tap();
     await expect(page.locator("dialog a[href^='mailto:']")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator(".help-nav a")).toHaveAttribute(
+    await expect(page.locator(".drawer a[href$='/gifts/']")).toHaveAttribute(
       "href",
       "/" + lang + "/gifts/",
     );
@@ -235,7 +235,8 @@ for (const lang of locales)
   test("my gifts " + lang, async ({ page }, info) => {
     const token = await routes(page, 1);
     await page.goto("/" + lang + "/support/");
-    await page.locator(".help-nav a").tap();
+    await page.locator(".drawer-toggle").tap();
+    await page.locator(".drawer a[href$='/gifts/']").tap();
     await expect(page.locator(".first-gift .unseal")).toHaveAttribute(
       "href",
       "/" + lang + "/pink/#collection",
@@ -248,7 +249,7 @@ for (const lang of locales)
       fullPage: true,
     });
     await page.locator(".manage").tap();
-    await expect(page.locator("dialog")).toBeVisible();
+    await expect(page.locator(".account>dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.evaluate(
       (link) =>
@@ -311,4 +312,174 @@ test("login layout and language links", async ({ page }, info) => {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.locator("nav a[lang=en]").tap();
   await expect(page.locator("h1")).toHaveText("Welcome");
+});
+
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+async function signed(page) {
+  const db = new DatabaseSync(":memory:");
+  for (const name of [
+    "0000_cards",
+    "0001_members",
+    "0002_sessions",
+    "0003_shop",
+  ])
+    db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
+  const hash = (s) => createHash("sha256").update(s).digest("hex");
+  const token = randomBytes(32).toString("hex"),
+    staff = randomBytes(32).toString("hex");
+  db.prepare("INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+300)").run(
+    hash(token),
+    "test",
+    "Mira",
+  );
+  const env = {
+    GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
+    GOOGLE_VAULT_SECRET: token,
+    SUPPORT_DIGEST: hash(staff),
+    DB: {
+      prepare(s) {
+        const q = db.prepare(s);
+        return {
+          first: () => q.get(),
+          all: () => ({ results: q.all() }),
+          bind: (...args) => ({
+            run: () => ({ meta: q.run(...args) }),
+            first: () => q.get(...args),
+            all: () => ({ results: q.all(...args) }),
+          }),
+        };
+      },
+    },
+  };
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    if (!req.url().startsWith(origin + "/")) return route.abort();
+    const headers = new Headers(req.headers());
+    headers.set("cookie", "__Host-obocas=" + token);
+    if (req.postData()) {
+      headers.set("origin", origin);
+      headers.set("content-length", String(Buffer.byteLength(req.postData())));
+    }
+    const res = await worker.fetch(
+      new Request(req.url(), {
+        method: req.method(),
+        headers,
+        body: req.postData() || undefined,
+      }),
+      env,
+    );
+    await route.fulfill({
+      status: res.status,
+      body: Buffer.from(await res.arrayBuffer()),
+      headers: Object.fromEntries(res.headers),
+    });
+  });
+  return staff;
+}
+test("shop profile, menu and policy", async ({ page }, info) => {
+  await signed(page);
+  await page.goto("/bn/profile/");
+  await page.locator("input[name=name]").fill("আয়েশা");
+  await page.locator("input[name=signature]").fill("সারা");
+  await page.locator(".faces button").nth(2).tap();
+  await page.locator(".room summary").tap();
+  await page.locator(".checks input").first().check();
+  await page.locator(".room button[type=submit]").tap();
+  await expect(page.locator(".room [role=status]")).toContainText("সেভ");
+  await page.reload();
+  await expect(page.locator("input[name=signature]")).toHaveValue("সারা");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("profile.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.locator(".drawer-toggle").tap();
+  await expect(page.locator(".drawer")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("drawer.png"), scale: "css" });
+  await page.locator(".drawer a[href='/bn/']").tap();
+  await page.locator(".foot-grid button").first().tap();
+  await expect(page.locator(".store-foot dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator(".foot-grid a[href$='#collection']").tap();
+  await expect(page.locator("#collection")).toBeVisible();
+  await page.locator(".make").first().tap();
+  await expect(
+    page
+      .locator(".names input")
+      .first()
+      .or(page.locator(".names input").last())
+      .first(),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.locator(".names input").evaluateAll((a) => a.map((x) => x.value)),
+    )
+    .toContain("সারা");
+});
+test("shop admin publishing", async ({ page }, info) => {
+  const staff = await signed(page);
+  await page.goto("/en/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await expect(page.locator(".summary")).toBeVisible();
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("panel.png"),
+    fullPage: true,
+    scale: "css",
+  });
+  await page.locator(".room input[type=text]").nth(1).fill("Hello Obocas");
+  await page.locator(".sections button").nth(1).tap();
+  await page.locator(".room select:visible").selectOption("2");
+  await page.locator(".checks input").first().uncheck();
+  await page.locator(".sheet button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("Saved");
+  await page.goto("/en/");
+  await expect(page.locator(".shop-note")).toHaveText("Hello Obocas");
+  await expect(page.locator(".tile")).toHaveCount(19);
+  await expect(page.locator(".birthday-hero")).toHaveClass(/theme2/);
+  await page.setViewportSize({ width: 1366, height: 940 });
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("home.png"),
+    scale: "css",
+    fullPage: true,
+  });
+});
+
+test("shop desktop and narrow layouts", async ({ page }, info) => {
+  const staff = await signed(page);
+  await page.setViewportSize({ width: 1366, height: 920 });
+  await page.goto("/bn/profile/");
+  await expect(page.locator(".identity")).toBeVisible();
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("desktop-profile.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await expect(page.locator(".summary")).toBeVisible();
+  await page.locator(".sections button").nth(1).tap();
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("desktop-admin.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const button of await page.locator(".sections button").all()) {
+    await button.tap();
+    await fit(page);
+  }
+  await page.goto("/ar/support/");
+  await page.locator(".drawer-toggle").tap();
+  await expect(page.locator(".drawer")).toBeVisible();
+  await fit(page);
+  await page.locator(".drawer a[lang=en]").tap();
+  await expect(page).toHaveURL(/en\/support\//);
 });

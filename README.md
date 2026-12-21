@@ -12,7 +12,7 @@ The language menus open a new page. Finish a draft before switching languages. T
 
 Open My account, create an account and keep the generated code private. The code is the credential for signing in on a second device. There is no email reset. Save up to 200 gift links per account. Removing a bookmark does not revoke its gift. The optional 90-day limit stops retrieval without deleting stored content. Tickets are readable by their author and support. Users may submit up to 10 tickets per day. The support inbox shows unanswered tickets first. Refresh it regularly to reply and moderate reviews. No mail is sent automatically.
 
-For independent hosting apply migrations 0000, 0001 and 0002 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/?staff=1 to enter the key. Change the digest to rotate staff access. Verify the public email address in account.tsx before reusing this project.
+For independent hosting apply migrations 0000 through 0003 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ after signing in with Google to enter the key. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
 
 ## Google sign-in
 
@@ -21,3 +21,9 @@ In Google Auth Platform create a Web application client and add the exact HTTPS 
 When enabled, the Worker checks Google ID tokens and issues a seven-day revocable HttpOnly session. Both homepages, support contacts, approved reviews and gift links allow public access. Theme selection resumes after login. Reading encrypted gift data remains public. Creating gifts and accessing accounts require a session. My Gifts includes sign-out and import from an old private code. Only saved bookmarks are copied. Device shortcuts remain on the device. Google-linked accounts rely on the Worker to derive their vault key.
 
 Without GOOGLE_CLIENT_ID the original private-code flow remains available. Set both bindings before public rollout of a login-required site. Test a real sign-in, sign-out, and a recipient link in a separate signed-out browser.
+
+## Store operations
+
+The admin page requires Google sign-in on production and a separate support key. Enter it only in the panel. Keep it out of source control, URLs, logs, and screenshots. Lock the panel after work. The panel reloads after 15 idle minutes. The sessions view lists up to 100 other active sessions. Ending a session requires a fresh login but does not ban the account. Ticket replies and review decisions update immediately. Public settings use version checks. Reload if another manager has published changes.
+
+Use Business to replace the demo placeholders with confirmed Bangladesh registration details before commercial use. Add the licence or DBID label along with its value. Policy overrides and theme names are per language. Clear an override to restore the default. Pausing creation blocks new uploads on the server while existing gifts remain readable. Theme visibility is a catalogue setting. The server cannot inspect the theme inside encrypted gift content. Profile names, avatar selection, favourite IDs and optional sender signatures are stored separately from encrypted bookmarks. Avoid entering secrets in profile fields.

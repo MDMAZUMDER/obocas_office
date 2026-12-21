@@ -1,27 +1,13 @@
 "use client";
-import { useLocale } from "next-intl";
-import { Account, email } from "../account";
+import { Bar, Foot, useShop } from "../shop";
+
+import { Account } from "../account";
 import { useWords } from "../extras";
 import "./support.css";
 
 export default function Support() {
-  const w = useWords(),
-    lang = useLocale(),
-    home = "/" + lang + "/pink/",
-    themes = home + "#collection";
-  const browse = w("Browse themes", "থিম দেখুন", "تصفح القوالب"),
-    gifts = w("My gifts", "আমার গিফট", "هداياي"),
-    help = w("Support", "সাপোর্ট", "الدعم");
-  const logo = (
-    <a href={home} aria-label="OBocas">
-      <span className="wordmark" dir="ltr">
-        {Array.from("OBocas").map((c, i) => (
-          <b key={i}>{c}</b>
-        ))}
-        <i>gifts</i>
-      </span>
-    </a>
-  );
+  const w = useWords();
+  const { email, phone } = useShop();
   return (
     <div className="studio help-page">
       <Account
@@ -29,16 +15,7 @@ export default function Support() {
         name=""
         controls={(open) => (
           <>
-            <div className="help-bar">
-              {logo}
-              <div className="help-nav">
-                <a href={"/" + lang + "/gifts/"}>{gifts}</a>
-                <span aria-current="page">{help}</span>
-              </div>
-              <a className="discover" href={themes}>
-                {browse}
-              </a>
-            </div>
+            <Bar route="support/" />
             <section className="help-intro">
               <h1>
                 {w("Need ", "", "هل تحتاج إلى ")}
@@ -86,7 +63,7 @@ export default function Support() {
                   </p>
                   {isWhatsApp ? (
                     <a
-                      href="https://wa.me/966551829436"
+                      href={"https://wa.me/" + phone}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -100,24 +77,10 @@ export default function Support() {
                 </section>
               ))}
             </div>
-            <footer className="contact-foot">
-              <button className="tickets" onClick={() => open("help")}>
-                {w("Tickets", "টিকিট", "التذاكر")}
-              </button>
-              <a href={"/" + lang + "/#faq"}>
-                {w("FAQ", "প্রশ্নোত্তর", "الأسئلة")}
-              </a>
-              <div>
-                {["বাংলা", "English", "العربية"].map((label, i) => (
-                  <a
-                    key={label}
-                    href={"/" + ["bn", "en", "ar"][i] + "/support/"}
-                  >
-                    {label}
-                  </a>
-                ))}
-              </div>
-            </footer>
+            <button className="plain tickets" onClick={() => open("help")}>
+              {w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")}
+            </button>
+            <Foot />
           </>
         )}
       />

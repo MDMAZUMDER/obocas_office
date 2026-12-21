@@ -1,4 +1,5 @@
 "use client";
+import { useShop } from "./shop";
 import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import type { Card } from "@/lib/card";
@@ -12,12 +13,16 @@ import { Opening, useScene, useSample } from "./opening";
 import { Hero, Steps, jump } from "./home";
 import { Drawing } from "./illustrations";
 export function useTitles() {
+  const { copy } = useShop(),
+    lang = useLocale();
   const w = useWords();
   return w(
     "Birthday cake|My love|Thank you|Eid Mubarak|Merry Christmas|Memory wall|Happy New Year|Year in review|Why I love you|Birthday wishes|Anniversary under the stars|Happy anniversary|I miss you|I am sorry|Birthday surprise|Happy Diwali|Boyfriend Day|Men’s Day|Wife Day|Will you marry me?",
     "জন্মদিনের কেক|ভালোবাসি|ধন্যবাদ|ঈদ মোবারক|শুভ বড়দিন|স্মৃতির দেয়াল|শুভ নববর্ষ|বছরের গল্প|যে কারণে ভালোবাসি|জন্মদিনের শুভেচ্ছা|তারার নিচে বর্ষপূর্তি|শুভ বিবাহবার্ষিকী|তোমাকে মনে পড়ে|আমি দুঃখিত|জন্মদিনের চমক|শুভ দীপাবলি|প্রিয়তমের দিন|পুরুষ দিবস|প্রিয়তমার দিন|জীবনসঙ্গী হবে?",
     "كعكة الميلاد|حبي|شكراً|عيد مبارك|ميلاد مجيد|جدار الذكريات|عام سعيد|حصاد السنة|أسباب حبي لك|أمنيات الميلاد|ذكرانا تحت النجوم|ذكرى زواج سعيدة|أشتاق إليك|أنا آسف|مفاجأة الميلاد|ديوالي سعيد|يوم الحبيب|يوم الرجل|يوم الزوجة|هل نتزوج؟",
-  ).split("|");
+  )
+    .split("|")
+    .map((title, index) => copy[lang + "-theme-" + index] || title);
 }
 export function Library({ select }: { select: (n: number) => void }) {
   const w = useWords(),
@@ -658,6 +663,7 @@ export function Story({ card }: { card: Card }) {
 }
 
 export function PinkLibrary({ select }: { select: (n: number) => void }) {
+  const store = useShop();
   const w = useWords(),
     titles = useTitles();
   const sample = useSample();
@@ -682,6 +688,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
     [3, 4, 6, 15, 17],
     [2, 5, 7],
   ];
+  const visible = groups[group].filter((i) => !store.hidden.includes(i));
   return (
     <section className="library" id="collection">
       <div className="catalog-heading">
@@ -763,7 +770,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
         </div>
       </div>
       <div className="shelf">
-        {groups[group]
+        {visible
           .filter((i) =>
             titles[i].toLowerCase().includes(query.trim().toLowerCase()),
           )
@@ -789,7 +796,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
             </button>
           ))}
       </div>
-      {!groups[group].some((i) =>
+      {!visible.some((i) =>
         titles[i].toLowerCase().includes(query.trim().toLowerCase()),
       ) && (
         <p>

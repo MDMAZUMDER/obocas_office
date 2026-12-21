@@ -1,4 +1,5 @@
 "use client";
+import { useShop } from "./shop";
 import { useState } from "react";
 import { Opening, useSample } from "./opening";
 import { Drawing } from "./illustrations";
@@ -103,11 +104,18 @@ function Feature({ i, label }: { i: number; label: string }) {
 export function Birthday({ choose }: { choose: (id: number) => void }) {
   const w = useWords(),
     [step, go] = useState(0);
-  const [id, pick] = useState(0),
+  const config = useShop(),
+    active = Array.from({ length: 20 }, (_, i) => i).filter(
+      (i) => !config.hidden.includes(i),
+    );
+  const [choice, pick] = useState<number | null>(null),
+    id = choice !== null && active.includes(choice) ? choice : config.featured,
     titles = useTitles(),
     sample = useSample();
   function turn(direction: number) {
-    pick((i) => (i + titles.length + direction) % titles.length);
+    pick(
+      active[(active.indexOf(id) + active.length + direction) % active.length],
+    );
     go(0);
   }
   const intro = w("Heyy Cutiepie!!", "এই যে, প্রিয়!", "مرحباً يا جميل!");
@@ -266,7 +274,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           ←
         </button>
         <output dir="ltr">
-          {String(id + 1).padStart(2, "0")} / {titles.length}
+          {String(active.indexOf(id) + 1).padStart(2, "0")} / {active.length}
         </output>
         <button
           type="button"

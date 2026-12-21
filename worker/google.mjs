@@ -1,3 +1,4 @@
+import { profile } from "./shop.mjs";
 import { loginView } from "./login.mjs";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 const keys = createRemoteJWKSet(
@@ -39,7 +40,7 @@ export async function googleGate(req, env) {
         : "";
   if (get && !intent && /^\/(en|bn|ar)(?:\/(pink|support))?\/?$/.test(p))
     return null;
-  if (get && p === "/api/member") return null;
+  if (get && (p === "/api/member" || p === "/api/shop")) return null;
   if (
     get &&
     (/^\/api\/(cards|boxes)\/[a-f0-9]{64}$/.test(p) ||
@@ -114,7 +115,7 @@ export async function googleGate(req, env) {
       token,
     ).first());
   if (row) {
-    if (p !== "/api/session") return null;
+    if (p !== "/api/session" && p !== "/api/profile") return null;
     const h = await crypto.subtle.importKey(
       "raw",
       bytes(env.GOOGLE_VAULT_SECRET),
@@ -131,9 +132,14 @@ export async function googleGate(req, env) {
     );
     const owner = await digest(await digest("login:" + key));
     await sql("INSERT OR IGNORE INTO members(id) VALUES(?)", owner).run();
+    if (p === "/api/profile")
+      return profile(req, env.DB, owner, row.display_name);
     return json({ enabled: true, key, name: row.display_name });
   }
-  if (!get || !/^\/(en|bn|ar)(\/(pink|support|gifts))?\/?$/.test(p))
+  if (
+    !get ||
+    !/^\/(en|bn|ar)(\/(pink|support|gifts|profile|admin))?\/?$/.test(p)
+  )
     return fail();
   const lang = p.split("/")[1],
     nonce = sid || random();

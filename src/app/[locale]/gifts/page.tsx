@@ -1,4 +1,5 @@
 "use client";
+import { Bar, Foot, useShop } from "../shop";
 import { useLocale } from "next-intl";
 import { Account } from "../account";
 import { historyLinks, useWords } from "../extras";
@@ -12,19 +13,6 @@ export default function Gifts() {
     lang = useLocale(),
     home = "/" + lang + "/pink/",
     themes = home + "#collection";
-  const browse = w("Browse themes", "থিম দেখুন", "تصفح القوالب"),
-    gifts = w("My Gifts", "আমার গিফট", "هداياي"),
-    help = w("Support", "সাপোর্ট", "الدعم");
-  const logo = (
-    <a href={home} aria-label="OBocas">
-      <span className="wordmark" dir="ltr">
-        {Array.from("OBocas").map((c, i) => (
-          <b key={i}>{c}</b>
-        ))}
-        <i>gifts</i>
-      </span>
-    </a>
-  );
   const [local, setLocal] = useState<string[] | null>(null);
   useEffect(() => {
     function refresh() {
@@ -54,16 +42,7 @@ export default function Gifts() {
           for (const g of saved) items.set(g.link, g.name);
           return (
             <>
-              <div className="help-bar">
-                {logo}
-                <div className="help-nav">
-                  <a href={support}>{help}</a>
-                  <span aria-current="page">{gifts}</span>
-                </div>
-                <a className="discover" href={themes}>
-                  {browse}
-                </a>
-              </div>
+              <Bar route="gifts/" />
               <section className="help-intro">
                 <h1>
                   {w("My ", "আমার ", "")}
@@ -122,21 +101,7 @@ export default function Gifts() {
                   </button>
                 )}
               </div>
-              <footer>
-                {logo}
-                <a href={support}>{help}</a>
-                <div>
-                  {["বাংলা", "English", "العربية"].map((label, i) => (
-                    <a
-                      key={label}
-                      href={"/" + ["bn", "en", "ar"][i] + "/gifts/"}
-                    >
-                      {label}
-                    </a>
-                  ))}
-                </div>
-                <small>© 2026 OBocas</small>
-              </footer>
+              <Foot />
             </>
           );
         }}

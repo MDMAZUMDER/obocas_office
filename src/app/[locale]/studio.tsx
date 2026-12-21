@@ -1,4 +1,5 @@
 "use client";
+import { Bar, Foot, useShop } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
 import { Banner, jump } from "./home";
@@ -48,6 +49,7 @@ export default function Studio({
   pink?: boolean;
   recipientOnly?: boolean;
 }) {
+  const shop = useShop();
   const Gallery = pink ? PinkLibrary : Library;
   const suffix = pink ? "/pink/" : "/";
   const t = useTranslations("Gift"),
@@ -68,7 +70,13 @@ export default function Studio({
         location.replace("/" + locale + "/");
         return;
       }
-      hash(location.hash.slice(1));
+      const anchor = location.hash.slice(1);
+      const section = !recipientOnly && (anchor === "collection" || anchor === "faq");
+      hash(section ? "" : anchor);
+      if (section) {
+        showLibrary(true);
+        requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
+      }
       open(false);
       unlock(false);
       preview(false);
@@ -122,18 +130,37 @@ export default function Studio({
     [remembered, remember] = useState(false);
   function editTheme(theme: number) {
     set((prev) => ({ ...prev, theme }));
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (p?.signature)
+          set((prev) =>
+            prev.theme === theme && !prev.from
+              ? { ...prev, from: p.signature }
+              : prev,
+          );
+      })
+      .catch(() => {});
     showLibrary(false);
     window.scrollTo(0, 0);
   }
   useEffect(() => {
+    if (!shop.loaded) return;
     const query = new URLSearchParams(location.search);
     const theme = query.get("create");
     if (!location.hash && theme !== null && /^(?:[0-9]|1[0-9])$/.test(theme)) {
-      editTheme(Number(theme));
+      if (!shop.hidden.includes(Number(theme)) && !shop.paused)
+        editTheme(Number(theme));
       history.replaceState(null, "", location.pathname);
     }
-  }, []);
+  }, [shop.loaded]);
   async function chooseTheme(theme: number) {
+    if (shop.paused || shop.hidden.includes(theme)) {
+      window.alert(
+        w("Creation is paused.", "আপাতত গিফট তৈরি বন্ধ।", "الإنشاء متوقف مؤقتاً"),
+      );
+      return;
+    }
     try {
       const response = await fetch("/api/session", { cache: "no-store" });
       if (response.status === 401) {
@@ -195,53 +222,28 @@ export default function Studio({
   return (
     <div className={!pink && !fragment && browse ? "studio blue" : "studio"}>
       {!pink && !fragment && browse && <Banner />}
-      <header>
-        <a href={"/" + locale + suffix}>
-          <span className="wordmark" dir="ltr" aria-label="OBocas">
-            {Array.from("OBocas").map((c, i) => (
-              <b key={i}>{c}</b>
-            ))}
-            <i>gifts</i>
-          </span>
-        </a>
-        {!pink && !fragment && browse && (
-          <button
-            className="plain browse"
-            onClick={() =>
-              document.getElementById("collection")?.scrollIntoView({
-                behavior: window.matchMedia?.(
-                  "(prefers-reduced-motion: reduce)",
-                ).matches
-                  ? "instant"
-                  : "smooth",
-              })
-            }
-          >
-            {w("All themes", "সব থিম", "كل القوالب")} ↓
-          </button>
-        )}
-        <nav>
-          {["en", "ar", "bn"].map((l, i) => (
-            <a
-              key={l}
-              lang={l}
-              aria-current={locale === l ? "page" : undefined}
-              href={"/" + l + suffix + (fragment ? "#" + fragment : "")}
-            >
-              {["EN", "العربية", "বাংলা"][i]}
-            </a>
-          ))}
-        </nav>
-        {!recipientOnly && (!fragment || opened) && (
-          <Account
-            supportHref={
-              !fragment && browse ? "/" + locale + "/support/" : undefined
-            }
-            url={url}
-            name={card.to}
-          />
-        )}
-      </header>
+      <Bar route={pink ? "pink/" : ""} fragment={fragment} />
+      {!fragment && browse && shop[locale as "bn" | "en" | "ar"] && (
+        <p className="shop-note" dir="auto">
+          {shop[locale as "bn" | "en" | "ar"]}
+        </p>
+      )}
+      {!fragment && shop.paused && (
+        <p className="shop-note">
+          {w(
+            "New gifts are paused.",
+            "নতুন গিফট তৈরি আপাতত বন্ধ।",
+            "إنشاء الهدايا متوقف مؤقتًا.",
+          )}
+        </p>
+      )}
+      {!recipientOnly && (!fragment || opened) && (
+        <div
+          className={browse && !fragment ? "home-controls" : "edit-controls"}
+        >
+          <Account url={url} name={card.to} />
+        </div>
+      )}
       {!fragment && browse ? (
         <>
           {pink && <Birthday choose={chooseTheme} />}
@@ -546,6 +548,7 @@ export default function Studio({
           {error && <p role="alert">{error}</p>}
         </div>
       )}
+      {pink && !fragment && browse && <Foot />}
       {!pink && !fragment && browse && (
         <footer>
           <b>OBocas</b>
