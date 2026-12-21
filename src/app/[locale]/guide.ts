@@ -1,5 +1,5 @@
 import { sampleFor } from "./opening";
-export type Kind = "trust" | "how" | "reviews" | "faq";
+export type Kind = "how" | "reviews" | "faq";
 export type Row = { title: string; body: string; icon: string; art: number };
 export type Block = {
   kind: Kind;
@@ -43,18 +43,6 @@ export function initialGuide(lang: string): Block[] {
     "جرّب فتح الهدية قبل الاختيار.|أضف أسماء وصوراً أو أغنية.|شارك الرابط أو اطبع رمز الهدية.",
   ).split("|");
   return [
-    block(
-      "trust",
-      "",
-      "",
-      w(
-        "Instant link|Free to send|Encrypted gifts",
-        "সঙ্গে সঙ্গে লিংক|পাঠাতে খরচ নেই|এনক্রিপ্ট করা উপহার",
-        "رابط فوري|إرسال مجاني|هدايا مشفّرة",
-      )
-        .split("|")
-        .map((t, i) => row(t, "", ["ϟ", "♡", "✓"][i])),
-    ),
     block(
       "how",
       w("How it works", "কীভাবে বানাবেন", "كيف تعمل؟"),

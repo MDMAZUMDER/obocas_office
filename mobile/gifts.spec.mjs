@@ -127,7 +127,7 @@ for (const lang of locales)
     await page.goto("/" + lang + "/");
     await page.evaluate(() => document.fonts.ready);
     await fit(page);
-    await expect(page.locator(".pink-guide .trust b")).toHaveCount(3);
+    await expect(page.locator(".pink-guide .trust")).toHaveCount(0);
     await expect(page.locator("#how section")).toHaveCount(3);
     await expect(page.locator(".reviews blockquote").first()).toBeVisible();
     for (const q of await page.locator("#faq summary").all()) {
@@ -466,8 +466,7 @@ test("shop admin publishing", async ({ page }, info) => {
   await page.locator(".checks input").first().uncheck();
   await page.locator(".sections button").nth(5).tap();
   const editor = page.locator(".guide-editor");
-  await editor.locator("[data-kind=trust] summary").tap();
-  await editor.locator("[data-kind=trust] input[type=checkbox]").uncheck();
+  await expect(editor.locator("[data-kind=trust]")).toHaveCount(0);
   await editor.locator("[data-kind=faq] summary").tap();
   await editor
     .locator("[data-kind=faq] .ed-row input")

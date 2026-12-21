@@ -19,9 +19,13 @@ export async function shop(db) {
     .prepare("SELECT version,value FROM shop_settings WHERE id=?")
     .bind(1)
     .first();
-  return row
-    ? { ...JSON.parse(row.value), version: row.version }
-    : { version: 0 };
+  if (!row) return { version: 0 };
+  const settings = JSON.parse(row.value);
+  // Previously saved guides included a benefits strip.
+  for (const [lang, blocks] of Object.entries(settings.guides ?? {})) {
+    settings.guides[lang] = blocks.filter((b) => b.kind !== "trust");
+  }
+  return { ...settings, version: row.version };
 }
 export async function manage(req, env, actor) {
   const db = env.DB;
@@ -273,14 +277,14 @@ function validGuides(guides) {
     if (
       !["bn", "en", "ar"].includes(lang) ||
       !Array.isArray(blocks) ||
-      blocks.length !== 4 ||
-      new Set(blocks.map((b) => b?.kind)).size !== 4
+      blocks.length !== 3 ||
+      new Set(blocks.map((b) => b?.kind)).size !== 3
     )
       return false;
     return blocks.every(
       (b) =>
         b &&
-        ["trust", "how", "faq", "reviews"].includes(b.kind) &&
+        ["how", "faq", "reviews"].includes(b.kind) &&
         Object.keys(b).length === 9 &&
         typeof b.visible === "boolean" &&
         [b.title, b.label, b.liveTitle, b.liveLabel].every((v) =>
@@ -292,19 +296,19 @@ function validGuides(guides) {
         b.limit <= 12 &&
         Array.isArray(b.rows) &&
         b.rows.length >= 1 &&
-        b.rows.length <= (b.kind === "faq" ? 20 : b.kind === "trust" ? 6 : 9) &&
+        b.rows.length <= (b.kind === "faq" ? 20 : 9) &&
         b.rows.every(
           (r) =>
             r &&
             Object.keys(r).length === 4 &&
-            str(r.title, b.kind === "trust" ? 48 : 160) &&
+            str(r.title, 160) &&
             r.title.trim() &&
             str(r.icon, 8) &&
             theme(r.art) &&
             typeof r.body === "string" &&
             r.body.length <= 900 &&
             str(r.body.replace(/\n/g, ""), 900) &&
-            (b.kind === "trust" || r.body.trim()),
+            r.body.trim(),
         ),
     );
   });

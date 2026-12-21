@@ -21,7 +21,6 @@ export default function GuideEditor({
   const blocks = guides[lang] ?? initialGuide(lang);
   const save = (next: Block[]) => change({ ...guides, [lang]: next });
   const names = {
-    trust: w("Benefits", "সুবিধা", "المزايا"),
     how: w("How it works", "গিফট তৈরির ধাপ", "الخطوات"),
     reviews: w("Reviews & samples", "রিভিউ ও নমুনা", "الآراء والنماذج"),
     faq: w("FAQ", "প্রশ্নোত্তর", "الأسئلة"),
@@ -65,8 +64,7 @@ export default function GuideEditor({
         const patch = (v: Partial<Block>) =>
           save(blocks.map((x) => (x === b ? { ...b, ...v } : x)));
         const faq = b.kind === "faq",
-          review = b.kind === "reviews",
-          trust = b.kind === "trust";
+          review = b.kind === "reviews";
         const field = (
           key: "label" | "title" | "liveTitle" | "liveLabel",
           name: string,
@@ -96,7 +94,7 @@ export default function GuideEditor({
                 />
                 {w("Show section", "সেকশন দেখান", "عرض القسم")}
               </label>
-              {arrows(i, 4, (d) => save(move(blocks, i, d)))}
+              {arrows(i, blocks.length, (d) => save(move(blocks, i, d)))}
             </div>
             {review && (
               <>
@@ -148,21 +146,17 @@ export default function GuideEditor({
                 </label>
               </>
             )}
-            {!trust && (
-              <>
-                {field(
-                  "label",
-                  review
-                    ? w("Sample caption", "নমুনার পরিচিতি", "وصف النماذج")
-                    : w("Caption", "পরিচিতি", "وصف"),
-                )}
-                {field(
-                  "title",
-                  review
-                    ? w("Sample title", "নমুনার শিরোনাম", "عنوان النماذج")
-                    : w("Heading", "শিরোনাম", "العنوان"),
-                )}
-              </>
+            {field(
+              "label",
+              review
+                ? w("Sample caption", "নমুনার পরিচিতি", "وصف النماذج")
+                : w("Caption", "পরিচিতি", "وصف"),
+            )}
+            {field(
+              "title",
+              review
+                ? w("Sample title", "নমুনার শিরোনাম", "عنوان النماذج")
+                : w("Heading", "শিরোনাম", "العنوان"),
             )}
             {b.rows.map((r, j) => {
               const edit = (v: Partial<Row>) =>
@@ -187,17 +181,6 @@ export default function GuideEditor({
                       {w("Remove", "সরান", "حذف")}
                     </button>
                   </div>
-                  {trust && (
-                    <label>
-                      {w("Icon", "আইকন", "الرمز")}
-                      <input
-                        maxLength={8}
-                        dir="auto"
-                        value={r.icon}
-                        onChange={(e) => edit({ icon: e.target.value })}
-                      />
-                    </label>
-                  )}
                   {b.kind === "how" && (
                     <div className="ed-actions">
                       <Drawing id={r.art} />
@@ -223,37 +206,32 @@ export default function GuideEditor({
                     <input
                       required
                       dir="auto"
-                      maxLength={trust ? 48 : 160}
+                      maxLength={160}
                       value={r.title}
                       onChange={(e) => edit({ title: e.target.value })}
                     />
                   </label>
-                  {!trust && (
-                    <label>
-                      {faq
-                        ? w("Answer", "উত্তর", "الجواب")
-                        : w("Text", "লেখা", "النص")}
-                      <textarea
-                        required
-                        dir="auto"
-                        maxLength={900}
-                        value={r.body}
-                        onChange={(e) => edit({ body: e.target.value })}
-                      />
-                    </label>
-                  )}
+                  <label>
+                    {faq
+                      ? w("Answer", "উত্তর", "الجواب")
+                      : w("Text", "লেখা", "النص")}
+                    <textarea
+                      required
+                      dir="auto"
+                      maxLength={900}
+                      value={r.body}
+                      onChange={(e) => edit({ body: e.target.value })}
+                    />
+                  </label>
                 </div>
               );
             })}
             <button
               type="button"
-              disabled={b.rows.length >= (faq ? 20 : trust ? 6 : 9)}
+              disabled={b.rows.length >= (faq ? 20 : 9)}
               onClick={() =>
                 patch({
-                  rows: [
-                    ...b.rows,
-                    { title: "", body: "", art: 0, icon: trust ? "♡" : "" },
-                  ],
+                  rows: [...b.rows, { title: "", body: "", art: 0, icon: "" }],
                 })
               }
             >

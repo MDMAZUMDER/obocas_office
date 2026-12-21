@@ -991,24 +991,6 @@ function HomeSections() {
               {b.title && <h2>{b.title}</h2>}
             </>
           );
-          if (b.kind === "trust")
-            return (
-              <div
-                key={b.kind}
-                className="trust"
-                style={{
-                  gridTemplateColumns:
-                    "repeat(" + Math.min(3, b.rows.length) + ",minmax(0,1fr))",
-                }}
-              >
-                {b.rows.map((r, i) => (
-                  <b key={i}>
-                    <i>{r.icon}</i>
-                    {r.title}
-                  </b>
-                ))}
-              </div>
-            );
           if (b.kind === "how")
             return (
               <section key={b.kind} className="steps" id="how">
