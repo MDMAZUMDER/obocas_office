@@ -23,7 +23,7 @@ export async function shop(db) {
     ? { ...JSON.parse(row.value), version: row.version }
     : { version: 0 };
 }
-export async function manage(req, env) {
+export async function manage(req, env, actor) {
   const db = env.DB;
   if (req.method === "GET") return reply(await shop(db));
   if (!safe(req, 600000) || !env.SUPPORT_DIGEST) return reply({}, 403);
@@ -37,6 +37,27 @@ export async function manage(req, env) {
   ).join("");
   if (hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   const input = await req.json().catch(() => null);
+  if (["suspend", "restore", "signout"].includes(input?.action)) {
+    const { ref, action } = input;
+    if (!actor) return reply({}, 403);
+    if (typeof ref !== "string" || !/^[a-f0-9]{12}$/.test(ref))
+      return reply({}, 400);
+    const { results } = await db
+      .prepare("SELECT id FROM members WHERE substr(id,1,12)=? LIMIT 2")
+      .bind(ref)
+      .all();
+    if (results.length !== 1) return reply({}, 409);
+    const id = results[0].id;
+    if (actor === id) return reply({}, 403);
+    const statement =
+      action === "restore"
+        ? "UPDATE members SET suspended=0 WHERE id=? AND suspended=1"
+        : action === "suspend"
+          ? "UPDATE members SET suspended=1,session_version=session_version+1 WHERE id=? AND suspended=0"
+          : "UPDATE members SET session_version=session_version+1 WHERE id=? AND suspended=0";
+    const result = await db.prepare(statement).bind(id).run();
+    return reply({}, result.meta.changes ? 200 : 409);
+  }
   if (input?.action === "customers") {
     const { query, page } = input;
     if (
@@ -50,16 +71,16 @@ export async function manage(req, env) {
       .prepare(
         `
       WITH directory AS (
-        SELECT m.id, substr(m.id,1,12) AS ref, m.created, json_extract(p.value,'$.name') AS name
+        SELECT m.id,m.suspended, substr(m.id,1,12) AS ref, m.created, json_extract(p.value,'$.name') AS name
         FROM members m LEFT JOIN gift_profiles p ON p.owner=m.id
       )
-      SELECT ref,created,name,
+      SELECT ref,created,name,suspended,id=? AS self,
         (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts
       FROM directory d WHERE instr(lower(coalesce(name,'')||' '||ref),lower(?))>0
       ORDER BY created DESC,id LIMIT 21 OFFSET ?
     `,
       )
-      .bind(query.trim(), page * 20)
+      .bind(actor || "", query.trim(), page * 20)
       .all();
     return reply({ rows: results.slice(0, 20), more: results.length > 20 });
   }

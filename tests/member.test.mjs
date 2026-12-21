@@ -8,7 +8,12 @@ import worker from "../worker/index.mjs";
 
 test("account sync, access separation, encrypted bookmarks, reviews and disabled tickets", async (t) => {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0000_cards", "0001_members"])
+  for (const file of [
+    "0000_cards",
+    "0001_members",
+    "0002_sessions",
+    "0004_controls",
+  ])
     db.exec(readFileSync("drizzle/" + file + ".sql", "utf8"));
   const staff = createKey();
   const env = {

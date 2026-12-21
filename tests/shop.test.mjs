@@ -10,7 +10,13 @@ const origin = "https://obocas.test";
 function setup(t) {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
-  for (const f of ["0000_cards", "0001_members", "0002_sessions", "0003_shop"])
+  for (const f of [
+    "0000_cards",
+    "0001_members",
+    "0002_sessions",
+    "0003_shop",
+    "0004_controls",
+  ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
     sid = secret(),
@@ -36,7 +42,7 @@ function setup(t) {
   };
   for (const id of [sid, other])
     db.prepare(
-      "INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+3600)",
+      "INSERT INTO google_sessions(token,subject,display_name,expires) VALUES(?,?,?,unixepoch()+3600)",
     ).run(hash(id), secret(), "User");
   function call(path, data, key = staff, session = sid, site = origin) {
     const body = JSON.stringify(data);
@@ -161,7 +167,49 @@ test("customer list is staff-only, searchable, paginated and excludes private fi
     "gifts",
     "name",
     "ref",
+    "self",
+    "suspended",
   ]);
   assert.equal(rows[0].ref.length, 12);
   assert.equal((await list({ query: rows[0].ref })).rows.length, 1);
+});
+test("customer suspension, restore, forced logout and self protection", async (t) => {
+  const { call, staff, other, db } = setup(t);
+  const login = () => call("/api/session", undefined, staff, other);
+  await call("/api/session");
+  await login();
+  const { rows } = await (
+    await call("/api/shop", { action: "customers", query: "", page: 0 })
+  ).json();
+  const self = rows.find((r) => r.self),
+    target = rows.find((r) => !r.self);
+  const change = (action, ref = target.ref) =>
+    call("/api/shop", { action, ref });
+  for (const action of ["suspend", "restore", "signout"])
+    assert.equal((await change(action, self.ref)).status, 403);
+  assert.equal(
+    (await call("/api/shop", { action: "suspend", ref: target.ref }, secret()))
+      .status,
+    403,
+  );
+  const subject = db
+    .prepare("SELECT subject FROM google_sessions WHERE token=?")
+    .get(hash(other)).subject;
+  const newSession = (v) =>
+    db
+      .prepare("INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+300,?)")
+      .run(hash(other), subject, "User", v);
+  assert.equal((await change("signout")).status, 200);
+  assert.equal((await login()).status, 401);
+  newSession(1);
+  assert.equal((await login()).status, 200);
+  assert.equal((await change("suspend")).status, 200);
+  assert.equal((await login()).status, 401);
+  newSession(2);
+  assert.equal((await login()).status, 401);
+  assert.equal((await change("restore")).status, 200);
+  newSession(1);
+  assert.equal((await login()).status, 401);
+  newSession(2);
+  assert.equal((await login()).status, 200);
 });

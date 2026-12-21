@@ -25,7 +25,7 @@ function json(data, status = 200, set) {
   if (set) headers["Set-Cookie"] = set;
   return Response.json(data, { headers, status });
 }
-export async function googleGate(req, env) {
+export async function googleGate(req, env, auth = {}) {
   const { origin, pathname: p } = new URL(req.url);
   const client = env.GOOGLE_CLIENT_ID;
   if (!client) return p === "/api/session" ? json({ enabled: false }) : null;
@@ -95,24 +95,30 @@ export async function googleGate(req, env) {
     } catch {
       return fail();
     }
-    await register({
+    const { owner } = await register({
       subject: claims.sub,
       display_name: String(claims.name || "Google"),
     });
+    const state = await sql(
+      "SELECT suspended,session_version FROM members WHERE id=?",
+      owner,
+    ).first();
+    if (state.suspended) return json({}, 403, cookie("", 0));
     const session = random();
     await sql(
       "DELETE FROM google_sessions WHERE expires<=unixepoch() OR token=?",
       token,
     ).run();
     await sql(
-      "INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+604800)",
+      "INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+604800,?)",
       await digest(session),
       claims.sub,
       String(claims.name || "Google").slice(0, 70),
+      state.session_version,
     ).run();
     return json({}, 200, cookie(session, 604800));
   }
-  async function register(row) {
+  async function register(row, write = true) {
     const h = await crypto.subtle.importKey(
       "raw",
       bytes(env.GOOGLE_VAULT_SECRET),
@@ -128,6 +134,7 @@ export async function googleGate(req, env) {
       ),
     );
     const owner = await digest(await digest("login:" + key));
+    if (!write) return { key, owner };
     await sql("INSERT OR IGNORE INTO members(id) VALUES(?)", owner).run();
 
     await sql(
@@ -145,15 +152,31 @@ export async function googleGate(req, env) {
   const row =
     token &&
     (await sql(
-      "SELECT subject,display_name FROM google_sessions WHERE token=? AND expires>unixepoch()",
+      "SELECT subject,display_name,session_version FROM google_sessions WHERE token=? AND expires>unixepoch()",
       token,
     ).first());
   if (row) {
-    if (p !== "/api/session" && p !== "/api/profile") return null;
-    const { owner, key } = await register(row);
-    if (p === "/api/profile")
-      return profile(req, env.DB, owner, row.display_name);
-    return json({ enabled: true, key, name: row.display_name });
+    const { owner, key } = await register(
+      row,
+      p === "/api/session" || p === "/api/profile",
+    );
+    const state = await sql(
+      "SELECT suspended,session_version FROM members WHERE id=?",
+      owner,
+    ).first();
+    if (
+      state &&
+      (state.suspended || row.session_version !== state.session_version)
+    ) {
+      await sql("DELETE FROM google_sessions WHERE token=?", token).run();
+      if (!get || p.startsWith("/api/")) return json({}, 401, cookie("", 0));
+    } else {
+      auth.owner = owner;
+      if (p !== "/api/session" && p !== "/api/profile") return null;
+      if (p === "/api/profile")
+        return profile(req, env.DB, owner, row.display_name);
+      return json({ enabled: true, key, name: row.display_name });
+    }
   }
   if (
     !get ||
@@ -177,7 +200,7 @@ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/
 const slot=document.getElementById('signin'),retry=document.getElementById('retry');
 retry.onclick=()=>location.reload();
 const error=()=>{slot.replaceChildren();retry.hidden=false;document.querySelector('p').textContent=${JSON.stringify({ en: "Sign-in failed. Reload to retry.", bn: "লগইন হয়নি। পেজটি আবার খুলুন।", ar: "تعذر الدخول. أعد تحميل الصفحة." }[lang])}};
-s.onerror=error;s.onload=()=>{try{slot.replaceChildren();google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok)location.reload();else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{width:Math.min(320,slot.clientWidth),theme:"outline",size:"large",shape:"pill",locale:"${lang}"})}catch{error()}};document.head.append(s)}
+s.onerror=error;s.onload=()=>{try{slot.replaceChildren();google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok)location.reload();else if(r.status===403){slot.replaceChildren();document.querySelector('p').textContent=${JSON.stringify({ en: "Account suspended. Contact support.", bn: "অ্যাকাউন্ট স্থগিত আছে। সাপোর্টে যোগাযোগ করুন।", ar: "تم تعليق الحساب. تواصل مع الدعم." }[lang])}}else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{width:Math.min(320,slot.clientWidth),theme:"outline",size:"large",shape:"pill",locale:"${lang}"})}catch{error()}};document.head.append(s)}
 </script></html>`,
     {
       headers: {

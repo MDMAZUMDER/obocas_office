@@ -325,23 +325,30 @@ test("login layout and language links", async ({ page }, info) => {
 
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-async function signed(page) {
+async function signed(page, customer = false) {
   const db = new DatabaseSync(":memory:");
   for (const name of [
     "0000_cards",
     "0001_members",
     "0002_sessions",
     "0003_shop",
+    "0004_controls",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
+  if (customer) {
+    const id = randomBytes(32).toString("hex");
+    db.prepare("INSERT INTO members(id) VALUES(?)").run(id);
+    db.prepare("INSERT INTO gift_profiles(owner,value) VALUES(?,?)").run(
+      id,
+      JSON.stringify({ name: "Rumi" }),
+    );
+  }
   const hash = (s) => createHash("sha256").update(s).digest("hex");
   const token = randomBytes(32).toString("hex"),
     staff = randomBytes(32).toString("hex");
-  db.prepare("INSERT INTO google_sessions VALUES(?,?,?,unixepoch()+300)").run(
-    hash(token),
-    "test",
-    "Mira",
-  );
+  db.prepare(
+    "INSERT INTO google_sessions(token,subject,display_name,expires) VALUES(?,?,?,unixepoch()+300)",
+  ).run(hash(token), "test", "Mira");
   const env = {
     GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
     GOOGLE_VAULT_SECRET: token,
@@ -577,4 +584,40 @@ test("customer directory", async ({ page }, info) => {
   );
   await page.locator(".customers input").fill("mira");
   await expect(page.locator(".customers article")).toContainText("Mira");
+});
+
+test("customer controls", async ({ page }, info) => {
+  const staff = await signed(page, true);
+  await page.goto("/bn/profile/");
+  await expect(page.locator("input[name=name]")).toHaveValue("Mira");
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.getByRole("button", { name: "গ্রাহক", exact: true }).tap();
+  const customer = page
+    .locator(".customers article")
+    .filter({ hasText: "Rumi" });
+  await expect(customer).toBeVisible();
+  await expect(
+    page
+      .locator(".customers article")
+      .filter({ hasText: "Mira" })
+      .locator("button"),
+  ).toHaveCount(0);
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("controls.png"),
+    scale: "css",
+    fullPage: true,
+    animations: "disabled",
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await customer.getByText("স্থগিত করুন").tap();
+  await customer.getByText("চালু করুন").tap();
+  await customer.getByText("সব ডিভাইস থেকে লগআউট").tap();
+  await expect(page.locator(".customers [role=status]")).toContainText(
+    "আপডেট হয়েছে",
+  );
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await fit(page);
 });

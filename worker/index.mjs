@@ -3,10 +3,11 @@ import { googleGate } from "./google.mjs";
 import { memberEndpoint } from "./members.mjs";
 export default {
   async fetch(request, env) {
-    const gated = await googleGate(request, env);
+    const auth = {};
+    const gated = await googleGate(request, env, auth);
     if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
-    if (path === "/api/shop") return manage(request, env);
+    if (path === "/api/shop") return manage(request, env, auth.owner);
     if (path === "/api/profile") return Response.json({}, { status: 401 });
     if (
       request.method === "POST" &&

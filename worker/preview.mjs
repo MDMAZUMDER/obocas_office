@@ -7,6 +7,7 @@ db.exec(readFileSync("drizzle/0000_cards.sql", "utf8"));
 db.exec(readFileSync("drizzle/0001_members.sql", "utf8"));
 db.exec(readFileSync("drizzle/0002_sessions.sql", "utf8"));
 db.exec(readFileSync("drizzle/0003_shop.sql", "utf8"));
+db.exec(readFileSync("drizzle/0004_controls.sql", "utf8"));
 const objects = new Map();
 const env = {
   DB: {

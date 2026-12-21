@@ -6,6 +6,8 @@ type Customer = {
   name: string | null;
   created: number;
   gifts: number;
+  suspended: number;
+  self: number;
 };
 export default function Customers({ secret }: { secret: string }) {
   const w = useCopy(),
@@ -17,6 +19,46 @@ export default function Customers({ secret }: { secret: string }) {
       null,
     ),
     [error, fail] = useState(false);
+  const [busy, wait] = useState(false),
+    [message, say] = useState("");
+  const labels = {
+    suspend: w("Suspend", "স্থগিত করুন", "تعليق"),
+    restore: w("Reactivate", "চালু করুন", "إعادة التفعيل"),
+    signout: w(
+      "Sign out everywhere",
+      "সব ডিভাইস থেকে লগআউট",
+      "تسجيل الخروج من جميع الأجهزة",
+    ),
+  };
+  async function control(c: Customer, action: keyof typeof labels) {
+    if (
+      busy ||
+      !confirm((c.name || "") + " #" + c.ref + " — " + labels[action] + "?")
+    )
+      return;
+    wait(true);
+    say("");
+    try {
+      const r = await fetch("/api/shop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Obocas": secret },
+        body: JSON.stringify({ action, ref: c.ref }),
+      });
+      if (!r.ok) throw Error();
+      say("#" + c.ref + " · " + w("Updated", "আপডেট হয়েছে", "تم التحديث"));
+    } catch {
+      say(
+        w(
+          "Could not update. Check access and try again.",
+          "আপডেট হয়নি। অ্যাক্সেস যাচাই করে আবার চেষ্টা করুন।",
+          "تعذر التحديث. تحقق من صلاحياتك.",
+        ),
+      );
+    } finally {
+      refresh((x) => x + 1);
+      wait(false);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     set(null);
@@ -90,6 +132,37 @@ export default function Customers({ secret }: { secret: string }) {
             <small>
               {w("Saved gifts", "সেভ করা গিফট", "الهدايا المحفوظة")} {c.gifts}
             </small>
+            <div className="customer-tools">
+              <b>
+                {c.self
+                  ? w("Your account", "আপনার অ্যাকাউন্ট", "حسابك")
+                  : c.suspended
+                    ? w("Suspended", "স্থগিত", "معلّق")
+                    : w("Active", "সক্রিয়", "نشط")}
+              </b>
+              {!c.self &&
+                (c.suspended ? (
+                  <button disabled={busy} onClick={() => control(c, "restore")}>
+                    {labels.restore}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="plain"
+                      disabled={busy}
+                      onClick={() => control(c, "signout")}
+                    >
+                      {labels.signout}
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => control(c, "suspend")}
+                    >
+                      {labels.suspend}
+                    </button>
+                  </>
+                ))}
+            </div>
           </article>
         ))
       )}
@@ -105,6 +178,7 @@ export default function Customers({ secret }: { secret: string }) {
           </button>
         )}
       </div>
+      <p role="status">{message}</p>
     </section>
   );
 }

@@ -70,7 +70,12 @@ export async function memberEndpoint(req, env) {
       owner,
     ).run();
     if (!info.meta.changes) return reply({}, 409);
-  } else if (!(await sql("SELECT id FROM members WHERE id=?", owner).first()))
+  } else if (
+    !(await sql(
+      "SELECT id FROM members WHERE id=? AND suspended=0",
+      owner,
+    ).first())
+  )
     return denied();
   switch (action) {
     case "create":
