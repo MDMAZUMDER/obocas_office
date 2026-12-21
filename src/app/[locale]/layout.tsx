@@ -42,6 +42,13 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(/^#(?:[kgn][a-zA-Z0-9_-]{22}$|[vp]1[.])/.test(location.hash))document.documentElement.setAttribute("data-gift-link","")`,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-white text-slate-900 antialiased">
         <NextIntlClientProvider messages={messages}>
           <Store>

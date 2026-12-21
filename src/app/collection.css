@@ -1488,3 +1488,18 @@ footer b {
   font-weight: 400;
   margin-top: 6px;
 }
+
+/* Avoid flashing the storefront while the browser reads a shared fragment. */
+html[data-gift-link] .studio:has(.birthday-hero) {
+  visibility: hidden;
+}
+body .studio.gift-only {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: clamp(14px, 4vh, 40px);
+}
+.gift-only .layout.recipient {
+  width: 100%;
+  min-width: 0;
+}

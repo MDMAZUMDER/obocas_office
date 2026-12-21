@@ -51,7 +51,6 @@ export default function Studio({
 }) {
   const shop = useShop();
   const Gallery = pink ? PinkLibrary : Library;
-  const suffix = pink ? "/pink/" : "/";
   const t = useTranslations("Gift"),
     locale = useLocale();
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
@@ -77,6 +76,8 @@ export default function Studio({
       const section =
         !recipientOnly &&
         (anchor === "collection" || anchor === "faq" || anchor === "how");
+      if (!anchor || section)
+        document.documentElement.removeAttribute("data-gift-link");
       hash(section ? "" : anchor);
       if (section) {
         showLibrary(true);
@@ -296,7 +297,7 @@ export default function Studio({
             </strong>
           </article>
         )}
-        {!recipientOnly && (!fragment || opened) && (
+        {(!fragment || opened) && (
           <Story key={"story-" + card.theme} card={card} />
         )}
         {opened && (
@@ -311,13 +312,20 @@ export default function Studio({
             {w("Open again", "আবার খোলো", "افتح من جديد")}
           </button>
         )}
-        {opened && <button onClick={() => window.print()}>{t("save")}</button>}
       </section>
     );
   return (
-    <div className={!pink && !fragment && browse ? "studio blue" : "studio"}>
+    <div
+      className={
+        fragment
+          ? "studio gift-only"
+          : !pink && browse
+            ? "studio blue"
+            : "studio"
+      }
+    >
       {!pink && !fragment && browse && <Banner />}
-      <Bar route={pink ? "pink/" : ""} fragment={fragment} />
+      {!fragment && <Bar route={pink ? "pink/" : ""} />}
       {!fragment && browse && shop[locale as "bn" | "en" | "ar"] && (
         <p className="shop-note" dir="auto">
           {shop[locale as "bn" | "en" | "ar"]}
@@ -332,12 +340,8 @@ export default function Studio({
           )}
         </p>
       )}
-      {!recipientOnly && (!fragment || opened) && (
-        <div
-          className={
-            (editing || browse) && !fragment ? "home-controls" : "edit-controls"
-          }
-        >
+      {!fragment && (
+        <div className={editing || browse ? "home-controls" : "edit-controls"}>
           <Account url={url} name={card.to} />
         </div>
       )}
@@ -425,9 +429,7 @@ export default function Studio({
           ) : (
             gift
           )}
-          {fragment && unlocked && !opened ? null : opened ? (
-            <a href={"/" + locale + suffix}>{t("create")}</a>
-          ) : url ? (
+          {fragment && (unlocked || opened) ? null : url ? (
             <section className="panel ready">
               <h1>{t("ready")}</h1>
               <p>{hint}</p>

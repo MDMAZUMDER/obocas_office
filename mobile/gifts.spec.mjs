@@ -77,6 +77,14 @@ async function checkTouch(target) {
     .soft(rect.x + rect.width)
     .toBeLessThanOrEqual(target.page().viewportSize().width + 1);
 }
+async function giftOnly(page) {
+  await expect(page.locator(".gift-only")).toBeVisible();
+  await expect(
+    page.locator(
+      ".studio .shopbar,.studio .account,.studio .store-foot,.recipient > a,.recipient .art > button:not(.repeat)",
+    ),
+  ).toHaveCount(0);
+}
 for (let id = 0; id < 20; id++)
   test("open theme " + id, async ({ page }) => {
     const errors = [];
@@ -85,6 +93,7 @@ for (let id = 0; id < 20; id++)
     await page.goto("/" + locales[id % 3] + "/#" + token);
     const control = page.locator(".experience .reveal-control");
     await expect(control).toBeVisible();
+    await giftOnly(page);
     await page.evaluate(() => document.fonts.ready);
     await fit(page);
     await checkTouch(control);
@@ -104,6 +113,7 @@ for (let id = 0; id < 20; id++)
     }
     await expect(page.locator(".letter")).toHaveText("A gift for you " + id);
     await fit(page);
+    await giftOnly(page);
     const replay = page.locator(".recipient .repeat");
     await checkTouch(replay);
     await replay.tap();
@@ -794,4 +804,12 @@ test("five digit gift PIN", async ({ page }, info) => {
   });
   await page.locator(".experience .reveal-control").tap();
   await expect(page.locator(".letter")).toHaveText("গোপন বার্তা");
+  await giftOnly(page);
+  await expect(page.locator(".recipient .story")).toHaveCount(1);
+  await page.screenshot({
+    path: info.outputPath("recipient.png"),
+    scale: "css",
+    animations: "disabled",
+    fullPage: true,
+  });
 });
