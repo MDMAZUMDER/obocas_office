@@ -36,7 +36,7 @@ export type Shelf = {
   reviews?: Review[];
   gifts: { item: string; name: string; link: string }[];
 };
-export const giftLink = /^\/(en|ar|bn)\/#[kg][\w-]{22}$/;
+export const giftLink = /^\/(en|ar|bn)\/#[kgn][\w-]{22}$/;
 export async function member(
   key: string,
   action: string,

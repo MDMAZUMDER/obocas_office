@@ -1442,3 +1442,49 @@ footer b {
     position: static;
   }
 }
+.studio .gift-lock {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.gift-lock legend {
+  font-size: 15px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.gift-lock > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  background: #fff0f6;
+  padding: 5px;
+  border-radius: 16px;
+}
+.studio .gift-lock button {
+  flex: 1 1 78px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  font-size: 14px;
+  text-decoration: none;
+  color: #70304b;
+}
+.studio .gift-lock button[aria-pressed="true"] {
+  background: white;
+  color: #ab174e;
+  box-shadow: 0 2px 8px #8423541a;
+  font-weight: 700;
+}
+.studio .panel .gift-pin {
+  font-size: 23px;
+  letter-spacing: 0.55em;
+  text-align: center;
+  padding-inline-start: 1em;
+  font-family: monospace;
+}
+.gift-pin + small {
+  display: block;
+  font-weight: 400;
+  margin-top: 6px;
+}

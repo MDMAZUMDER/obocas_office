@@ -680,14 +680,11 @@ test("live phone editor", async ({ page }, info) => {
     .locator(".shopbar .wordmark")
     .first()
     .screenshot({ animations: "disabled", timeout: 3000 });
-  await page
-    .locator(".panel input[type=file]")
-    .first()
-    .setInputFiles({
-      name: "test.png",
-      mimeType: "image/png",
-      buffer: picture,
-    });
+  await page.locator(".panel input[type=file]").first().setInputFiles({
+    name: "test.png",
+    mimeType: "image/png",
+    buffer: picture,
+  });
   await expect(page.locator(".device-screen .wall img")).toHaveCount(1);
   await page.locator(".preview-switch button").last().tap();
   await expect(page.locator(".device-screen .letter")).toContainText("বৃষ্টি");
@@ -756,4 +753,45 @@ test("Google age permission", async ({ page }) => {
   await expect
     .poll(() => data)
     .toEqual({ email, importAge: new Date().getFullYear() - 2000 });
+});
+
+test("five digit gift PIN", async ({ page }, info) => {
+  await signed(page);
+  await page.goto("/bn/?create=1");
+  await page.locator(".names input").first().fill("রিয়া");
+  await page.locator(".names input").last().fill("নিলা");
+  await page.locator(".panel textarea").first().fill("গোপন বার্তা");
+  await page.locator('[data-lock="pin"]').tap();
+  const field = page.locator(".gift-pin"),
+    submit = page.locator("form.panel > button:last-child");
+  await field.fill("০১২৩");
+  await expect(submit).toBeDisabled();
+  await field.fill("০১২৩৪");
+  await expect(field).toHaveValue("01234");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("pin.png"),
+    scale: "css",
+    animations: "disabled",
+  });
+  await submit.tap();
+  const link = await page
+    .locator(".ready textarea")
+    .inputValue({ timeout: 10000 });
+  expect(link).toMatch(/#n[\w-]{22}$/);
+  await page.goto("/bn/open/" + new URL(link).hash);
+  await expect(field).toBeVisible();
+  await expect(page.locator(".letter")).toHaveCount(0);
+  await field.fill("55555");
+  await submit.tap();
+  await expect(page.locator(".layout [role=alert]")).toBeVisible({
+    timeout: 10000,
+  });
+  await field.fill("٠١٢٣٤");
+  await submit.tap();
+  await expect(page.locator(".experience .reveal-control")).toBeVisible({
+    timeout: 10000,
+  });
+  await page.locator(".experience .reveal-control").tap();
+  await expect(page.locator(".letter")).toHaveText("গোপন বার্তা");
 });

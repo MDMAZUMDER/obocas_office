@@ -208,7 +208,7 @@ export async function googleGate(req, env, auth = {}) {
     `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
 ${loginView(lang, p + intent)}
 <script>
-if(/^#(?:[kg][\\w-]{22}$|[vp]1\\.)/.test(location.hash))location.replace('/${lang}/open/'+location.hash);
+if(/^#(?:[kgn][\\w-]{22}$|[vp]1\\.)/.test(location.hash))location.replace('/${lang}/open/'+location.hash);
 else{
 const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
 const slot=document.getElementById('signin'),retry=document.getElementById('retry');

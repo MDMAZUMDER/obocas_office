@@ -42,6 +42,13 @@ test("encrypted short links, legacy links and passwords", async (t) => {
       if (pw) await assert.rejects(loadGift(token, "incorrect"));
     }
   assert.equal(db.prepare("select count(*) as n from cards").get().n, 6);
+  const gift = { theme: 1, from: "A", to: "B", note: "hello" };
+  for (const invalid of ["", "1234", "123456", "12x34"])
+    await assert.rejects(saveGift(gift, invalid, false, true));
+  const pinLink = await saveGift(gift, "01234", false, true);
+  assert.match(pinLink, /^n/);
+  await assert.rejects(loadGift(pinLink, ""));
+  assert.deepEqual(await loadGift(pinLink, "01234"), gift);
   db.close();
 });
 

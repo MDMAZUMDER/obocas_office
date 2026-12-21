@@ -350,7 +350,7 @@ export function historyLinks(): string[] {
   const rows = JSON.parse(localStorage.getItem("obocas-links") || "[]");
   return rows.filter(
     (x: unknown) =>
-      typeof x === "string" && /^\/(en|bn|ar)\/#[kg][\w-]{22}$/.test(x),
+      typeof x === "string" && /^\/(en|bn|ar)\/#[kgn][\w-]{22}$/.test(x),
   );
 }
 function data(file: File): Promise<string> {

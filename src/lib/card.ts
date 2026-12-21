@@ -126,9 +126,16 @@ async function endpoint(token: string) {
     ).join("")
   );
 }
-export async function saveGift(card: Card, password: string, limited = false) {
+export async function saveGift(
+  card: Card,
+  password: string,
+  limited = false,
+  pin = false,
+) {
+  if (pin && !/^[0-9]{5}$/.test(password)) throw Error("Invalid PIN");
   const token =
-    (password ? "k" : "g") + encode(crypto.getRandomValues(new Uint8Array(16)));
+    (pin ? "n" : password ? "k" : "g") +
+    encode(crypto.getRandomValues(new Uint8Array(16)));
   const body = await seal(card, token + password);
   if (body.length > 12000000) throw Error();
   const route = await endpoint(token);
@@ -147,7 +154,7 @@ export async function saveGift(card: Card, password: string, limited = false) {
   return token;
 }
 export async function loadGift(token: string, password: string) {
-  if (!/^[kg][\w-]{22}$/.test(token)) return readCard(token, password);
+  if (!/^[kgn][\w-]{22}$/.test(token)) return readCard(token, password);
   const route = await endpoint(token);
   let response = await fetch(route);
   if (response.status === 404)

@@ -55,6 +55,7 @@ export default function Studio({
   const t = useTranslations("Gift"),
     locale = useLocale();
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
+  const [lock, chooseLock] = useState("none");
   const [fragment, hash] = useState(""),
     [password, pass] = useState(""),
     [url, share] = useState("");
@@ -89,6 +90,7 @@ export default function Studio({
       wait(false);
       fail("");
       pass("");
+      chooseLock("none");
       share("");
       set({ theme: 0, from: "", to: "", note: "" });
     }
@@ -99,7 +101,19 @@ export default function Studio({
   const titles = useTitles(),
     w = useWords();
   const title = titles[card.theme];
-  const needsPassword = fragment.startsWith("p1.") || fragment.startsWith("k");
+  const pin = fragment ? fragment.startsWith("n") : lock === "pin";
+  const needsPassword =
+    fragment.startsWith("p1.") || fragment.startsWith("k") || pin;
+  const invalidPin = pin && !/^[0-9]{5}$/.test(password);
+  const hint = pin
+    ? w(
+        "Send the PIN separately. It cannot be recovered.",
+        "PIN আলাদাভাবে পাঠান। হারালে ফেরত পাওয়া যাবে না।",
+        "أرسل الرمز بشكل منفصل. لا يمكن استعادته.",
+      )
+    : password
+      ? t("separate")
+      : t("privacy");
   useEffect(() => {
     if (!fragment || needsPassword) return;
     let current = true;
@@ -209,6 +223,7 @@ export default function Studio({
             },
             password,
             limited,
+            pin,
           ));
         if (link.length > 2300) throw Error();
         share(link);
@@ -223,7 +238,13 @@ export default function Studio({
               "গিফটের মেয়াদ শেষ হয়েছে।",
               "انتهت صلاحية الهدية.",
             )
-          : t(fragment ? "invalid" : "failed"),
+          : fragment && pin
+            ? w(
+                "Check the PIN and gift link.",
+                "PIN ও গিফট লিংক যাচাই করুন।",
+                "تحقق من الرمز ورابط الهدية.",
+              )
+            : t(fragment ? "invalid" : "failed"),
       );
     } finally {
       wait(false);
@@ -409,7 +430,7 @@ export default function Studio({
           ) : url ? (
             <section className="panel ready">
               <h1>{t("ready")}</h1>
-              <p>{password ? t("separate") : t("privacy")}</p>
+              <p>{hint}</p>
               {limited && (
                 <p>
                   {w(
@@ -602,24 +623,102 @@ export default function Studio({
                   </fieldset>
                 </>
               )}
-              {(!fragment ||
-                fragment.startsWith("p1.") ||
-                fragment.startsWith("k")) && (
+              {!fragment && (
+                <fieldset className="gift-lock" disabled={busy}>
+                  <legend>
+                    {w("Gift access", "গিফটের নিরাপত্তা", "حماية الهدية")}
+                  </legend>
+                  <div>
+                    {[
+                      ["none", w("Link only", "শুধু লিংক", "الرابط فقط")],
+                      [
+                        "pin",
+                        w("5-digit PIN", "৫ সংখ্যার PIN", "رمز من ٥ أرقام"),
+                      ],
+                      ["password", w("Password", "পাসওয়ার্ড", "كلمة مرور")],
+                    ].map(([key, label]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        className="plain"
+                        data-lock={key}
+                        aria-pressed={lock === key}
+                        onClick={() => {
+                          if (lock !== key) {
+                            chooseLock(key);
+                            pass("");
+                            fail("");
+                          }
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {(fragment ? needsPassword : lock !== "none") && (
                 <label>
-                  {t(fragment ? "unlock" : "password")}
+                  {pin
+                    ? w(
+                        "Enter a 5-digit PIN",
+                        "৫ সংখ্যার PIN দিন",
+                        "أدخل رمزاً من ٥ أرقام",
+                      )
+                    : fragment
+                      ? t("unlock")
+                      : w(
+                          "Password (12+ characters)",
+                          "পাসওয়ার্ড (অন্তত ১২ অক্ষর)",
+                          "كلمة مرور من ١٢ حرفاً على الأقل",
+                        )}
                   <input
+                    key={pin ? "pin" : "password"}
+                    className={pin ? "gift-pin" : undefined}
                     type="password"
                     autoComplete="off"
-                    required={!!fragment}
-                    minLength={12}
-                    maxLength={128}
+                    required
+                    disabled={busy}
+                    dir={pin ? "ltr" : "auto"}
+                    inputMode={pin ? "numeric" : undefined}
+                    pattern={pin ? "[0-9]{5}" : undefined}
+                    minLength={pin ? 5 : 12}
+                    maxLength={pin ? 5 : 128}
                     value={password}
-                    onChange={(e) => pass(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      pass(
+                        pin
+                          ? value
+                              .replace(/[০-৯٠-٩۰-۹]/g, (d) =>
+                                String(
+                                  d.charCodeAt(0) -
+                                    (d >= "০" ? 2534 : d >= "۰" ? 1776 : 1632),
+                                ),
+                              )
+                              .replace(/[^0-9]/g, "")
+                          : value,
+                      );
+                      fail("");
+                    }}
                   />
+                  {pin && !fragment && (
+                    <small>
+                      {w(
+                        "For sensitive gifts, use a long password.",
+                        "ব্যক্তিগত তথ্য থাকলে দীর্ঘ পাসওয়ার্ড ব্যবহার করুন।",
+                        "للهدايا الحساسة استخدم كلمة مرور طويلة.",
+                      )}
+                    </small>
+                  )}
                 </label>
               )}
-              {!fragment && <p>{password ? t("separate") : t("privacy")}</p>}
-              <button disabled={busy || (!fragment && !card.note.trim())}>
+              {!fragment && <p>{hint}</p>}
+              <button
+                disabled={
+                  busy || invalidPin || (!fragment && !card.note.trim())
+                }
+              >
                 {busy ? "…" : t(fragment ? "open" : "generate")}
               </button>
             </form>
