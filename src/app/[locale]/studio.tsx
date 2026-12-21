@@ -356,7 +356,7 @@ export default function Studio({
                         type: "image/svg+xml",
                       }),
                     );
-                    a.download = "OBocas-QR.svg";
+                    a.download = "obocas.com-QR.svg";
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
                   }}
@@ -551,7 +551,7 @@ export default function Studio({
       {pink && !fragment && browse && <Foot />}
       {!pink && !fragment && browse && (
         <footer>
-          <b>OBocas</b>
+          <b>obocas.com</b>
           <button className="plain" onClick={() => jump("collection")}>
             {w("Themes", "থিম", "القوالب")}
           </button>

@@ -246,7 +246,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
       ) : (
         <div className="featured-paper" key={id}>
           <div className="stamp" aria-hidden="true">
-            OBocas　·　{String(id + 1).padStart(2, "0")}
+            obocas.com　·　{String(id + 1).padStart(2, "0")}
           </div>
           {step === 0 ? (
             <Opening id={id} onReveal={() => go(1)} />

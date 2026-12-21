@@ -268,7 +268,7 @@ export function Account({
         <div className="desk">
           <div className="bar">
             <h2>
-              {staff ? "OBocas · Inbox" : tab === "help" ? support : account}
+              {staff ? "obocas.com · Inbox" : tab === "help" ? support : account}
             </h2>
             <button
               className="plain"
@@ -493,7 +493,7 @@ export function Account({
                       .map((x) => (
                         <button
                           key={x}
-                          onClick={() => run("save", key, x, "OBocas")}
+                          onClick={() => run("save", key, x, "obocas.com")}
                         >
                           {save} · {x.slice(-5)}
                         </button>

@@ -13,7 +13,7 @@ export function generateStaticParams() {
 }
 
 export const metadata = {
-  title: "OBocas — Digital Gift Store",
+  title: "obocas.com — Digital Gift Store",
   description:
     "Send personalized digital gifts to Saudi Arabia and Bangladesh.",
 };

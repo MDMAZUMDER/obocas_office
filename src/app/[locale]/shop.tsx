@@ -39,11 +39,11 @@ export function Store({ children }: { children: React.ReactNode }) {
 }
 export function Mark() {
   return (
-    <span className="wordmark" dir="ltr" aria-label="Obocas">
-      {Array.from("Obocas").map((c, i) => (
+    <span className="wordmark" dir="ltr" aria-label="obocas.com">
+      {Array.from("obocas").map((c, i) => (
         <b key={i}>{c}</b>
       ))}
-      <i>gifts</i>
+      <i>.com</i>
     </span>
   );
 }
@@ -155,7 +155,7 @@ export function Foot() {
     [page, pick] = useState(0);
   const pages = [
     [
-      w("About Obocas", "আমাদের কথা", "عن Obocas"),
+      w("About obocas.com", "আমাদের কথা", "عن obocas.com"),
       w(s.aboutEn, s.aboutBn, s.aboutAr) ||
         w(
           "Create a digital gift with photos, a song and a personal note. Share it by link or QR code.",
@@ -255,7 +255,7 @@ export function Foot() {
           <a href={"https://wa.me/" + s.phone}>WhatsApp ↗</a>
         </div>
       </div>
-      <small>© {new Date().getFullYear()} Obocas · Bangladesh · BDT (৳)</small>
+      <small>© {new Date().getFullYear()} obocas.com · Bangladesh · BDT (৳)</small>
       <dialog ref={ref} aria-labelledby="policy-heading">
         <button
           className="plain"
