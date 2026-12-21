@@ -12,6 +12,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
     "0002_sessions",
     "0003_shop",
     "0004_controls",
+    "0005_login",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   const client = "test.apps.googleusercontent.com",
@@ -90,6 +91,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
   const sid = signed.headers.get("set-cookie").split(";")[0];
   assert.equal(await call("/bn/gifts/", sid), null);
   const account = await (await call("/api/session", sid)).json();
+  assert.ok((await (await call("/api/profile", sid)).json()).last_login > 0);
   assert.equal(account.name, "Demo");
   assert.match(account.key, /^[0-9a-f]{64}$/);
   assert.equal((await call("/api/logout", sid, {})).status, 200);

@@ -7,6 +7,9 @@ import { Drawing } from "../illustrations";
 
 type Info = {
   name: string;
+  age: number | null;
+  created: number;
+  last_login: number | null;
   signature: string;
   avatar: number;
   favorites: number[];
@@ -75,6 +78,22 @@ export default function Profile() {
                 </div>
                 <div>
                   <h2 dir="auto">{info.name}</h2>
+                  <div className="member-dates">
+                    {w("Joined", "নিবন্ধন", "التسجيل")} ·{" "}
+                    {new Date(info.created * 1000).toLocaleDateString(l, {
+                      timeZone: "Asia/Dhaka",
+                    })}
+                    {info.last_login && (
+                      <div>
+                        {w("Last login", "শেষ লগইন", "آخر دخول")} ·{" "}
+                        {new Date(info.last_login * 1000).toLocaleString(l, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                          timeZone: "Asia/Dhaka",
+                        })}
+                      </div>
+                    )}
+                  </div>
                   <a href={"/" + l + "/gifts/"}>
                     {w("View my gifts", "আমার গিফট দেখুন", "عرض هداياي")} ↗
                   </a>
@@ -106,6 +125,30 @@ export default function Profile() {
                   />
                 </label>
                 <label>
+                  {w("Age (optional)", "বয়স (ঐচ্ছিক)", "العمر (اختياري)")}
+                  <input
+                    name="age"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={120}
+                    value={info.age ?? ""}
+                    onChange={(e) =>
+                      change({
+                        age:
+                          e.target.value === "" ? null : Number(e.target.value),
+                      })
+                    }
+                  />
+                  <small>
+                    {w(
+                      "Visible to you and admins only. Clear to remove.",
+                      "শুধু আপনি ও অ্যাডমিন দেখতে পাবেন। মুছতে ঘরটি খালি করে সেভ করুন।",
+                      "يظهر لك وللمشرفين فقط. أفرغ الحقل لحذفه.",
+                    )}
+                  </small>
+                </label>
+                <label>
                   {w("Sign gifts as", "গিফটে প্রেরকের নাম", "توقيع الهدية")}
                   <input
                     name="signature"
@@ -117,7 +160,9 @@ export default function Profile() {
                 </label>
               </div>
               <div className="sheet">
-                <h2>{w("Favourite themes", "প্রিয় থিম", "القوالب المفضلة")}</h2>
+                <h2>
+                  {w("Favourite themes", "প্রিয় থিম", "القوالب المفضلة")}
+                </h2>
                 {info.favorites
                   .filter((i) => !shop.hidden.includes(i))
                   .map((i) => (

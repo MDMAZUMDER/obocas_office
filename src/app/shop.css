@@ -519,3 +519,5 @@
 .customer-tools b{color:var(--rose);margin-inline-end:auto}
 .customer-tools .plain{border:1px solid var(--border);border-radius:22px;min-height:44px;padding:8px 14px}
 @media(max-width:540px){.customer-tools>*{width:100%}}
+.member-dates,.room label small{font-size:14px;line-height:1.6;color:#755669;font-weight:400}
+.member-dates{margin:6px 0;overflow-wrap:anywhere}

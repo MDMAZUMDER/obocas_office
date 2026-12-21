@@ -5,6 +5,8 @@ type Customer = {
   ref: string;
   name: string | null;
   created: number;
+  age: number | null;
+  last_login: number | null;
   gifts: number;
   suspended: number;
   self: number;
@@ -128,6 +130,19 @@ export default function Customers({ secret }: { secret: string }) {
               {new Date(c.created * 1000).toLocaleDateString(lang, {
                 timeZone: "Asia/Dhaka",
               })}
+            </div>
+            <div>
+              {w("Age", "বয়স", "العمر")} · {c.age?.toLocaleString(lang) ?? "—"}
+            </div>
+            <div>
+              {w("Last login", "শেষ লগইন", "آخر دخول")} ·{" "}
+              {c.last_login
+                ? new Date(c.last_login * 1000).toLocaleString(lang, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "Asia/Dhaka",
+                  })
+                : "—"}
             </div>
             <small>
               {w("Saved gifts", "সেভ করা গিফট", "الهدايا المحفوظة")} {c.gifts}

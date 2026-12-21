@@ -116,6 +116,10 @@ export async function googleGate(req, env, auth = {}) {
       String(claims.name || "Google").slice(0, 70),
       state.session_version,
     ).run();
+    await sql(
+      "UPDATE members SET last_login=unixepoch() WHERE id=?",
+      owner,
+    ).run();
     return json({}, 200, cookie(session, 604800));
   }
   async function register(row, write = true) {

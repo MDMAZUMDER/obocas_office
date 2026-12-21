@@ -333,6 +333,7 @@ async function signed(page, customer = false) {
     "0002_sessions",
     "0003_shop",
     "0004_controls",
+    "0005_login",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -397,6 +398,7 @@ test("shop profile, menu and policy", async ({ page }, info) => {
   await signed(page);
   await page.goto("/bn/profile/");
   await page.locator("input[name=name]").fill("আয়েশা");
+  await page.locator("input[name=age]").fill("28");
   await page.locator("input[name=signature]").fill("সারা");
   await page.locator(".faces button").nth(2).tap();
   await page.locator(".room summary").tap();
@@ -404,6 +406,7 @@ test("shop profile, menu and policy", async ({ page }, info) => {
   await page.locator(".room button[type=submit]").tap();
   await expect(page.locator(".room [role=status]")).toContainText("সেভ");
   await page.reload();
+  await expect(page.locator("input[name=age]")).toHaveValue("28");
   await expect(page.locator("input[name=signature]")).toHaveValue("সারা");
   await fit(page);
   await page.screenshot({

@@ -117,6 +117,26 @@ export default {
         : file.endsWith(".js")
           ? "text/javascript"
           : "text/plain";
-    return respond(assets[file], 200, type);
+    const response = respond(assets[file], 200, type);
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (file.startsWith("/_next/static/chunks/") && /\.(js|css)$/.test(file))
+        response.headers.set(
+          "Cache-Control",
+          "public, max-age=31536000, immutable",
+        );
+      else if (
+        /^\/(bn|ar|en)\/(pink\/|support\/)?index\.html$/.test(file) &&
+        !new URL(request.url).search
+      ) {
+        response.headers.set(
+          "Cache-Control",
+          "private, max-age=30, must-revalidate",
+        );
+        response.headers.set("ETag", tags[file]);
+        if (request.headers.get("If-None-Match") === tags[file])
+          return new Response(null, { status: 304, headers: response.headers });
+      }
+    }
+    return response;
   },
 };

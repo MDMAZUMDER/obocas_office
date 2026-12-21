@@ -71,10 +71,10 @@ export async function manage(req, env, actor) {
       .prepare(
         `
       WITH directory AS (
-        SELECT m.id,m.suspended, substr(m.id,1,12) AS ref, m.created, json_extract(p.value,'$.name') AS name
+        SELECT m.id,m.suspended, substr(m.id,1,12) AS ref, m.created,m.last_login,json_extract(p.value,'$.age') AS age, json_extract(p.value,'$.name') AS name
         FROM members m LEFT JOIN gift_profiles p ON p.owner=m.id
       )
-      SELECT ref,created,name,suspended,id=? AS self,
+      SELECT ref,created,last_login,age,name,suspended,id=? AS self,
         (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts
       FROM directory d WHERE instr(lower(coalesce(name,'')||' '||ref),lower(?))>0
       ORDER BY created DESC,id LIMIT 21 OFFSET ?
@@ -201,25 +201,30 @@ export async function manage(req, env, actor) {
   return reply({ stats, sessions, settings: await shop(db) });
 }
 export async function profile(req, db, owner, name) {
+  const dates = await db
+    .prepare("SELECT created,last_login FROM members WHERE id=?")
+    .bind(owner)
+    .first();
   if (req.method === "GET") {
     const row = await db
       .prepare("SELECT value FROM gift_profiles WHERE owner=?")
       .bind(owner)
       .first();
-    return reply(
-      row
-        ? JSON.parse(row.value)
-        : { name: name.slice(0, 40), avatar: 0, favorites: [], signature: "" },
-    );
+    const data = row
+      ? JSON.parse(row.value)
+      : { name: name.slice(0, 40), avatar: 0, favorites: [], signature: "" };
+    return reply({ age: null, ...data, ...dates });
   }
   if (!safe(req)) return reply({}, 403);
   const {
+    age = null,
     name: label,
     signature,
     avatar,
     favorites,
   } = (await req.json().catch(() => null)) || {};
   if (
+    (age !== null && (!Number.isInteger(age) || age < 1 || age > 120)) ||
     !str(label, 40) ||
     !label.trim() ||
     !str(signature, 40) ||
@@ -232,6 +237,7 @@ export async function profile(req, db, owner, name) {
   )
     return reply({}, 400);
   const data = {
+    age,
     name: label.trim(),
     signature: signature.trim(),
     avatar,
@@ -243,7 +249,7 @@ export async function profile(req, db, owner, name) {
     )
     .bind(owner, JSON.stringify(data))
     .run();
-  return reply(data);
+  return reply({ ...data, ...dates });
 }
 
 function validGuides(guides) {

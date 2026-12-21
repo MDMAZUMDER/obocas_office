@@ -16,6 +16,7 @@ function setup(t) {
     "0002_sessions",
     "0003_shop",
     "0004_controls",
+    "0005_login",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -129,14 +130,33 @@ test("admin requires both session and staff access, settings validate and confli
 });
 test("personalization is isolated by signed-in account", async (t) => {
   const { call, staff, other } = setup(t);
-  const data = { name: "Mira", signature: "M", avatar: 4, favorites: [2, 3] };
+  const data = {
+    age: 29,
+    name: "Mira",
+    signature: "M",
+    avatar: 4,
+    favorites: [2, 3],
+  };
   assert.equal((await call("/api/profile", data, staff, secret())).status, 401);
   assert.equal(
     (await call("/api/profile", { ...data, favorites: [30] })).status,
     400,
   );
   assert.equal((await call("/api/profile", data)).status, 200);
-  assert.deepEqual(await (await call("/api/profile")).json(), data);
+  const { created, last_login, ...saved } = await (
+    await call("/api/profile")
+  ).json();
+  assert.deepEqual(saved, data);
+  assert.ok(created > 0);
+  assert.equal(last_login, null);
+  const directory = await (
+    await call("/api/shop", { action: "customers", page: 0, query: "Mira" })
+  ).json();
+  assert.equal(directory.rows[0].age, 29);
+  for (const age of [0, 121, 2.5, "20"])
+    assert.equal((await call("/api/profile", { ...data, age })).status, 400);
+  await call("/api/profile", { ...data, age: null });
+  assert.equal((await (await call("/api/profile")).json()).age, null);
   assert.equal(
     (await (await call("/api/profile", undefined, staff, other)).json())
       .signature,
@@ -163,8 +183,10 @@ test("customer list is staff-only, searchable, paginated and excludes private fi
   const { rows } = await list({ query: "user" });
   assert.equal(rows.length, 1);
   assert.deepEqual(Object.keys(rows[0]).sort(), [
+    "age",
     "created",
     "gifts",
+    "last_login",
     "name",
     "ref",
     "self",
