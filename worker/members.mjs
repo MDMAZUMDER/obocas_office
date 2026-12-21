@@ -44,7 +44,7 @@ export async function memberEndpoint(req, env) {
     payload.trim().length > 0 &&
     payload.length <= 1000;
   const idOK = typeof item === "string" && /^[0-9a-f-]{36}$/.test(item);
-  if (["inbox", "reply", "approve", "reject"].includes(action)) {
+  if (["inbox", "approve", "reject"].includes(action)) {
     if (!env.SUPPORT_DIGEST || owner !== env.SUPPORT_DIGEST) return denied();
     if (action === "approve" || action === "reject") {
       if (!idOK) return reply({}, 400);
@@ -55,24 +55,10 @@ export async function memberEndpoint(req, env) {
         item,
       ).run();
     }
-    if (action === "reply") {
-      if (!validText || !idOK) return reply({}, 400);
-      const result = await sql(
-        "UPDATE tickets SET answer=?,answered=unixepoch() WHERE id=? AND answer IS NULL",
-        payload.trim(),
-        item,
-      ).run();
-      if (!result.meta.changes) return reply({}, 409);
-    }
     return reply({
       reviews: (
         await sql(
           "SELECT id,stars,message,approved FROM reviews ORDER BY approved, created DESC LIMIT 100",
-        ).all()
-      ).results,
-      tickets: (
-        await sql(
-          "SELECT id,question,answer,created FROM tickets ORDER BY answer IS NULL DESC, created DESC LIMIT 100",
         ).all()
       ).results,
     });
@@ -133,18 +119,6 @@ export async function memberEndpoint(req, env) {
         item,
       ).run();
       break;
-    case "ask": {
-      if (!validText) return reply({}, 400);
-      const result = await sql(
-        "INSERT INTO tickets(id,owner,question) SELECT ?,?,? WHERE (SELECT count(*) FROM tickets WHERE owner=? AND created>unixepoch()-86400)<10",
-        crypto.randomUUID(),
-        owner,
-        payload.trim(),
-        owner,
-      ).run();
-      if (!result.meta.changes) return reply({}, 429);
-      break;
-    }
     default:
       return reply({}, 400);
   }
@@ -152,9 +126,5 @@ export async function memberEndpoint(req, env) {
     "SELECT item,payload FROM bookmarks WHERE owner=? ORDER BY created DESC,rowid DESC",
     owner,
   ).all();
-  const tickets = await sql(
-    "SELECT id,question,answer,created FROM tickets WHERE owner=? ORDER BY created DESC LIMIT 100",
-    owner,
-  ).all();
-  return reply({ gifts: gifts.results, tickets: tickets.results });
+  return reply({ gifts: gifts.results });
 }

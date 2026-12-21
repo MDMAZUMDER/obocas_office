@@ -4,7 +4,7 @@ import { createKey, member, type Shelf } from "@/lib/member";
 import { historyLinks, useWords } from "./extras";
 
 import { useShop } from "./shop";
-const empty: Shelf = { gifts: [], tickets: [] };
+const empty: Shelf = { gifts: [] };
 export function Account({
   url,
   name,
@@ -35,7 +35,6 @@ export function Account({
   const [data, update] = useState(empty),
     [busy, wait] = useState(false),
     [status, notify] = useState(""),
-    [question, ask] = useState(""),
     [local, setLocal] = useState<string[]>([]);
   const [google, setGoogle] = useState<{ key: string; name: string } | null>(
     null,
@@ -64,7 +63,7 @@ export function Account({
       if (
         !google &&
         !checking &&
-        !["reply", "inbox", "approve", "reject"].includes(action)
+        !["inbox", "approve", "reject"].includes(action)
       ) {
         try {
           sessionStorage.setItem("obocas-member", secret);
@@ -72,16 +71,6 @@ export function Account({
       }
       if (action === "create") show(true);
       if (action === "save") notify(sent);
-      if (action === "ask") {
-        ask("");
-        notify(
-          w(
-            "Ticket sent. Return here to see the reply.",
-            "প্রশ্ন পাঠানো হয়েছে। উত্তর দেখতে এখানে ফিরে আসুন।",
-            "تم إرسال الطلب. عد هنا لقراءة الرد.",
-          ),
-        );
-      }
       if (action === "review")
         notify(
           w(
@@ -90,8 +79,6 @@ export function Account({
             "أُرسل للمراجعة",
           ),
         );
-      if (action === "reply")
-        notify(w("Reply posted", "উত্তর দেওয়া হয়েছে", "تم الرد"));
     } catch (e) {
       const reason = (e as Error).message;
       notify(
@@ -115,7 +102,7 @@ export function Account({
   }
   const guest = useRef(false);
   function requireLogin(mode: string) {
-    if (mode === "help") location.assign(location.pathname + "?tickets=1");
+    if (mode === "help") location.assign(location.pathname + "?review=1");
     else location.assign("/" + location.pathname.split("/")[1] + "/gifts/");
   }
   function launch(mode: string) {
@@ -166,7 +153,7 @@ export function Account({
         if (session.enabled) {
           setGoogle(session);
           setKey(session.key);
-          if (new URLSearchParams(location.search).get("tickets") === "1") {
+          if (new URLSearchParams(location.search).get("review") === "1") {
             select("help");
             dialog.current?.showModal();
             history.replaceState(null, "", location.pathname);
@@ -215,7 +202,6 @@ export function Account({
     show(false);
     type("");
     notify("");
-    ask("");
   }
   return (
     <div className="account">
@@ -284,9 +270,9 @@ export function Account({
               <a href={"mailto:" + email}>{email}</a>
               <p>
                 {w(
-                  "Email us or sign in to open a ticket. Never send passwords, codes or private links.",
-                  "ইমেইল করুন বা অ্যাকাউন্টে ঢুকে প্রশ্ন পাঠান। পাসওয়ার্ড, কোড বা ব্যক্তিগত লিংক পাঠাবেন না।",
-                  "راسلنا أو سجّل الدخول لفتح تذكرة. لا ترسل كلمات المرور أو الرموز أو الروابط الخاصة.",
+                  "Never send passwords, codes or private links.",
+                  "পাসওয়ার্ড, কোড বা ব্যক্তিগত লিংক পাঠাবেন না।",
+                  "لا ترسل كلمات المرور أو الرموز أو الروابط الخاصة.",
                 )}
               </p>
             </>
@@ -501,30 +487,8 @@ export function Account({
                   </>
                 ) : (
                   <>
-                    {!staff && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void run("ask", key, "", question);
-                        }}
-                      >
-                        <label>
-                          {w("Your question", "আপনার প্রশ্ন", "سؤالك")}
-                          <textarea
-                            required
-                            maxLength={1000}
-                            rows={4}
-                            value={question}
-                            onChange={(e) => ask(e.target.value)}
-                          />
-                        </label>
-                        <button disabled={!question.trim()}>
-                          {w("Send ticket", "প্রশ্ন পাঠান", "إرسال الطلب")}
-                        </button>
-                      </form>
-                    )}
                     {!staff ? (
-                      <details>
+                      <details open>
                         <summary>
                           {w(
                             "Leave a public review",
@@ -566,7 +530,7 @@ export function Account({
                       </details>
                     ) : (
                       data.reviews?.map((r) => (
-                        <section key={r.id} className="ticket">
+                        <section key={r.id} className="review-item">
                           {"★".repeat(r.stars)}
                           <p>{r.message}</p>
                           {!r.approved && (
@@ -583,46 +547,6 @@ export function Account({
                         </section>
                       ))
                     )}
-                    <h3>
-                      {support} · {data.tickets.length}
-                    </h3>
-                    {data.tickets.map((t) => (
-                      <section key={t.id} className="ticket">
-                        <small>
-                          #{t.id.slice(0, 8)} ·{" "}
-                          {new Date(t.created * 1000).toLocaleDateString()}
-                        </small>
-                        <p dir="auto">{t.question}</p>
-                        {t.answer ? (
-                          <blockquote dir="auto">{t.answer}</blockquote>
-                        ) : staff ? (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              void run(
-                                "reply",
-                                key,
-                                t.id,
-                                String(
-                                  new FormData(e.currentTarget).get("answer"),
-                                ),
-                              );
-                            }}
-                          >
-                            <textarea required maxLength={1000} name="answer" />
-                            <button>Reply</button>
-                          </form>
-                        ) : (
-                          <strong>
-                            {w(
-                              "Waiting for a reply",
-                              "উত্তরের অপেক্ষায়",
-                              "بانتظار الرد",
-                            )}
-                          </strong>
-                        )}
-                      </section>
-                    ))}
                   </>
                 )}
               </>

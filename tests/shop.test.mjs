@@ -161,7 +161,6 @@ test("customer list is staff-only, searchable, paginated and excludes private fi
     "gifts",
     "name",
     "ref",
-    "tickets",
   ]);
   assert.equal(rows[0].ref.length, 12);
   assert.equal((await list({ query: rows[0].ref })).rows.length, 1);

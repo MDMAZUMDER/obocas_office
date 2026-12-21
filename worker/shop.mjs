@@ -54,8 +54,7 @@ export async function manage(req, env) {
         FROM members m LEFT JOIN gift_profiles p ON p.owner=m.id
       )
       SELECT ref,created,name,
-        (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts,
-        (SELECT count(*) FROM tickets WHERE owner=d.id) AS tickets
+        (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts
       FROM directory d WHERE instr(lower(coalesce(name,'')||' '||ref),lower(?))>0
       ORDER BY created DESC,id LIMIT 21 OFFSET ?
     `,
@@ -153,7 +152,7 @@ export async function manage(req, env) {
   } else if (input?.action !== "overview") return reply({}, 400);
   const stats = await db
     .prepare(
-      "SELECT (SELECT count(*) FROM members) AS members,(SELECT count(*) FROM bookmarks) AS saved,(SELECT count(*) FROM tickets WHERE answer IS NULL) AS pending,(SELECT count(*) FROM reviews WHERE approved=0) AS reviews,(SELECT count(*) FROM google_sessions WHERE expires>unixepoch()) AS sessions",
+      "SELECT (SELECT count(*) FROM members) AS members,(SELECT count(*) FROM bookmarks) AS saved,(SELECT count(*) FROM reviews WHERE approved=0) AS reviews,(SELECT count(*) FROM google_sessions WHERE expires>unixepoch()) AS sessions",
     )
     .first();
   const current = req.headers

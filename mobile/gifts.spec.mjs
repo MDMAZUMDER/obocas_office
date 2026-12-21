@@ -226,7 +226,7 @@ for (const lang of locales)
       "href",
       "https://wa.me/966551829436",
     );
-    await page.locator(".tickets").tap();
+    await page.locator(".review-link").tap();
     await expect(page.locator("dialog a[href^='mailto:']")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".drawer a[href$='/gifts/']")).toHaveAttribute(
@@ -287,7 +287,7 @@ test("Public browsing and gift reading, Google required to create", async ({
   await page.locator(".birthday-hero .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/support/");
-  await page.locator(".tickets").tap();
+  await page.locator(".review-link").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/en/#" + token);
   await expect(page.locator(".experience .reveal-control")).toBeVisible({
@@ -443,7 +443,7 @@ test("shop admin publishing", async ({ page }, info) => {
   await page.locator(".sections button").nth(1).tap();
   await page.locator(".room select:visible").selectOption("2");
   await page.locator(".checks input").first().uncheck();
-  await page.locator(".sections button").nth(6).tap();
+  await page.locator(".sections button").nth(5).tap();
   const editor = page.locator(".guide-editor");
   await editor.locator("[data-kind=trust] summary").tap();
   await editor.locator("[data-kind=trust] input[type=checkbox]").uncheck();
@@ -522,7 +522,7 @@ test("shop localized guide controls", async ({ page }, info) => {
   await page.goto("/bn/admin/");
   await page.locator(".unlock input").fill(staff);
   await page.locator(".unlock button").tap();
-  await page.locator(".sections button").nth(6).tap();
+  await page.locator(".sections button").nth(5).tap();
   const editor = page.locator(".guide-editor");
   const how = editor.locator("[data-kind=how]");
   await how.locator("summary").tap();

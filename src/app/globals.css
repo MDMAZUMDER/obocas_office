@@ -794,7 +794,7 @@ fieldset:disabled {
   font-size: 16px;
   word-break: break-word;
 }
-.desk :is(.ticket, .secret) {
+.desk :is(.review-item, .secret) {
   padding: 14px;
   background: #f3ecfd;
   border-radius: 14px;

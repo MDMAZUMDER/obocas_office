@@ -14,7 +14,7 @@ export default function Admin() {
   const [key, unlock] = useState(""),
     [config, set] = useState(defaults),
     [counts, count] = useState<Record<string, number>>({}),
-    [box, inbox] = useState<Shelf>({ tickets: [], gifts: [] }),
+    [box, inbox] = useState<Shelf>({ gifts: [] }),
     [status, say] = useState(""),
     [busy, wait] = useState(false),
     [tab, select] = useState(0),
@@ -72,7 +72,6 @@ export default function Admin() {
     w("Store", "সাইট", "المتجر"),
     w("Themes", "থিম", "القوالب"),
     w("Business", "ব্যবসা", "النشاط"),
-    w("Tickets", "টিকিট", "التذاكر"),
     w("Reviews", "রিভিউ", "المراجعات"),
     w("Sessions", "সেশন", "الجلسات"),
     w("Home sections", "হোমপেজ সেকশন", "أقسام الرئيسية"),
@@ -81,7 +80,6 @@ export default function Admin() {
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
     saved: w("Bookmarks", "সেভ করা", "المحفوظات"),
-    pending: w("Open tickets", "খোলা টিকিট", "التذاكر المفتوحة"),
     reviews: w("Pending reviews", "অপেক্ষমাণ রিভিউ", "مراجعات معلقة"),
     sessions: w("Sessions", "সেশন", "الجلسات"),
   };
@@ -109,7 +107,7 @@ export default function Admin() {
   function lock() {
     unlock("");
     list([]);
-    inbox({ tickets: [], gifts: [] });
+    inbox({ gifts: [] });
     count({});
     set(defaults);
     mark(false);
@@ -123,19 +121,14 @@ export default function Admin() {
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
-  async function manage(
-    secret: string,
-    action = "overview",
-    item = "",
-    answer = "",
-  ) {
+  async function manage(secret: string, action = "overview", item = "") {
     if (busy) return;
     wait(true);
     say("");
     try {
-      const moderate = ["reply", "approve", "reject"].includes(action);
+      const moderate = ["approve", "reject"].includes(action);
       if (moderate || !key)
-        inbox(await member(secret, moderate ? action : "inbox", item, answer));
+        inbox(await member(secret, moderate ? action : "inbox", item));
       const res = await fetch("/api/shop", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Obocas": secret },
@@ -284,7 +277,7 @@ export default function Admin() {
                 </button>
               ))}
             </div>
-            {tab < 3 || tab === 6 ? (
+            {tab < 3 || tab === 5 ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -292,7 +285,7 @@ export default function Admin() {
                 }}
               >
                 <fieldset className="sheet" disabled={busy}>
-                  {tab === 6 && (
+                  {tab === 5 && (
                     <GuideEditor
                       guides={config.guides}
                       change={(guides) => edit({ guides })}
@@ -396,9 +389,9 @@ export default function Admin() {
                   </button>
                 </fieldset>
               </form>
-            ) : tab === 7 ? (
+            ) : tab === 6 ? (
               <Customers secret={key} />
-            ) : tab === 5 ? (
+            ) : tab === 4 ? (
               sessions.length ? (
                 sessions.map((s) => (
                   <div key={s.id} className="sheet">
@@ -436,43 +429,6 @@ export default function Admin() {
                   )}
                 </p>
               )
-            ) : tab === 3 ? (
-              box.tickets.map((t) => (
-                <div className="sheet" key={t.id}>
-                  <small>
-                    {new Date(t.created * 1000).toLocaleString(lang, {
-                      timeZone: "Asia/Dhaka",
-                    })}{" "}
-                    · Dhaka
-                  </small>
-                  <p dir="auto">{t.question}</p>
-                  {t.answer ? (
-                    <blockquote>{t.answer}</blockquote>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        manage(
-                          key,
-                          "reply",
-                          t.id,
-                          String(new FormData(e.currentTarget).get("answer")),
-                        );
-                      }}
-                    >
-                      <textarea
-                        aria-label={tabs[3]}
-                        required
-                        maxLength={1000}
-                        name="answer"
-                      />
-                      <button disabled={busy}>
-                        {w("Reply", "উত্তর দিন", "رد")}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              ))
             ) : (
               box.reviews?.map((r) => (
                 <div className="sheet" key={r.id}>
@@ -502,8 +458,7 @@ export default function Admin() {
                 </div>
               ))
             )}
-            {((tab === 3 && !box.tickets.length) ||
-              (tab === 4 && !box.reviews?.length)) && (
+            {tab === 3 && !box.reviews?.length && (
               <p>{w("Nothing here yet", "এখনও কিছু নেই", "لا يوجد شيء بعد")}</p>
             )}
           </>

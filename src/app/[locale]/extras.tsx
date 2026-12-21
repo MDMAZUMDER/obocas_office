@@ -279,9 +279,9 @@ export function Library({ select }: { select: (n: number) => void }) {
             </summary>
             <p>
               {w(
-                "Share only media you have permission to use. Gifts and account links are encrypted. Support staff can read tickets. Keep codes and links private. To request deletion, contact Support.",
-                "শুধু অনুমতি আছে এমন ছবি, অডিও ও ভিডিও দিন। গিফট ও অ্যাকাউন্টের লিংক এনক্রিপ্ট করা থাকে। সাপোর্ট টিম টিকিট পড়তে পারে। কোড ও লিংক গোপন রাখুন। তথ্য মুছতে সাপোর্টে যোগাযোগ করুন।",
-                "شارك وسائط تملك حق استخدامها. الهدايا والروابط مشفرة. يستطيع الدعم قراءة التذاكر. احفظ الرموز والروابط بسرية. للحذف تواصل مع الدعم.",
+                "Share only media you have permission to use. Gifts and account links are encrypted. Keep codes and links private. To request deletion, contact Support.",
+                "শুধু অনুমতি আছে এমন ছবি, অডিও ও ভিডিও দিন। গিফট ও অ্যাকাউন্টের লিংক এনক্রিপ্ট করা থাকে। কোড ও লিংক গোপন রাখুন। তথ্য মুছতে সাপোর্টে যোগাযোগ করুন।",
+                "شارك وسائط تملك حق استخدامها. الهدايا والروابط مشفرة. احفظ الرموز والروابط بسرية. للحذف تواصل مع الدعم.",
               )}
             </p>
           </details>

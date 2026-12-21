@@ -191,9 +191,9 @@ export function Foot() {
     [
       w("Complaints", "অভিযোগ", "الشكاوى"),
       w(
-        "Tell us what happened and when. Track replies in Support tickets or email us. For consumer complaints in Bangladesh, call 16121.",
-        "সমস্যা ও ঘটনার সময় জানিয়ে টিকিট খুলুন বা ইমেইল করুন। টিকিটেই উত্তর পাবেন। বাংলাদেশে ভোক্তা অধিকার হটলাইন ১৬১২১।",
-        "أرسل تفاصيل المشكلة ووقتها في تذكرة أو بريد إلكتروني. خط حماية المستهلك في بنغلاديش 16121.",
+        "Tell us what happened and when. Contact us by email or WhatsApp. For consumer complaints in Bangladesh, call 16121.",
+        "সমস্যা ও ঘটনার সময় জানিয়ে ইমেইল বা WhatsApp করুন। বাংলাদেশে ভোক্তা অধিকার হটলাইন ১৬১২১।",
+        "أرسل تفاصيل المشكلة ووقتها عبر واتساب أو البريد الإلكتروني. خط حماية المستهلك في بنغلاديش 16121.",
       ),
     ],
   ];

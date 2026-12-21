@@ -6,7 +6,6 @@ type Customer = {
   name: string | null;
   created: number;
   gifts: number;
-  tickets: number;
 };
 export default function Customers({ secret }: { secret: string }) {
   const w = useCopy(),
@@ -89,8 +88,7 @@ export default function Customers({ secret }: { secret: string }) {
               })}
             </div>
             <small>
-              {w("Saved gifts", "সেভ করা গিফট", "الهدايا المحفوظة")} {c.gifts} ·{" "}
-              {w("Tickets", "টিকিট", "التذاكر")} {c.tickets}
+              {w("Saved gifts", "সেভ করা গিফট", "الهدايا المحفوظة")} {c.gifts}
             </small>
           </article>
         ))

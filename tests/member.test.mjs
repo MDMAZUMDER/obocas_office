@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { createKey, member } from "../src/lib/member.ts";
 import worker from "../worker/index.mjs";
 
-test("account sync, access separation, encrypted bookmarks, support replies and limits", async (t) => {
+test("account sync, access separation, encrypted bookmarks, reviews and disabled tickets", async (t) => {
   const db = new DatabaseSync(":memory:");
   for (const file of ["0000_cards", "0001_members"])
     db.exec(readFileSync("drizzle/" + file + ".sql", "utf8"));
@@ -55,18 +55,10 @@ test("account sync, access separation, encrypted bookmarks, support replies and 
   assert.equal((await member(one, "list")).gifts.length, 1);
   await member(one, "forget", result.gifts[0].item);
   assert.deepEqual((await member(one, "list")).gifts, []);
-  await member(one, "ask", "", "কীভাবে গিফট সেভ করব?");
-  const { tickets } = await member(staff, "inbox");
-  assert.equal(tickets.length, 1);
-  assert.deepEqual((await member(two, "list")).tickets, []);
+  await assert.rejects(member(one, "ask", "", "help"), /400/);
+  assert.equal("tickets" in (await member(staff, "inbox")), false);
+  await assert.rejects(member(staff, "reply", "old", "no"), /403/);
   await assert.rejects(member(one, "inbox"), /403/);
-  await assert.rejects(member(two, "reply", tickets[0].id, "no"), /403/);
-  await member(staff, "reply", tickets[0].id, "অ্যাকাউন্টে রাখুন নির্বাচন করুন।");
-  assert.match((await member(one, "list")).tickets[0].answer, /নির্বাচন/);
-  await assert.rejects(
-    member(staff, "reply", tickets[0].id, "duplicate"),
-    /409/,
-  );
   await member(one, "review", "5", "Great");
   const pending = (await member(staff, "inbox")).reviews[0];
   await assert.rejects(member(two, "approve", pending.id), /403/);
@@ -81,7 +73,5 @@ test("account sync, access separation, encrypted bookmarks, support replies and 
   assert.equal((await publicReviews())[0].message, "Great");
   await member(staff, "reject", pending.id);
   assert.equal((await publicReviews()).length, 0);
-  for (let i = 0; i < 9; i++) await member(one, "ask", "", "help");
-  await assert.rejects(member(one, "ask", "", "help"), /429/);
   db.close();
 });

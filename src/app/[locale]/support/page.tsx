@@ -77,8 +77,8 @@ export default function Support() {
                 </section>
               ))}
             </div>
-            <button className="plain tickets" onClick={() => open("help")}>
-              {w("Support tickets", "সাপোর্ট টিকিট", "تذاكر الدعم")}
+            <button className="plain review-link" onClick={() => open("help")}>
+              {w("Leave a review", "রিভিউ দিন", "أضف تقييماً")}
             </button>
             <Foot />
           </>

@@ -33,8 +33,8 @@ export async function googleGate(req, env) {
   const q = new URL(req.url).searchParams;
   const intent = /^(?:[0-9]|1[0-9])$/.test(q.get("create") ?? "")
     ? "?create=" + q.get("create")
-    : q.get("tickets") === "1"
-      ? "?tickets=1"
+    : q.get("review") === "1"
+      ? "?review=1"
       : q.get("staff") === "1"
         ? "?staff=1"
         : "";

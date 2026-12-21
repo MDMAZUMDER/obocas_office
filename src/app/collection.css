@@ -1060,6 +1060,6 @@ footer b {
 .account .desk :is(a, button.plain) {
   color: #922253;
 }
-.account .desk :is(.secret, .ticket) {
+.account .desk :is(.secret, .review-item) {
   background: #fff1f6;
 }

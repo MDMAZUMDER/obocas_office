@@ -26,12 +26,6 @@ async function digest(s: string) {
     ),
   );
 }
-export type Ticket = {
-  id: string;
-  created: number;
-  question: string;
-  answer: string | null;
-};
 export type Review = {
   id: string;
   stars: number;
@@ -40,7 +34,6 @@ export type Review = {
 };
 export type Shelf = {
   reviews?: Review[];
-  tickets: Ticket[];
   gifts: { item: string; name: string; link: string }[];
 };
 export const giftLink = /^\/(en|ar|bn)\/#[kg][\w-]{22}$/;
@@ -51,7 +44,7 @@ export async function member(
   payload = "",
 ): Promise<Shelf> {
   if (!/^[a-f0-9]{64}$/.test(key)) throw Error("403");
-  const staff = ["inbox", "reply", "approve", "reject"].includes(action);
+  const staff = ["inbox", "approve", "reject"].includes(action);
   const access = staff ? key : await digest("login:" + key);
   const vault = await vaultKey(key);
   if (action === "save") {
@@ -98,5 +91,5 @@ export async function member(
         gifts.push({ item: entry.item, link, name });
     } catch {}
   }
-  return { gifts, tickets: result.tickets, reviews: result.reviews };
+  return { gifts, reviews: result.reviews };
 }
