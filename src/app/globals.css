@@ -318,9 +318,21 @@ article small {
 .ready {
   text-align: center;
 }
-.ready svg {
-  border-radius: 16px;
-  box-shadow: 0 8px 25px #35284d13;
+.studio .ready a.gift-qr {
+  display: grid;
+  justify-self: center;
+  width: min(100%, 264px);
+  gap: 8px;
+  text-decoration: none;
+  color: #982151;
+  font-size: 15px;
+  padding: 0;
+}
+.gift-qr canvas {display:block;background:white;box-shadow:0 5px 24px #52274112}
+@media print {
+  .studio:has(.gift-qr) :is(.shopbar,.art,.ready > :not(.gift-qr),.gift-qr span){display:none!important}
+  .studio .layout:has(.gift-qr){display:block}
+  .studio .ready a.gift-qr {width:65mm;margin:auto;break-inside:avoid}
 }
 .ready textarea {
   font: 14px/1.55 monospace;

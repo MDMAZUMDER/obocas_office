@@ -7,7 +7,7 @@ import { Birthday, Bear } from "./birthday";
 import { Account } from "./account";
 import { useEffect, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { QRCodeSVG } from "qrcode.react";
+import { QRCodeCanvas } from "qrcode.react";
 import {
   Story,
   Editor,
@@ -60,6 +60,7 @@ export default function Studio({
     [url, share] = useState("");
   const [unlocked, unlock] = useState(false);
   const editScroll = useRef(0);
+  const qr = useRef<HTMLCanvasElement>(null);
   const [phone, seePhone] = useState(false);
   const [testing, preview] = useState(false);
   const [error, fail] = useState(""),
@@ -446,21 +447,13 @@ export default function Studio({
                 <button
                   className="plain"
                   onClick={() => {
-                    const svg = document
-                      .querySelector(".ready svg")
-                      ?.cloneNode(true) as SVGSVGElement;
-                    if (!svg) return;
-                    svg.setAttribute("width", "1200");
-                    svg.setAttribute("height", "1200");
+                    if (!qr.current) return;
                     const a = document.createElement("a");
-                    a.href = URL.createObjectURL(
-                      new Blob([new XMLSerializer().serializeToString(svg)], {
-                        type: "image/svg+xml",
-                      }),
-                    );
-                    a.download = "obocas.com-QR.svg";
+                    a.href = qr.current.toDataURL("image/png");
+                    a.download = "obocas-gift.png";
+                    document.body.appendChild(a);
                     a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                    a.remove();
                   }}
                 >
                   {w("Download QR", "কিউআর ডাউনলোড", "تنزيل الرمز")}
@@ -508,13 +501,29 @@ export default function Studio({
                   {w("Share", "শেয়ার", "مشاركة")}
                 </button>
               </div>
-              <QRCodeSVG
-                value={url}
-                size={168}
-                marginSize={4}
-                level="L"
-                title={t("ready")}
-              />
+              <a
+                className="gift-qr"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <QRCodeCanvas
+                  ref={qr}
+                  value={url}
+                  size={768}
+                  style={{ width: "100%", height: "auto" }}
+                  marginSize={5}
+                  level="M"
+                  aria-label={t("ready")}
+                />
+                <span>
+                  {w(
+                    "Scan or tap to open the gift",
+                    "স্ক্যান করুন বা ট্যাপ করে গিফট খুলুন",
+                    "امسح الرمز أو اضغط لفتح الهدية",
+                  )}
+                </span>
+              </a>
               <textarea
                 rows={2}
                 aria-label={t("link")}

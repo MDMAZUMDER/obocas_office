@@ -812,3 +812,38 @@ test("five digit gift PIN", async ({ page }, info) => {
     fullPage: true,
   });
 });
+
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
+function scan(bytes) {
+  const { data, width, height } = PNG.sync.read(bytes);
+  return jsQR(new Uint8ClampedArray(data), width, height)?.data;
+}
+test("gift QR roundtrip", async ({ page }, info) => {
+  await signed(page);
+  await page.goto("/bn/?create=1");
+  await page.locator(".names input").first().fill("রিয়া");
+  await page.locator(".names input").last().fill("নিলা");
+  await page.locator(".panel textarea").first().fill("For you");
+  await page.locator("form.panel > button:last-child").tap();
+  const link = await page
+    .locator(".ready textarea")
+    .inputValue({ timeout: 10000 });
+  const qr = page.locator(".gift-qr canvas");
+  await fit(page);
+  const bytes = await qr.screenshot({ scale: "css", animations: "disabled" });
+  expect(scan(bytes)).toBe(link);
+  const download = page.waitForEvent("download", { timeout: 6000 });
+  await page.getByText("কিউআর ডাউনলোড").tap();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("obocas-gift.png");
+  const decoded = scan(readFileSync(await file.path()));
+  expect(decoded).toBe(link);
+  await expect(page.locator(".gift-qr")).toHaveAttribute("href", decoded);
+  await page.emulateMedia({ media: "print" });
+  await expect(qr).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await page.goto(decoded);
+  await page.locator(".experience .reveal-control").tap();
+  await expect(page.locator(".letter")).toHaveText("For you");
+});
