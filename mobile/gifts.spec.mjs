@@ -443,10 +443,34 @@ test("shop admin publishing", async ({ page }, info) => {
   await page.locator(".sections button").nth(1).tap();
   await page.locator(".room select:visible").selectOption("2");
   await page.locator(".checks input").first().uncheck();
-  await page.locator(".sheet button").tap();
+  await page.locator(".sections button").nth(6).tap();
+  const editor = page.locator(".guide-editor");
+  await editor.locator("[data-kind=trust] summary").tap();
+  await editor.locator("[data-kind=trust] input[type=checkbox]").uncheck();
+  await editor.locator("[data-kind=faq] summary").tap();
+  await editor
+    .locator("[data-kind=faq] .ed-row input")
+    .first()
+    .fill("My test question?");
+  await editor
+    .locator("[data-kind=faq] textarea")
+    .first()
+    .fill("Private test answer");
+  await editor.locator("[data-kind=faq] button").first().tap();
+  await fit(page);
+  await page.locator(".sheet > button").tap();
   await expect(page.locator(".room [role=status]")).toHaveText("Saved");
   await page.goto("/en/");
   await expect(page.locator(".shop-note")).toHaveText("Hello Obocas");
+  await expect(page.locator(".pink-guide .trust")).toHaveCount(0);
+  await page.locator("#faq summary").first().tap();
+  await expect(page.locator("#faq p").first()).toHaveText(
+    "Private test answer",
+  );
+  await expect(page.locator(".pink-guide > *").nth(1)).toHaveAttribute(
+    "id",
+    "faq",
+  );
   await expect(page.locator(".tile")).toHaveCount(19);
   await expect(page.locator(".birthday-hero")).toHaveClass(/theme2/);
   await page.setViewportSize({ width: 1366, height: 940 });
@@ -491,4 +515,44 @@ test("shop desktop and narrow layouts", async ({ page }, info) => {
   await fit(page);
   await page.locator(".drawer a[lang=en]").tap();
   await expect(page).toHaveURL(/en\/support\//);
+});
+
+test("shop localized guide controls", async ({ page }, info) => {
+  const staff = await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.locator(".sections button").nth(6).tap();
+  const editor = page.locator(".guide-editor");
+  const how = editor.locator("[data-kind=how]");
+  await how.locator("summary").tap();
+  await how.locator(".ed-row select").first().selectOption({value:"4"});
+  await how.locator(".ed-row input").first().fill("গিফট বেছে নিন");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("guide-editor.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await how.locator("summary").tap();
+  const r = editor.locator("[data-kind=reviews]");
+  await r.locator("summary").tap();
+  await r.locator("select").first().selectOption("samples");
+  await r.locator("textarea").first().fill("একটি চিঠি");
+  await r.locator("summary").tap();
+  const faq = editor.locator("[data-kind=faq]");
+  await faq.locator("summary").tap();
+  await faq.locator("input[type=checkbox]").uncheck();
+  await page.locator(".sheet > button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await page.goto("/bn/pink/");
+  await expect(page.locator("#how h3").first()).toHaveText("গিফট বেছে নিন");
+  await expect(page.locator("#how svg.image4")).toHaveCount(1);
+  await expect(page.locator(".reviews blockquote").first()).toContainText(
+    "একটি চিঠি",
+  );
+  await expect(page.locator("#faq, .foot-grid a[href$='#faq']")).toHaveCount(0);
+  await page.goto("/en/");
+  await expect(page.locator("#faq summary")).toHaveCount(4);
+  await expect(page.locator("#how h3").first()).toHaveText("Pick a theme");
 });

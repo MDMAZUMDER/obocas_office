@@ -90,6 +90,8 @@ test("admin requires both session and staff access, settings validate and confli
     { phone: "tel:1" },
     { email: "broken" },
     { copy: { bad: "x" } },
+    { guides: { en: [] } },
+    { guides: { bn: [null, null, null, null] } },
   ])
     assert.equal(
       (await call("/api/shop", { ...value, ...change })).status,

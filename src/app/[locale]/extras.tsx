@@ -229,7 +229,11 @@ export function Library({ select }: { select: (n: number) => void }) {
           titles[i].toLowerCase().includes(query.trim().toLowerCase()),
         ) && (
           <p>
-            {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
+            {w(
+              "No matching gifts",
+              "এই নামে থিম পাওয়া যায়নি",
+              "لا توجد نتائج",
+            )}
           </p>
         )}
         <GiftGuide />
@@ -621,7 +625,8 @@ export function Story({ card }: { card: Card }) {
             "My favourite person",
             "আমার সবচেয়ে প্রিয় মানুষ",
             "أغلى شخص عندي",
-          )} · {card.from}
+          )}{" "}
+          · {card.from}
         </article>
       )}
     </div>
@@ -766,56 +771,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
           {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
         </p>
       )}
-      <div className="pink-guide">
-        <GiftGuide />
-        <div className="guide" id="faq">
-          <h2>{w("Frequently asked questions", "সাধারণ প্রশ্ন", "أسئلة شائعة")}</h2>
-          <details>
-            <summary>{w("How do I save a gift?", "গিফট সেভ করব কীভাবে?", "كيف أحفظ هديتي؟")}</summary>
-            <p>{w("After creating the link, save it to your account. Sign in with the same Google account to find it under My Gifts.", "লিংক তৈরি করে গিফটটি অ্যাকাউন্টে সেভ করুন। একই Google অ্যাকাউন্ট দিয়ে লগইন করলে আমার গিফটে পাবেন।", "بعد إنشاء الرابط احفظه في حسابك. سجّل الدخول بحساب Google نفسه لعرضه في هداياي.")}</p>
-          </details>
-        <details>
-          <summary>
-            {w(
-              "How long does a link work?",
-              "লিংকের মেয়াদ কত দিন?",
-              "كم تدوم صلاحية الرابط؟",
-            )}
-          </summary>
-          <p>
-            {w(
-              "No automatic expiry unless you select 90 days. Expiry blocks access but does not delete stored data or downloaded copies.",
-              "৯০ দিনের অপশন না নিলে লিংকের নির্দিষ্ট মেয়াদ নেই। মেয়াদ শেষ হলে লিংক বন্ধ হয়, সংরক্ষিত ডেটা বা ডাউনলোড করা কপি মুছে যায় না।",
-              "لا تنتهي الصلاحية إلا عند اختيار ٩٠ يوماً. يتوقف الوصول دون حذف البيانات أو النسخ المحفوظة.",
-            )}
-          </p>
-        </details>
-        <details>
-          <summary>
-            {w("Privacy & terms", "গোপনীয়তা ও শর্ত", "الخصوصية والشروط")}
-          </summary>
-          <p>
-            {w(
-              "Share only media you have permission to use. Gifts and account links are encrypted. Support staff can read tickets. Keep codes and links private. To request deletion, contact Support.",
-              "শুধু অনুমতি আছে এমন ছবি, অডিও ও ভিডিও দিন। গিফট ও অ্যাকাউন্টের লিংক এনক্রিপ্ট করা থাকে। সাপোর্ট টিম টিকিট পড়তে পারে। কোড ও লিংক গোপন রাখুন। তথ্য মুছতে সাপোর্টে যোগাযোগ করুন।",
-              "شارك وسائط تملك حق استخدامها. الهدايا والروابط مشفرة. يستطيع الدعم قراءة التذاكر. احفظ الرموز والروابط بسرية. للحذف تواصل مع الدعم.",
-            )}
-          </p>
-        </details>
-        <details>
-          <summary>
-            {w("Cost & delivery", "খরচ ও ডেলিভারি", "التكلفة والتسليم")}
-          </summary>
-          <p>
-            {w(
-              "Gifts are free. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
-              "গিফট সম্পূর্ণ ফ্রি। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
-              "الهدايا مجانية. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
-            )}
-          </p>
-        </details>
-        </div>
-      </div>
+      <HomeSections />
       {demo >= 0 && (
         <dialog
           className="sample"
@@ -862,7 +818,9 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
 }
 
 function GiftGuide() {
-  const w = useWords(), titles = useTitles(), sample = useSample();
+  const w = useWords(),
+    titles = useTitles(),
+    sample = useSample();
   const [reviews, showReviews] = useState<
     import("@/lib/member").Review[] | null
   >(null);
@@ -872,32 +830,141 @@ function GiftGuide() {
       .then((o) => showReviews(o.reviews))
       .catch(() => showReviews(null));
   }, []);
-  return (<>
-        <Steps />
-        <section className="reviews">
-          <small>
-            {reviews?.length
-              ? w("Community reviews", "ব্যবহারকারীর মতামত", "الآراء")
-              : w("A little inspiration", "চিঠির কিছু নমুনা", "رسائل للإلهام")}
-          </small>
-          <h2>
-            {reviews?.length
-              ? w("From our readers", "যাঁরা ব্যবহার করেছেন", "من قرائنا")
-              : w("What would you write?", "কী লিখবেন ভাবছেন?", "ماذا ستكتب؟")}
-          </h2>
-          <div>
-            {reviews?.length
-              ? reviews.slice(0, 3).map((r) => (
-                  <blockquote key={r.id} dir="auto">
-                    {"★".repeat(r.stars)} · {r.message}
-                  </blockquote>
-                ))
-              : [1, 12, 0].map((i) => (
-                  <blockquote key={i}>
-                    “{sample(i)}”<small>{titles[i]}</small>
-                  </blockquote>
+  return (
+    <>
+      <Steps />
+      <section className="reviews">
+        <small>
+          {reviews?.length
+            ? w("Community reviews", "ব্যবহারকারীর মতামত", "الآراء")
+            : w("A little inspiration", "চিঠির কিছু নমুনা", "رسائل للإلهام")}
+        </small>
+        <h2>
+          {reviews?.length
+            ? w("From our readers", "যাঁরা ব্যবহার করেছেন", "من قرائنا")
+            : w("What would you write?", "কী লিখবেন ভাবছেন?", "ماذا ستكتب؟")}
+        </h2>
+        <div>
+          {reviews?.length
+            ? reviews.slice(0, 3).map((r) => (
+                <blockquote key={r.id} dir="auto">
+                  {"★".repeat(r.stars)} · {r.message}
+                </blockquote>
+              ))
+            : [1, 12, 0].map((i) => (
+                <blockquote key={i}>
+                  “{sample(i)}”<small>{titles[i]}</small>
+                </blockquote>
+              ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+import { initialGuide } from "./guide";
+function HomeSections() {
+  const lang = useLocale(),
+    store = useShop();
+  const blocks = store.guides[lang] ?? initialGuide(lang);
+  const [reviews, set] = useState<import("@/lib/member").Review[]>([]);
+  useEffect(() => {
+    fetch("/api/member")
+      .then((r) => r.json())
+      .then((o) => set(o.reviews || []))
+      .catch(() => set([]));
+  }, []);
+  useEffect(() => {
+    if (store.loaded && ["#how", "#faq"].includes(location.hash))
+      document.querySelector(location.hash)?.scrollIntoView();
+  }, [store.loaded]);
+  return (
+    <div className="pink-guide" hidden={!store.loaded}>
+      {blocks
+        .filter((b) => b.visible)
+        .map((b) => {
+          const heading = (
+            <>
+              {b.label && <small>{b.label}</small>}
+              {b.title && <h2>{b.title}</h2>}
+            </>
+          );
+          if (b.kind === "trust")
+            return (
+              <div
+                key={b.kind}
+                className="trust"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(" + Math.min(3, b.rows.length) + ",minmax(0,1fr))",
+                }}
+              >
+                {b.rows.map((r, i) => (
+                  <b key={i}>
+                    <i>{r.icon}</i>
+                    {r.title}
+                  </b>
                 ))}
-          </div>
-        </section>
-  </>);
+              </div>
+            );
+          if (b.kind === "how")
+            return (
+              <section key={b.kind} className="steps" id="how">
+                {heading}
+                <div>
+                  {b.rows.map((r, i) => (
+                    <section key={i}>
+                      <div>
+                        <Drawing id={r.art} />
+                        <b>{String(i + 1).padStart(2, "0")}</b>
+                      </div>
+                      <h3>{r.title}</h3>
+                      <p>{r.body}</p>
+                    </section>
+                  ))}
+                </div>
+              </section>
+            );
+          if (b.kind === "faq")
+            return (
+              <div key={b.kind} className="guide" id="faq">
+                {heading}
+                {b.rows.map((r, i) => (
+                  <details key={i}>
+                    <summary>{r.title}</summary>
+                    <p>{r.body}</p>
+                  </details>
+                ))}
+              </div>
+            );
+          const live = b.mode !== "samples" && reviews.length > 0;
+          if (!live && b.mode === "approved") return null;
+          return (
+            <section key={b.kind} className="reviews">
+              {live ? (
+                <>
+                  <small>{b.liveLabel}</small>
+                  <h2>{b.liveTitle}</h2>
+                </>
+              ) : (
+                heading
+              )}
+              <div>
+                {live
+                  ? reviews.slice(0, b.limit).map((r) => (
+                      <blockquote key={r.id} dir="auto">
+                        {"★".repeat(r.stars)} · {r.message}
+                      </blockquote>
+                    ))
+                  : b.rows.map((r, i) => (
+                      <blockquote key={i}>
+                        “{r.body}”<small>{r.title}</small>
+                      </blockquote>
+                    ))}
+              </div>
+            </section>
+          );
+        })}
+    </div>
+  );
 }

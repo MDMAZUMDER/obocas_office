@@ -252,6 +252,8 @@ const messages = [
 ];
 export function useSample() {
   const lang = useLocale();
-  return (id: number) =>
-    messages[id][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];
+  return (id: number) => sampleFor(lang,id);
+}
+export function sampleFor(lang:string,id:number){
+  return messages[id][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];
 }

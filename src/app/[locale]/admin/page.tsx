@@ -1,4 +1,5 @@
 "use client";
+import GuideEditor from "./guide-editor";
 import { useState, useEffect } from "react";
 import { useLocale } from "next-intl";
 import { member, type Shelf } from "@/lib/member";
@@ -73,6 +74,7 @@ export default function Admin() {
     w("Tickets", "টিকিট", "التذاكر"),
     w("Reviews", "রিভিউ", "المراجعات"),
     w("Sessions", "সেশন", "الجلسات"),
+    w("Home sections", "হোমপেজ সেকশন", "أقسام الرئيسية"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -177,7 +179,7 @@ export default function Admin() {
   function field(
     id: Exclude<
       keyof Settings,
-      "copy" | "hidden" | "paused" | "version" | "featured"
+      "guides" | "copy" | "hidden" | "paused" | "version" | "featured"
     >,
     label: string,
   ) {
@@ -280,7 +282,7 @@ export default function Admin() {
                 </button>
               ))}
             </div>
-            {tab < 3 ? (
+            {tab < 3 || tab === 6 ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -288,6 +290,12 @@ export default function Admin() {
                 }}
               >
                 <fieldset className="sheet" disabled={busy}>
+                  {tab === 6 && (
+                    <GuideEditor
+                      guides={config.guides}
+                      change={(guides) => edit({ guides })}
+                    />
+                  )}
                   {tab === 0 && (
                     <>
                       <label>

@@ -491,3 +491,23 @@
  .pink-guide .steps p {font-size:15px}
  .pink-guide .reviews {padding-inline:14px}
 }
+.pink-guide {overflow-wrap:anywhere}
+.pink-guide .trust b {min-width:0;padding:6px}
+.pink-guide .trust i {overflow:hidden}
+.pink-guide .reviews blockquote,.pink-guide .guide p,.pink-guide .steps p {white-space:pre-line}
+.pink-guide .steps>div,.pink-guide .reviews>div {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+@media(max-width:760px){.pink-guide .steps>div,.pink-guide .reviews>div{grid-template-columns:1fr}}
+.guide-editor details {margin-block:14px;border:1px solid var(--border);padding:10px 16px;border-radius:16px}
+.guide-editor summary {padding:12px 0;cursor:pointer;font-weight:700}
+.guide-editor label {margin-block:10px}
+.guide-editor .ed-row {background:#fff6fa;border-radius:16px;padding:12px;margin:14px 0}
+.guide-editor .ed-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.guide-editor .ed-actions label {display:flex;align-items:center;gap:6px}
+.guide-editor .ed-actions input[type=checkbox] {width:20px;height:20px}
+.guide-editor .ed-actions .drawing {width:84px}
+.guide-editor .plain {min-width:44px;min-height:44px;color:var(--rose)}
+.guide-editor .ed-actions .plain {background:white;border:1px solid var(--border);border-radius:14px;padding:6px}
+.guide-editor textarea {resize:vertical;min-height:100px;width:100%;border:1px solid var(--border);border-radius:12px;background:white;padding:12px;font:inherit}
+.guide-editor .ed-actions label {white-space:nowrap}
+.room .guide-editor .ed-actions select {width:auto;margin:0}
+.guide-editor .ed-actions .drawing {width:68px}

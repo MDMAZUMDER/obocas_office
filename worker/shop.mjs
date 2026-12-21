@@ -9,11 +9,11 @@ const reply = (data, status = 200) =>
 const theme = (n) => Number.isInteger(n) && n >= 0 && n < 20;
 const str = (s, max) =>
   typeof s === "string" && s.length <= max && !/[\x00-\x1f]/.test(s);
-const safe = (req) =>
+const safe = (req, max = 65536) =>
   req.method === "POST" &&
   req.headers.get("Origin") === new URL(req.url).origin &&
   req.headers.get("Content-Type") === "application/json" &&
-  Number(req.headers.get("Content-Length") ?? Infinity) <= 65536;
+  Number(req.headers.get("Content-Length") ?? Infinity) <= max;
 export async function shop(db) {
   const row = await db
     .prepare("SELECT version,value FROM shop_settings WHERE id=?")
@@ -26,7 +26,7 @@ export async function shop(db) {
 export async function manage(req, env) {
   const db = env.DB;
   if (req.method === "GET") return reply(await shop(db));
-  if (!safe(req) || !env.SUPPORT_DIGEST) return reply({}, 403);
+  if (!safe(req, 600000) || !env.SUPPORT_DIGEST) return reply({}, 403);
   const key = req.headers.get("X-Obocas") || "";
   if (!/^[0-9a-f]{64}$/.test(key)) return reply({}, 403);
   const hash = Array.from(
@@ -44,6 +44,8 @@ export async function manage(req, env) {
       .bind(input.item)
       .run();
   } else if (input?.action === "save") {
+    const guides = input.guides === undefined ? {} : input.guides;
+    if (!validGuides(guides)) return reply({}, 400);
     const copy = input.copy || {};
     if (
       typeof copy !== "object" ||
@@ -90,6 +92,7 @@ export async function manage(req, env) {
     )
       return reply({}, 400);
     const value = JSON.stringify({
+      guides,
       copy,
       brand,
       address,
@@ -194,4 +197,48 @@ export async function profile(req, db, owner, name) {
     .bind(owner, JSON.stringify(data))
     .run();
   return reply(data);
+}
+
+function validGuides(guides) {
+  if (!guides || typeof guides !== "object" || Array.isArray(guides))
+    return false;
+  return Object.entries(guides).every(([lang, blocks]) => {
+    if (
+      !["bn", "en", "ar"].includes(lang) ||
+      !Array.isArray(blocks) ||
+      blocks.length !== 4 ||
+      new Set(blocks.map((b) => b?.kind)).size !== 4
+    )
+      return false;
+    return blocks.every(
+      (b) =>
+        b &&
+        ["trust", "how", "faq", "reviews"].includes(b.kind) &&
+        Object.keys(b).length === 9 &&
+        typeof b.visible === "boolean" &&
+        [b.title, b.label, b.liveTitle, b.liveLabel].every((v) =>
+          str(v, 100),
+        ) &&
+        ["auto", "approved", "samples"].includes(b.mode) &&
+        Number.isInteger(b.limit) &&
+        b.limit >= 1 &&
+        b.limit <= 12 &&
+        Array.isArray(b.rows) &&
+        b.rows.length >= 1 &&
+        b.rows.length <= (b.kind === "faq" ? 20 : b.kind === "trust" ? 6 : 9) &&
+        b.rows.every(
+          (r) =>
+            r &&
+            Object.keys(r).length === 4 &&
+            str(r.title, b.kind === "trust" ? 48 : 160) &&
+            r.title.trim() &&
+            str(r.icon, 8) &&
+            theme(r.art) &&
+            typeof r.body === "string" &&
+            r.body.length <= 900 &&
+            str(r.body.replace(/\n/g, ""), 900) &&
+            (b.kind === "trust" || r.body.trim()),
+        ),
+    );
+  });
 }

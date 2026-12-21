@@ -8,6 +8,7 @@ export function useCopy() {
 }
 export const defaults = {
   version: 0,
+  guides: {} as Record<string, import("./guide").Block[]>,
   copy: {} as Record<string, string>,
   brand: "",
   address: "",
@@ -240,8 +241,14 @@ export function Foot() {
           {policy(0)}
           <a href={base + "#collection"}>{w("Themes", "থিম", "القوالب")}</a>
           <a href={base + "gifts/"}>{w("My Gifts", "আমার গিফট", "هداياي")}</a>
-          <a href={base + "#how"}>{w("How it works", "কীভাবে বানাবেন", "كيف تعمل؟")}</a>
-          <a href={base + "#faq"}>FAQ</a>
+          {s.guides[l]?.find((x) => x.kind === "how")?.visible !== false && (
+            <a href={base + "#how"}>
+              {w("How it works", "কীভাবে বানাবেন", "كيف تعمل؟")}
+            </a>
+          )}
+          {s.guides[l]?.find((x) => x.kind === "faq")?.visible !== false && (
+            <a href={base + "#faq"}>FAQ</a>
+          )}
         </div>
         <div>
           <strong>{w("Policies", "নীতিমালা", "السياسات")}</strong>
@@ -256,7 +263,9 @@ export function Foot() {
           <a href={"https://wa.me/" + s.phone}>WhatsApp ↗</a>
         </div>
       </div>
-      <small>© {new Date().getFullYear()} obocas.com · Bangladesh · BDT (৳)</small>
+      <small>
+        © {new Date().getFullYear()} obocas.com · Bangladesh · BDT (৳)
+      </small>
       <dialog ref={ref} aria-labelledby="policy-heading">
         <button
           className="plain"
