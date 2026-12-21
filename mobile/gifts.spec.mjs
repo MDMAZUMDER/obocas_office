@@ -117,6 +117,15 @@ for (const lang of locales)
     await page.goto("/" + lang + "/");
     await page.evaluate(() => document.fonts.ready);
     await fit(page);
+    await expect(page.locator(".pink-guide .trust b")).toHaveCount(3);
+    await expect(page.locator("#how section")).toHaveCount(3);
+    await expect(page.locator(".reviews blockquote").first()).toBeVisible();
+    for (const q of await page.locator("#faq summary").all()) {
+      await q.tap();
+      await expect(q.locator("..").locator("p")).toBeVisible();
+      await fit(page);
+      await q.tap();
+    }
     await expect(page.locator(".tile")).toHaveCount(20);
     for (const selector of [
       ".drawer-toggle",

@@ -240,6 +240,7 @@ export function Foot() {
           {policy(0)}
           <a href={base + "#collection"}>{w("Themes", "থিম", "القوالب")}</a>
           <a href={base + "gifts/"}>{w("My Gifts", "আমার গিফট", "هداياي")}</a>
+          <a href={base + "#how"}>{w("How it works", "কীভাবে বানাবেন", "كيف تعمل؟")}</a>
           <a href={base + "#faq"}>FAQ</a>
         </div>
         <div>

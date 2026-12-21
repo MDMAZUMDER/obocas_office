@@ -39,16 +39,7 @@ export function Library({ select }: { select: (n: number) => void }) {
     } catch {}
   }, []);
   const [query, search] = useState("");
-  const [reviews, showReviews] = useState<
-    import("@/lib/member").Review[] | null
-  >(null);
   const [expanded, expand] = useState(false);
-  useEffect(() => {
-    fetch("/api/member")
-      .then((r) => r.json())
-      .then((o) => showReviews(o.reviews))
-      .catch(() => showReviews(null));
-  }, []);
   const groups = [
     titles.map((_, i) => i),
     [0, 9, 14],
@@ -241,32 +232,7 @@ export function Library({ select }: { select: (n: number) => void }) {
             {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
           </p>
         )}
-        <Steps />
-        <section className="reviews">
-          <small>
-            {reviews?.length
-              ? w("Community reviews", "ব্যবহারকারীর মতামত", "الآراء")
-              : w("A little inspiration", "চিঠির কিছু নমুনা", "رسائل للإلهام")}
-          </small>
-          <h2>
-            {reviews?.length
-              ? w("From our readers", "যাঁরা ব্যবহার করেছেন", "من قرائنا")
-              : w("What would you write?", "কী লিখবেন ভাবছেন?", "ماذا ستكتب؟")}
-          </h2>
-          <div>
-            {reviews?.length
-              ? reviews.slice(0, 3).map((r) => (
-                  <blockquote key={r.id} dir="auto">
-                    {"★".repeat(r.stars)} · {r.message}
-                  </blockquote>
-                ))
-              : [1, 12, 0].map((i) => (
-                  <blockquote key={i}>
-                    “{sample(i)}”<small>{titles[i]}</small>
-                  </blockquote>
-                ))}
-          </div>
-        </section>
+        <GiftGuide />
         <div className="guide" id="faq">
           <h2>
             {w("Frequently asked questions", "সাধারণ প্রশ্ন", "أسئلة شائعة")}
@@ -678,9 +644,6 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
     } catch {}
   }, []);
   const [query, search] = useState("");
-  const [reviews, showReviews] = useState<
-    import("@/lib/member").Review[] | null
-  >(null);
   const groups = [
     titles.map((_, i) => i),
     [0, 9, 14],
@@ -803,34 +766,14 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
           {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
         </p>
       )}
-      <div className="guide" id="faq">
-        <details
-          onToggle={(e) => {
-            if (e.currentTarget.open)
-              fetch("/api/member")
-                .then((r) => r.json())
-                .then((o) => showReviews(o.reviews))
-                .catch(() => showReviews(null));
-          }}
-        >
-          <summary>
-            {w("Community reviews", "ব্যবহারকারীর রিভিউ", "آراء المستخدمين")}
-          </summary>
-          {reviews?.map((r) => (
-            <blockquote dir="auto" key={r.id}>
-              {"★".repeat(r.stars)} · {r.message}
-            </blockquote>
-          ))}
-          {!reviews?.length && (
-            <p>
-              {w(
-                "Approved reviews appear here. Share yours under Support.",
-                "অনুমোদিত রিভিউ এখানে দেখা যাবে। সাপোর্ট থেকে রিভিউ দিন।",
-                "تظهر الآراء بعد الموافقة. أضف رأيك عبر الدعم.",
-              )}
-            </p>
-          )}
-        </details>
+      <div className="pink-guide">
+        <GiftGuide />
+        <div className="guide" id="faq">
+          <h2>{w("Frequently asked questions", "সাধারণ প্রশ্ন", "أسئلة شائعة")}</h2>
+          <details>
+            <summary>{w("How do I save a gift?", "গিফট সেভ করব কীভাবে?", "كيف أحفظ هديتي؟")}</summary>
+            <p>{w("After creating the link, save it to your account. Sign in with the same Google account to find it under My Gifts.", "লিংক তৈরি করে গিফটটি অ্যাকাউন্টে সেভ করুন। একই Google অ্যাকাউন্ট দিয়ে লগইন করলে আমার গিফটে পাবেন।", "بعد إنشاء الرابط احفظه في حسابك. سجّل الدخول بحساب Google نفسه لعرضه في هداياي.")}</p>
+          </details>
         <details>
           <summary>
             {w(
@@ -871,6 +814,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
             )}
           </p>
         </details>
+        </div>
       </div>
       {demo >= 0 && (
         <dialog
@@ -915,4 +859,45 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
       )}
     </section>
   );
+}
+
+function GiftGuide() {
+  const w = useWords(), titles = useTitles(), sample = useSample();
+  const [reviews, showReviews] = useState<
+    import("@/lib/member").Review[] | null
+  >(null);
+  useEffect(() => {
+    fetch("/api/member")
+      .then((r) => r.json())
+      .then((o) => showReviews(o.reviews))
+      .catch(() => showReviews(null));
+  }, []);
+  return (<>
+        <Steps />
+        <section className="reviews">
+          <small>
+            {reviews?.length
+              ? w("Community reviews", "ব্যবহারকারীর মতামত", "الآراء")
+              : w("A little inspiration", "চিঠির কিছু নমুনা", "رسائل للإلهام")}
+          </small>
+          <h2>
+            {reviews?.length
+              ? w("From our readers", "যাঁরা ব্যবহার করেছেন", "من قرائنا")
+              : w("What would you write?", "কী লিখবেন ভাবছেন?", "ماذا ستكتب؟")}
+          </h2>
+          <div>
+            {reviews?.length
+              ? reviews.slice(0, 3).map((r) => (
+                  <blockquote key={r.id} dir="auto">
+                    {"★".repeat(r.stars)} · {r.message}
+                  </blockquote>
+                ))
+              : [1, 12, 0].map((i) => (
+                  <blockquote key={i}>
+                    “{sample(i)}”<small>{titles[i]}</small>
+                  </blockquote>
+                ))}
+          </div>
+        </section>
+  </>);
 }

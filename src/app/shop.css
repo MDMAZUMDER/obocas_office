@@ -453,3 +453,41 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pink-guide {margin:56px auto 24px;color:#422139;text-align:start}
+.pink-guide .trust,.pink-guide .steps>div,.pink-guide .reviews>div {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
+}
+.pink-guide .trust {background:#ffedf4;border-block:1px solid #f9cfde;padding:20px 0;gap:0}
+.pink-guide .trust b {justify-content:center;font-size:16px}
+.pink-guide .trust b+b {border-inline-start:1px solid #efc3d4}
+.pink-guide .trust i {color:#cb3069;flex:none}
+.pink-guide .trust b:last-child i {color:#168368}
+.pink-guide :is(.steps,.reviews,.guide) {padding-block:clamp(40px,5vw,78px)}
+.pink-guide :is(.steps,.reviews)>small {font-size:14px;color:#af275f;font-weight:700;letter-spacing:.03em}
+.pink-guide h2 {font-size:clamp(28px,3vw,42px);line-height:1.3;margin:6px 0 32px;color:#48213e}
+.pink-guide .steps section {border-color:#f1dbe5;position:relative}
+.pink-guide .steps section>div {display:grid;place-items:center}
+.pink-guide .steps .drawing {height:128px;max-width:100%}
+.pink-guide .steps p {margin:0;line-height:1.6}
+.pink-guide .reviews {padding-inline:4%;background:#ffeaf3;border-radius:26px}
+.pink-guide blockquote {margin:0;border:0;font-size:18px;line-height:1.65}
+.pink-guide blockquote:before {background:repeating-linear-gradient(50deg,#ff97be 0 5px,#ffdeeb 5px 9px)}
+.pink-guide .guide {display:block;max-width:900px;margin:auto}
+.pink-guide .guide h2 {text-align:center}
+.pink-guide .guide details {background:#fff8fb;border:1px solid #f4d7e4;border-radius:16px;padding:0 20px;margin:12px 0}
+.pink-guide summary {display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;font-weight:600;min-height:64px;padding:12px 0}
+.pink-guide summary::-webkit-details-marker {display:none}
+.pink-guide summary:after {content:"+";font:24px Arial;color:#bc275f}
+.pink-guide details[open] summary:after {content:"−"}
+.pink-guide .guide p {margin:0 0 20px;line-height:1.7}
+@media(max-width:760px){
+ .pink-guide .steps>div,.pink-guide .reviews>div {grid-template-columns:1fr}
+ .pink-guide .trust b {flex-direction:column;text-align:center;font-size:13px;padding:0 4px;line-height:1.4;overflow-wrap:anywhere}
+ .pink-guide .steps section {display:grid;grid-template-columns:30% 1fr;gap:6px 14px;padding:12px}
+ .pink-guide .steps section>div {grid-row:span 2}
+ .pink-guide .steps section b {font-size:12px;top:3px;inset-inline-end:6px}
+ .pink-guide .steps h3 {font-size:18px;margin:0;align-self:end}
+ .pink-guide .steps p {font-size:15px}
+ .pink-guide .reviews {padding-inline:14px}
+}

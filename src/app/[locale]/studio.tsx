@@ -71,7 +71,7 @@ export default function Studio({
         return;
       }
       const anchor = location.hash.slice(1);
-      const section = !recipientOnly && (anchor === "collection" || anchor === "faq");
+      const section = !recipientOnly && (anchor === "collection" || anchor === "faq" || anchor === "how");
       hash(section ? "" : anchor);
       if (section) {
         showLibrary(true);
