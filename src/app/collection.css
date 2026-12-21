@@ -1083,87 +1083,143 @@ footer b {
 .gift-track::-webkit-scrollbar {
   display: none;
 }
+
 .gift-product {
-  padding: 0;
+  container-type: inline-size;
+  padding: 9px;
   outline: none;
   transform: none;
   animation: none;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: white;
-  border-radius: 22px;
+  background: #fff;
+  border-radius: 26px;
   overflow: hidden;
-  text-align: center;
-  box-shadow: 0 8px 18px #7021410d;
+  text-align: start;
+  box-shadow: 0 8px 22px #7d295910;
+  border: 1px solid #75204b17;
   scroll-snap-align: start;
-  border: 1px solid #60203912;
 }
 .gift-product button.tile {
-  border: 0;
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  isolation: isolate;
   position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.23;
   width: 100%;
-  padding: 28px 8px 14px;
-  aspect-ratio: 0.93;
-  background:
-    radial-gradient(#fff9 1px, transparent 1.4px) 0 0/19px 19px,
-    radial-gradient(ellipse, #ffffff90, transparent 74%),
-    var(--paper);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 19px;
+  border: 0;
   color: var(--tone);
-  gap: 8px;
+  background:
+    radial-gradient(ellipse at 50% 45%, #fff9 0%, transparent 68%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--paper), white 30%),
+      var(--paper)
+    );
+}
+.gift-product:is(.theme3, .theme4, .theme6, .theme10, .theme15) .tile {
+  background:
+    radial-gradient(ellipse at 50% 76%, #6880a5, transparent 67%),
+    linear-gradient(160deg, #1e1947, #355378);
+}
+.gift-product .gift-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
 }
 .gift-product .tile .drawing {
-  width: 81%;
-  transition: transform 0.28s;
-}
-.gift-product .tile em {
-  font:
-    italic 600 16px/1.3 Georgia,
-    serif;
-  max-width: 92%;
-  min-height: 2.6em;
-  text-wrap: balance;
-}
-.gift-product .tile em:not(:lang(en)) {
-  line-height: 1.4;
-  font-style: normal;
-  font-family: inherit;
+  width: 84%;
+  filter: drop-shadow(0 9px 6px #36123120);
+  transition: transform 0.3s ease;
 }
 .gift-pick {
   position: absolute;
-  top: 12px;
-  inset-inline-start: 12px;
-  background: linear-gradient(110deg, #ed6643, #cf155f);
+  top: 10px;
+  inset-inline-start: 10px;
+  border: 1px solid #fffc;
+  border-radius: 22px;
+  padding: 4px 10px;
+  line-height: 1.3;
+  background: #fffc;
+  color: #af174f;
   font-size: 12px;
-  line-height: 1.4;
-  color: #fff;
-  padding: 4px 12px;
-  border-radius: 30px;
   z-index: 1;
+  box-shadow: 0 2px 8px #5f133013;
+}
+.product-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 16px 9px 0;
 }
 .gift-product h3 {
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.3;
   overflow-wrap: anywhere;
-  color: #42233f;
-  margin: 20px 10px 6px;
+  color: #392239;
+  margin: 0;
   font-weight: 700;
 }
-.gift-product > strong {
-  margin-top: auto;
-  color: #bc2160;
-  font-size: 18px;
+.product-heading strong {
+  padding: 3px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  border-radius: 20px;
+  background: #ffeaf3;
+  color: #b01a56;
+  white-space: nowrap;
+}
+.gift-product .product-note {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #795d71;
+  margin: 6px 9px 17px;
 }
 .product-buttons {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 7px;
-  margin: 12px 14px 17px;
+  grid-template-columns: 1fr 1.13fr;
+  gap: 8px;
+  margin: auto 6px 7px;
+}
+.gift-product .product-buttons button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+@container (max-width:240px) {
+  .product-buttons svg {
+    display: none;
+  }
+  .product-buttons {
+    margin-inline: 0;
+    gap: 5px;
+  }
+  .gift-product h3 {
+    font-size: 17px;
+  }
+  .product-heading {
+    margin-inline: 4px;
+  }
+}
+@media (hover: hover) {
+  .gift-product:focus-within,
+  .gift-product:hover {
+    box-shadow: 0 10px 22px #9223591c;
+    border-color: #edaccb;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-product .tile:hover .drawing {
+    transform: none;
+  }
 }
 .gift-product .product-buttons button,
 .studio .view-gifts {
@@ -1263,9 +1319,6 @@ footer b {
   }
   .product-arrow.forward {
     inset-inline-end: 0;
-  }
-  .gift-product h3 {
-    margin-top: 16px;
   }
 }
 .gift-strip .plain,

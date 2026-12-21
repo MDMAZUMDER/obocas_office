@@ -633,6 +633,118 @@ export function Story({ card }: { card: Card }) {
   );
 }
 
+function GiftBackdrop({ id }: { id: number }) {
+  const night = [3, 4, 6, 10, 15].includes(id);
+  const party = [0, 9, 14, 16, 17].includes(id);
+  const floral = [2, 11, 18].includes(id);
+  return (
+    <svg
+      aria-hidden="true"
+      className="gift-backdrop"
+      viewBox="0 0 300 234"
+      preserveAspectRatio="xMidYMid slice"
+      fill="none"
+    >
+      {night ? (
+        <>
+          <path
+            d="M0 170Q50 148 125 200T300 152V234H0Z"
+            fill="#adaaff"
+            opacity=".25"
+          />
+          <path
+            d="M0 179Q65 228 170 196T300 184V234H0Z"
+            fill="#101839"
+            opacity=".5"
+          />
+          <path
+            d="M44 0v46m212-46v27m-25-27v62"
+            stroke="#fff8ca"
+            opacity=".6"
+          />
+        </>
+      ) : party ? (
+        <>
+          <path
+            d="M-5 102q49-41 21-54t-4 24M304 44q-44 8-23 32t9-17"
+            stroke="#ed7e95"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          {["#fa7c9a", "#ffc04a", "#8877ce", "#47b7bc"].map((color, i) => (
+            <g key={color} fill={color}>
+              <rect
+                x={48 + i * 58}
+                y={[62, 27, 44, 29][i]}
+                width="5"
+                height="11"
+                rx="2"
+                transform={`rotate(${i % 2 ? 32 : -32} ${48 + i * 58} 42)`}
+              />
+              <circle
+                cx={[27, 69, 232, 270][i]}
+                cy={[150, 199, 188, 133][i]}
+                r="3"
+              />
+            </g>
+          ))}
+        </>
+      ) : floral ? (
+        <>
+          {[false, true].map((f) => (
+            <g
+              key={String(f)}
+              transform={f ? "translate(300 234) rotate(180)" : ""}
+            >
+              <path d="M-10 125Q14 80 72 9" stroke="#709977" strokeWidth="2" />
+              <path
+                d="M24 70Q-3 41 22 22Q30 41 24 70M46 41Q63 9 96 26Q80 45 46 41M13 91Q39 52 61 74Q43 97 13 91"
+                fill="#83ad80"
+              />
+              <circle cx="15" cy="12" r="29" fill="#ff9e83" />
+              <circle cx="16" cy="15" r="12" fill="#fff2ab" />
+            </g>
+          ))}
+        </>
+      ) : (
+        <>
+          <path
+            d="M-14 157C69 142 3 69 17 111S66 71 78 40M312 72C202 103 296 170 282 126S234 170 212 190"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="4 6"
+            opacity=".42"
+          />
+          {[42, 255].map((x, i) => (
+            <path
+              key={x}
+              transform={`translate(${x} ${i ? 46 : 175}) rotate(${i ? 16 : -16})`}
+              fill="#e16a86"
+              d="M0 8C-27-7-6-17 0-7C6-17 27-7 0 8"
+            />
+          ))}
+        </>
+      )}
+      {[
+        [44, 49],
+        [256, 29],
+        [231, 65],
+        [33, 132],
+        [274, 158],
+        [92, 204],
+        [190, 25],
+        [234, 191],
+      ].map(([x, y], i) => (
+        <path
+          key={i}
+          transform={`translate(${x} ${y}) scale(${i % 2 ? 0.55 : 1})`}
+          d="M0-10Q1 0 8 0Q1 1 0 10Q-1 1-8 0Q-1 0 0-10"
+          fill={night && i % 2 ? "#ffda84" : "white"}
+        />
+      ))}
+    </svg>
+  );
+}
 export function PinkLibrary({ select }: { select: (n: number) => void }) {
   const store = useShop();
   const w = useWords(),
@@ -799,16 +911,43 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
                       ♥ {w("Featured", "বিশেষ পছন্দ", "مختار")}
                     </b>
                   )}
+                  <GiftBackdrop id={i} />
                   <Drawing id={i} />
-                  <em>{scene(i).phrase}</em>
                 </button>
-                <h3>{titles[i]}</h3>
-                <strong>{w("Free", "ফ্রি", "مجاناً")}</strong>
+                <div className="product-heading">
+                  <h3>{titles[i]}</h3>
+                  <strong>{w("Free", "ফ্রি", "مجاناً")}</strong>
+                </div>
+                <p className="product-note">{scene(i).phrase}</p>
                 <div className="product-buttons">
                   <button className="plain" onClick={preview}>
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 12Q12 -4 22 12Q12 28 2 12Z" />
+                      <circle cx="12" cy="12" r="3.5" />
+                    </svg>
                     {w("Preview", "দেখুন", "معاينة")}
                   </button>
                   <button className="personalize" onClick={() => select(i)}>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5M4 15l5 5" />
+                    </svg>
                     {w("Personalize", "সাজান", "تخصيص")}
                   </button>
                 </div>
