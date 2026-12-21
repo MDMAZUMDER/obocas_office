@@ -513,3 +513,44 @@
 @media(max-width:540px){.customer-tools>*{width:100%}}
 .member-dates,.room label small{font-size:14px;line-height:1.6;color:#755669;font-weight:400}
 .member-dates{margin:6px 0;overflow-wrap:anywhere}
+
+.pink-guide .reviews.stationery{
+ background:radial-gradient(ellipse at 50% 0,#fff8fa,transparent 74%),linear-gradient(120deg,#ffe6f0,#fce8f6 62%,#ffeced);
+ text-align:center;padding-inline:clamp(14px,3.5vw,50px);border:1px solid #f9d9e6;border-radius:32px;
+}
+.pink-guide .stationery>small{display:inline-flex;gap:12px;align-items:center}
+.stationery>small:before,.stationery>small:after{content:"";width:34px;height:1px;background:#de89ac}
+.pink-guide .stationery h2{margin:10px 0 32px}
+.pink-guide .stationery blockquote.postcard{
+ --ink:#a52a58;--wash:#ffe2eb;--sheet:#fffafb;
+ display:flex;flex-direction:column;gap:15px;padding:20px 22px 12px;
+ font:inherit;text-align:start;transform:none;border:1px solid #ffffff;border-radius:17px;
+ background:var(--sheet);box-shadow:0 12px 25px #7720450c,0 3px 5px #69324d09;
+}
+.pink-guide .stationery blockquote.postcard:nth-child(3n+2){--ink:#544687;--wash:#e8e1ff;--sheet:#fcfbff}
+.pink-guide .stationery blockquote.postcard:nth-child(3n){--ink:#91482b;--wash:#ffe6c2;--sheet:#fffcf5}
+.pink-guide .postcard:before{display:none}
+.postcard-top,.postcard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink)}
+.postcard-top strong{font-size:20px;font-weight:700;line-height:1.35;min-width:0;text-wrap:balance}
+.letter-stamp{position:relative;flex:none;width:58px;height:63px;display:grid;place-items:center;transform:rotate(7deg);filter:drop-shadow(0 2px 2px #532a421a)}
+.letter-stamp:before{content:"";position:absolute;inset:0;background:var(--wash);border:6px solid white;mask:radial-gradient(circle at center,#0000 2px,#000 2.5px) -4px -4px / 8px 8px;mask-composite:add}
+.letter-stamp:after{content:"";position:absolute;inset:5px;background:var(--wash)}
+.letter-stamp .drawing{width:46px;position:relative;z-index:1}
+.letter-stamp .postmark{position:absolute;width:60px;inset-inline-end:55%;top:26px;opacity:.43;z-index:2;transform:rotate(-18deg)}
+.letter-stamp:dir(rtl) .postmark{transform:scaleX(-1)}
+.pink-guide .postcard p{
+ font:400 19px/1.85 Georgia,"Hind Siliguri",serif;color:#492f41;white-space:pre-wrap;margin:0;flex:1;
+ background:repeating-linear-gradient(transparent 0 calc(1.85em - 1px),#81466d16 calc(1.85em - 1px) 1.85em);
+}
+.postcard-foot>svg{opacity:.7}
+.studio .postcard-foot .plain{padding:6px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:var(--wash);color:var(--ink);font-size:14px;font-weight:600;border-radius:22px;text-decoration:none}
+@media(max-width:760px){
+ .pink-guide .reviews.stationery{padding:32px 12px 18px;border-radius:24px}
+ .pink-guide .reviews.stationery>div{gap:14px}
+ .pink-guide .stationery blockquote.postcard{padding:16px 16px 12px;gap:12px}
+ .pink-guide .stationery h2{margin-bottom:22px}
+ .pink-guide .postcard p{font-size:17px}
+ .postcard-top strong{font-size:18px}
+ .letter-stamp{width:50px;height:56px}
+ .postcard-foot>svg{width:40px}
+}

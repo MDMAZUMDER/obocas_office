@@ -1163,7 +1163,10 @@ function HomeSections() {
           const live = b.mode !== "samples" && reviews.length > 0;
           if (!live && b.mode === "approved") return null;
           return (
-            <section key={b.kind} className="reviews">
+            <section
+              key={b.kind}
+              className={live ? "reviews" : "reviews stationery"}
+            >
               {live ? (
                 <>
                   <small>{b.liveLabel}</small>
@@ -1180,14 +1183,122 @@ function HomeSections() {
                       </blockquote>
                     ))
                   : b.rows.map((r, i) => (
-                      <blockquote key={i}>
-                        “{r.body}”<small>{r.title}</small>
-                      </blockquote>
+                      <LetterSample
+                        key={i}
+                        title={r.title}
+                        body={r.body}
+                        index={i}
+                      />
                     ))}
               </div>
             </section>
           );
         })}
     </div>
+  );
+}
+
+function LetterSample({
+  title,
+  body,
+  index,
+}: {
+  title: string;
+  body: string;
+  index: number;
+}) {
+  const w = useWords();
+  const text = useRef<HTMLParagraphElement>(null);
+  const [status, show] = useState<"idle" | "copied" | "selected">("idle");
+  useEffect(() => {
+    if (status === "idle") return;
+    const timer = setTimeout(() => show("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(body);
+      show("copied");
+    } catch {
+      if (!text.current) return;
+      const range = document.createRange();
+      range.selectNodeContents(text.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      show("selected");
+    }
+  }
+  return (
+    <blockquote className="postcard">
+      <div className="postcard-top">
+        <strong dir="auto">{title}</strong>
+        <div className="letter-stamp" aria-hidden="true">
+          <Drawing id={[1, 12, 0, 2, 3, 5, 8, 10, 9][index % 9]} />
+          <svg
+            className="postmark"
+            viewBox="0 0 68 42"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          >
+            <circle cx="48" cy="21" r="18" />
+            <circle cx="48" cy="21" r="14" />
+            <path d="M48 27C32 17 46 12 48 18C52 12 63 17 48 27Z" />
+            {[14, 20, 26].map((y) => (
+              <path key={y} d={`M1 ${y}q8 -5 16 0t16 0`} />
+            ))}
+          </svg>
+        </div>
+      </div>
+      <p ref={text} dir="auto">
+        {body}
+      </p>
+      <div className="postcard-foot">
+        <svg
+          width="62"
+          height="24"
+          viewBox="0 0 72 26"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M2 21Q20 22 32 12C42 1 28 0 28 9Q28 14 37 19C37 19 54 1 40 5Q35 7 37 13C39 21 48 20 54 16S64 16 70 13" />
+        </svg>
+        <button
+          className="plain"
+          type="button"
+          onClick={copy}
+          aria-live="polite"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            {status === "copied" ? (
+              <path d="m4 12 5 5L20 6" />
+            ) : (
+              <>
+                <rect x="8" y="8" width="13" height="13" rx="3" />
+                <path d="M15 5V4q0-2-2-2H5Q2 2 2 5v8q0 3 3 3" />
+              </>
+            )}
+          </svg>
+          {status === "copied"
+            ? w("Copied", "কপি হয়েছে", "تم النسخ")
+            : status === "selected"
+              ? w("Select Copy", "কপি বেছে নিন", "اختر نسخ")
+              : w("Copy text", "লেখা কপি করুন", "نسخ النص")}
+        </button>
+      </div>
+    </blockquote>
   );
 }

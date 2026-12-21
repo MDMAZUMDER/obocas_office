@@ -847,3 +847,19 @@ test("gift QR roundtrip", async ({ page }, info) => {
   await page.locator(".experience .reveal-control").tap();
   await expect(page.locator(".letter")).toHaveText("For you");
 });
+
+test("copy a sample letter", async ({ page }) => {
+  await routes(page, 0);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value) => { window.copiedSample = value; } },
+    });
+  });
+  await page.goto("/bn/");
+  const card = page.locator(".postcard").first();
+  await card.locator("button").tap();
+  await expect(card.locator("button")).toContainText("কপি হয়েছে");
+  expect(await page.evaluate(() => window.copiedSample)).toBe(await card.locator("p").textContent());
+  await fit(page);
+});
