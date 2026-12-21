@@ -37,6 +37,33 @@ export async function manage(req, env) {
   ).join("");
   if (hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   const input = await req.json().catch(() => null);
+  if (input?.action === "customers") {
+    const { query, page } = input;
+    if (
+      !str(query, 80) ||
+      !Number.isSafeInteger(page) ||
+      page < 0 ||
+      page > 1000000
+    )
+      return reply({}, 400);
+    const { results } = await db
+      .prepare(
+        `
+      WITH directory AS (
+        SELECT m.id, substr(m.id,1,12) AS ref, m.created, json_extract(p.value,'$.name') AS name
+        FROM members m LEFT JOIN gift_profiles p ON p.owner=m.id
+      )
+      SELECT ref,created,name,
+        (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts,
+        (SELECT count(*) FROM tickets WHERE owner=d.id) AS tickets
+      FROM directory d WHERE instr(lower(coalesce(name,'')||' '||ref),lower(?))>0
+      ORDER BY created DESC,id LIMIT 21 OFFSET ?
+    `,
+      )
+      .bind(query.trim(), page * 20)
+      .all();
+    return reply({ rows: results.slice(0, 20), more: results.length > 20 });
+  }
   if (input?.action === "revoke") {
     if (!/^[a-f0-9]{64}$/.test(input.item)) return reply({}, 400);
     await db

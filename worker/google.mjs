@@ -95,6 +95,10 @@ export async function googleGate(req, env) {
     } catch {
       return fail();
     }
+    await register({
+      subject: claims.sub,
+      display_name: String(claims.name || "Google"),
+    });
     const session = random();
     await sql(
       "DELETE FROM google_sessions WHERE expires<=unixepoch() OR token=?",
@@ -108,14 +112,7 @@ export async function googleGate(req, env) {
     ).run();
     return json({}, 200, cookie(session, 604800));
   }
-  const row =
-    token &&
-    (await sql(
-      "SELECT subject,display_name FROM google_sessions WHERE token=? AND expires>unixepoch()",
-      token,
-    ).first());
-  if (row) {
-    if (p !== "/api/session" && p !== "/api/profile") return null;
+  async function register(row) {
     const h = await crypto.subtle.importKey(
       "raw",
       bytes(env.GOOGLE_VAULT_SECRET),
@@ -132,6 +129,28 @@ export async function googleGate(req, env) {
     );
     const owner = await digest(await digest("login:" + key));
     await sql("INSERT OR IGNORE INTO members(id) VALUES(?)", owner).run();
+
+    await sql(
+      "INSERT OR IGNORE INTO gift_profiles(owner,value) VALUES(?,?)",
+      owner,
+      JSON.stringify({
+        name: row.display_name.trim().slice(0, 40) || "Google",
+        avatar: 0,
+        signature: "",
+        favorites: [],
+      }),
+    ).run();
+    return { key, owner };
+  }
+  const row =
+    token &&
+    (await sql(
+      "SELECT subject,display_name FROM google_sessions WHERE token=? AND expires>unixepoch()",
+      token,
+    ).first());
+  if (row) {
+    if (p !== "/api/session" && p !== "/api/profile") return null;
+    const { owner, key } = await register(row);
     if (p === "/api/profile")
       return profile(req, env.DB, owner, row.display_name);
     return json({ enabled: true, key, name: row.display_name });

@@ -1,4 +1,5 @@
 "use client";
+import Customers from "./customers";
 import GuideEditor from "./guide-editor";
 import { useState, useEffect } from "react";
 import { useLocale } from "next-intl";
@@ -75,6 +76,7 @@ export default function Admin() {
     w("Reviews", "রিভিউ", "المراجعات"),
     w("Sessions", "সেশন", "الجلسات"),
     w("Home sections", "হোমপেজ সেকশন", "أقسام الرئيسية"),
+    w("Customers", "গ্রাহক", "العملاء"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -394,6 +396,8 @@ export default function Admin() {
                   </button>
                 </fieldset>
               </form>
+            ) : tab === 7 ? (
+              <Customers secret={key} />
             ) : tab === 5 ? (
               sessions.length ? (
                 sessions.map((s) => (

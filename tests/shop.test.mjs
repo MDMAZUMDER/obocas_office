@@ -142,3 +142,27 @@ test("personalization is isolated by signed-in account", async (t) => {
       /id="signin"/,
     );
 });
+test("customer list is staff-only, searchable, paginated and excludes private fields", async (t) => {
+  const { call, db, staff } = setup(t);
+  const body = { action: "customers", query: "", page: 0 };
+  assert.equal((await call("/api/shop", body, secret())).status, 403);
+  assert.equal((await call("/api/shop", body, staff, secret())).status, 401);
+  await call("/api/session");
+  for (let i = 0; i < 21; i++)
+    db.prepare("insert into members(id) values(?)").run(secret());
+  const list = async (overrides) =>
+    (await call("/api/shop", { ...body, ...overrides })).json();
+  assert.equal((await list({})).more, true);
+  assert.equal((await list({ page: 1 })).rows.length, 2);
+  const { rows } = await list({ query: "user" });
+  assert.equal(rows.length, 1);
+  assert.deepEqual(Object.keys(rows[0]).sort(), [
+    "created",
+    "gifts",
+    "name",
+    "ref",
+    "tickets",
+  ]);
+  assert.equal(rows[0].ref.length, 12);
+  assert.equal((await list({ query: rows[0].ref })).rows.length, 1);
+});

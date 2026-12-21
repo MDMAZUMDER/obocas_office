@@ -7,7 +7,7 @@ import { googleGate } from "../worker/google.mjs";
 
 test("Google gate, verified identity, public recipient, session revocation", async (t) => {
   const db = new DatabaseSync(":memory:");
-  for (const name of ["0001_members", "0002_sessions"])
+  for (const name of ["0001_members", "0002_sessions", "0003_shop"])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   const client = "test.apps.googleusercontent.com",
     origin = "https://obocas.test";

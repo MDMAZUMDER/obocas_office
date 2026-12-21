@@ -526,7 +526,7 @@ test("shop localized guide controls", async ({ page }, info) => {
   const editor = page.locator(".guide-editor");
   const how = editor.locator("[data-kind=how]");
   await how.locator("summary").tap();
-  await how.locator(".ed-row select").first().selectOption({value:"4"});
+  await how.locator(".ed-row select").first().selectOption({ value: "4" });
   await how.locator(".ed-row input").first().fill("গিফট বেছে নিন");
   await fit(page);
   await page.screenshot({
@@ -555,4 +555,26 @@ test("shop localized guide controls", async ({ page }, info) => {
   await page.goto("/en/");
   await expect(page.locator("#faq summary")).toHaveCount(4);
   await expect(page.locator("#how h3").first()).toHaveText("Pick a theme");
+});
+test("customer directory", async ({ page }, info) => {
+  const staff = await signed(page);
+  await page.goto("/bn/profile/");
+  await expect(page.locator("input").first()).toHaveValue("Mira");
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.getByRole("button", { name: "গ্রাহক", exact: true }).tap();
+  await expect(page.locator(".customers article")).toContainText("Mira");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("customers.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.locator(".customers input").fill("unknown");
+  await expect(page.locator(".customers")).toContainText(
+    "কোনো অ্যাকাউন্ট পাওয়া যায়নি",
+  );
+  await page.locator(".customers input").fill("mira");
+  await expect(page.locator(".customers article")).toContainText("Mira");
 });

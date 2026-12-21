@@ -511,3 +511,7 @@
 .guide-editor .ed-actions label {white-space:nowrap}
 .room .guide-editor .ed-actions select {width:auto;margin:0}
 .guide-editor .ed-actions .drawing {width:68px}
+.customers article {border-top:1px solid var(--border);padding-top:16px;overflow-wrap:anywhere;line-height:1.7}
+.customers code {color:var(--rose);display:inline-block;font-size:13px}
+.customers strong {font-size:19px}
+.customers small {font-size:15px}
