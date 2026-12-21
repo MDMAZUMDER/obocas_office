@@ -3,6 +3,8 @@ import { useLocale } from "next-intl";
 import { useCopy } from "../shop";
 type Customer = {
   ref: string;
+  email: string | null;
+  google_name: string | null;
   name: string | null;
   created: number;
   age: number | null;
@@ -89,14 +91,14 @@ export default function Customers({ secret }: { secret: string }) {
     <section className="sheet customers">
       <label>
         {w(
-          "Find by name or ID",
-          "নাম বা আইডি দিয়ে খুঁজুন",
-          "البحث بالاسم أو المعرّف",
+          "Name, email or ID",
+          "নাম, ইমেইল বা আইডি দিয়ে খুঁজুন",
+          "البحث بالاسم أو البريد أو المعرّف",
         )}
         <input
           type="search"
           value={query}
-          maxLength={80}
+          maxLength={320}
           onChange={(e) => {
             search(e.target.value);
             go(0);
@@ -125,6 +127,12 @@ export default function Customers({ secret }: { secret: string }) {
                 w("Unnamed account", "নাম সংরক্ষিত নেই", "حساب بلا اسم")}
             </strong>{" "}
             <code dir="ltr">#{c.ref}</code>
+            {c.google_name && c.name !== c.google_name && (
+              <div>
+                Google · <bdi>{c.google_name}</bdi>
+              </div>
+            )}
+            {c.email && <div dir="ltr">{c.email}</div>}
             <div>
               {w("Joined", "নিবন্ধন", "التسجيل")} ·{" "}
               {new Date(c.created * 1000).toLocaleDateString(lang, {

@@ -13,6 +13,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
     "0003_shop",
     "0004_controls",
     "0005_login",
+    "0006_google_identity",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   const client = "test.apps.googleusercontent.com",
@@ -24,7 +25,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
       prepare: (s) => ({
         bind: (...args) => ({
           first: () => db.prepare(s).get(...args),
-          run: () => db.prepare(s).run(...args),
+          run: () => ({ meta: db.prepare(s).run(...args) }),
         }),
       }),
     },
@@ -69,6 +70,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
   const credential = await new SignJWT({
     nonce,
     email_verified: true,
+    email: "demo@example.com",
     name: "Demo",
   })
     .setSubject("user123")
@@ -92,9 +94,26 @@ test("Google gate, verified identity, public recipient, session revocation", asy
   assert.equal(await call("/bn/gifts/", sid), null);
   const account = await (await call("/api/session", sid)).json();
   assert.ok((await (await call("/api/profile", sid)).json()).last_login > 0);
+  const identity = await (await call("/api/profile", sid)).json();
+  assert.equal(identity.email, "demo@example.com");
+  assert.equal(identity.google_name, "Demo");
+  assert.equal(
+    (await call("/api/profile", sid, { importAge: 28, email: identity.email }))
+      .status,
+    200,
+  );
   assert.equal(account.name, "Demo");
   assert.match(account.key, /^[0-9a-f]{64}$/);
   assert.equal((await call("/api/logout", sid, {})).status, 200);
   assert.equal((await call("/api/session", sid)).status, 401);
   db.close();
+});
+
+import { years } from "../worker/age.mjs";
+test("age requires a complete valid date and accounts for the birthday", () => {
+  const now = new Date(2026, 5, 12);
+  assert.equal(years({ year: 2000, month: 6, day: 13 }, now), 25);
+  assert.equal(years({ year: 2000, month: 6, day: 12 }, now), 26);
+  assert.equal(years({ month: 6, day: 12 }, now), null);
+  assert.equal(years({ year: 2000, month: 2, day: 31 }, now), null);
 });

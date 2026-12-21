@@ -7,6 +7,8 @@ import { Drawing } from "../illustrations";
 
 type Info = {
   name: string;
+  email: string | null;
+  google_name: string | null;
   age: number | null;
   created: number;
   last_login: number | null;
@@ -79,6 +81,12 @@ export default function Profile() {
                 <div>
                   <h2 dir="auto">{info.name}</h2>
                   <div className="member-dates">
+                    {info.google_name && info.google_name !== info.name && (
+                      <div>
+                        Google · <bdi>{info.google_name}</bdi>
+                      </div>
+                    )}
+                    {info.email && <div dir="ltr">{info.email}</div>}
                     {w("Joined", "নিবন্ধন", "التسجيل")} ·{" "}
                     {new Date(info.created * 1000).toLocaleDateString(l, {
                       timeZone: "Asia/Dhaka",

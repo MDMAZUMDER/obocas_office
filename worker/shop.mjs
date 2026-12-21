@@ -61,7 +61,7 @@ export async function manage(req, env, actor) {
   if (input?.action === "customers") {
     const { query, page } = input;
     if (
-      !str(query, 80) ||
+      !str(query, 320) ||
       !Number.isSafeInteger(page) ||
       page < 0 ||
       page > 1000000
@@ -71,12 +71,12 @@ export async function manage(req, env, actor) {
       .prepare(
         `
       WITH directory AS (
-        SELECT m.id,m.suspended, substr(m.id,1,12) AS ref, m.created,m.last_login,json_extract(p.value,'$.age') AS age, json_extract(p.value,'$.name') AS name
+        SELECT m.id,m.suspended, substr(m.id,1,12) AS ref, m.created,m.last_login,m.email,m.google_name,json_extract(p.value,'$.age') AS age, json_extract(p.value,'$.name') AS name
         FROM members m LEFT JOIN gift_profiles p ON p.owner=m.id
       )
-      SELECT ref,created,last_login,age,name,suspended,id=? AS self,
+      SELECT ref,created,last_login,email,google_name,age,name,suspended,id=? AS self,
         (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts
-      FROM directory d WHERE instr(lower(coalesce(name,'')||' '||ref),lower(?))>0
+      FROM directory d WHERE instr(lower(coalesce(name,'')||' '||coalesce(google_name,'')||' '||coalesce(email,'')||' '||ref),lower(?))>0
       ORDER BY created DESC,id LIMIT 21 OFFSET ?
     `,
       )
@@ -202,7 +202,9 @@ export async function manage(req, env, actor) {
 }
 export async function profile(req, db, owner, name) {
   const dates = await db
-    .prepare("SELECT created,last_login FROM members WHERE id=?")
+    .prepare(
+      "SELECT created,last_login,email,google_name FROM members WHERE id=?",
+    )
     .bind(owner)
     .first();
   if (req.method === "GET") {
@@ -216,13 +218,25 @@ export async function profile(req, db, owner, name) {
     return reply({ age: null, ...data, ...dates });
   }
   if (!safe(req)) return reply({}, 403);
-  const {
-    age = null,
-    name: label,
-    signature,
-    avatar,
-    favorites,
-  } = (await req.json().catch(() => null)) || {};
+  const body = await req.json().catch(() => null);
+  if (body?.importAge !== undefined) {
+    if (
+      !dates.email ||
+      dates.email !== body.email ||
+      !Number.isInteger(body.importAge) ||
+      body.importAge < 1 ||
+      body.importAge > 120
+    )
+      return reply({}, 400);
+    const changed = await db
+      .prepare(
+        "UPDATE gift_profiles SET value=json_set(value,'$.age',?) WHERE owner=? AND json_extract(value,'$.age') IS NULL",
+      )
+      .bind(body.importAge, owner)
+      .run();
+    return reply({}, changed.meta.changes ? 200 : 409);
+  }
+  const { age = null, name: label, signature, avatar, favorites } = body || {};
   if (
     (age !== null && (!Number.isInteger(age) || age < 1 || age > 120)) ||
     !str(label, 40) ||

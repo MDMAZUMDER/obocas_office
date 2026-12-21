@@ -5,7 +5,7 @@ import { Opening } from "./opening";
 import { Banner, jump } from "./home";
 import { Birthday, Bear } from "./birthday";
 import { Account } from "./account";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -59,6 +59,8 @@ export default function Studio({
     [password, pass] = useState(""),
     [url, share] = useState("");
   const [unlocked, unlock] = useState(false);
+  const editScroll = useRef(0);
+  const [phone, seePhone] = useState(false);
   const [testing, preview] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -71,11 +73,15 @@ export default function Studio({
         return;
       }
       const anchor = location.hash.slice(1);
-      const section = !recipientOnly && (anchor === "collection" || anchor === "faq" || anchor === "how");
+      const section =
+        !recipientOnly &&
+        (anchor === "collection" || anchor === "faq" || anchor === "how");
       hash(section ? "" : anchor);
       if (section) {
         showLibrary(true);
-        requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
+        requestAnimationFrame(() =>
+          document.getElementById(anchor)?.scrollIntoView(),
+        );
       }
       open(false);
       unlock(false);
@@ -129,6 +135,7 @@ export default function Studio({
   const [browse, showLibrary] = useState(true),
     [remembered, remember] = useState(false);
   function editTheme(theme: number) {
+    seePhone(false);
     set((prev) => ({ ...prev, theme }));
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
@@ -157,7 +164,11 @@ export default function Studio({
   async function chooseTheme(theme: number) {
     if (shop.paused || shop.hidden.includes(theme)) {
       window.alert(
-        w("Creation is paused.", "আপাতত গিফট তৈরি বন্ধ।", "الإنشاء متوقف مؤقتاً"),
+        w(
+          "Creation is paused.",
+          "আপাতত গিফট তৈরি বন্ধ।",
+          "الإنشاء متوقف مؤقتاً",
+        ),
       );
       return;
     }
@@ -219,6 +230,69 @@ export default function Studio({
     }
   }
   if (recipientOnly && !fragment) return null;
+  const editing = !fragment && !url && !browse;
+  const gift =
+    browse && !fragment ? null : (fragment && unlocked && !opened) ||
+      testing ? (
+      <section key="opening" className={"art experience theme" + card.theme}>
+        <Opening
+          id={card.theme}
+          recipient={card.to}
+          onReveal={() => {
+            if (testing) preview(false);
+            else open(true);
+          }}
+        />
+        {testing && !editing && (
+          <button className="plain repeat" onClick={() => preview(false)}>
+            {w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")}
+          </button>
+        )}
+      </section>
+    ) : (
+      <section key="keepsake" className={"art theme" + card.theme}>
+        {fragment && !opened ? (
+          <Parcel />
+        ) : card.theme === 0 ? (
+          <Bear party={opened} />
+        ) : (
+          <Drawing id={card.theme} />
+        )}
+        {fragment && !opened ? (
+          <h1>{t("waiting")}</h1>
+        ) : (
+          <article
+            className={"font" + (card.font || 0)}
+            key={"message-" + card.theme}
+          >
+            <small>{card.to || t("to")}</small>
+            <h2>{title}</h2>
+            <p className="letter" dir="auto">
+              {card.note || t("placeholder")}
+            </p>
+            <strong>
+              {t("from")} · <bdi>{card.from || "…"}</bdi>
+            </strong>
+          </article>
+        )}
+        {!recipientOnly && (!fragment || opened) && (
+          <Story key={"story-" + card.theme} card={card} />
+        )}
+        {opened && (
+          <button
+            className="plain repeat"
+            type="button"
+            onClick={() => {
+              open(false);
+              window.scrollTo(0, 0);
+            }}
+          >
+            {w("Open again", "আবার খোলো", "افتح من جديد")}
+          </button>
+        )}
+        {opened && <button onClick={() => window.print()}>{t("save")}</button>}
+      </section>
+    );
   return (
     <div className={!pink && !fragment && browse ? "studio blue" : "studio"}>
       {!pink && !fragment && browse && <Banner />}
@@ -239,7 +313,9 @@ export default function Studio({
       )}
       {!recipientOnly && (!fragment || opened) && (
         <div
-          className={browse && !fragment ? "home-controls" : "edit-controls"}
+          className={
+            (editing || browse) && !fragment ? "home-controls" : "edit-controls"
+          }
         >
           <Account url={url} name={card.to} />
         </div>
@@ -250,80 +326,83 @@ export default function Studio({
           <Gallery select={chooseTheme} />
         </>
       ) : (
-        <div className={"layout " + (fragment ? "recipient" : "")}>
-          {(fragment && unlocked && !opened) || testing ? (
-            <section
-              key="opening"
-              className={"art experience theme" + card.theme}
-            >
-              <Opening
-                id={card.theme}
-                recipient={card.to}
-                onReveal={() => {
-                  if (testing) preview(false);
-                  else open(true);
-                }}
-              />
-              {testing && (
-                <button className="plain repeat" onClick={() => preview(false)}>
-                  {w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")}
-                </button>
-              )}
-            </section>
-          ) : (
-            <section key="keepsake" className={"art theme" + card.theme}>
-              {fragment && !opened ? (
-                <Parcel />
-              ) : card.theme === 0 ? (
-                <Bear party={opened} />
-              ) : (
-                <Drawing id={card.theme} />
-              )}
-              {fragment && !opened ? (
-                <h1>{t("waiting")}</h1>
-              ) : (
-                <article
-                  className={"font" + (card.font || 0)}
-                  key={"message-" + card.theme}
-                >
-                  <small>{card.to || t("to")}</small>
-                  <h2>{title}</h2>
-                  <p className="letter" dir="auto">
-                    {card.note || t("placeholder")}
-                  </p>
-                  <strong>
-                    {t("from")} · <bdi>{card.from || "…"}</bdi>
-                  </strong>
-                </article>
-              )}
-              {!recipientOnly && (!fragment || opened) && (
-                <Story key={"story-" + card.theme} card={card} />
-              )}
-              {!fragment && !url && (
+        <div
+          className={
+            "layout " +
+            (fragment
+              ? "recipient"
+              : editing
+                ? "composer" + (phone ? " showing-phone" : "")
+                : "")
+          }
+        >
+          {editing ? (
+            <>
+              <div className="preview-switch">
                 <button
-                  className="plain repeat"
-                  type="button"
-                  onClick={() => preview(true)}
-                >
-                  {w("Preview opening", "খোলার দৃশ্য দেখুন", "معاينة الفتح")}
-                </button>
-              )}
-              {opened && (
-                <button
-                  className="plain repeat"
-                  type="button"
+                  className="plain"
+                  aria-pressed={!phone}
                   onClick={() => {
-                    open(false);
-                    window.scrollTo(0, 0);
+                    if (!phone) return;
+                    seePhone(false);
+                    preview(false);
+                    requestAnimationFrame(() =>
+                      window.scrollTo({
+                        top: editScroll.current,
+                        behavior: "instant",
+                      }),
+                    );
                   }}
                 >
-                  {w("Open again", "আবার খোলো", "افتح من جديد")}
+                  {w("Edit", "সাজান", "تعديل")}
                 </button>
-              )}
-              {opened && (
-                <button onClick={() => window.print()}>{t("save")}</button>
-              )}
-            </section>
+                <button
+                  className="plain"
+                  aria-pressed={phone}
+                  onClick={() => {
+                    if (phone) return;
+                    editScroll.current = window.scrollY;
+                    seePhone(true);
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector(".composer")
+                        ?.scrollIntoView({ behavior: "instant" }),
+                    );
+                  }}
+                >
+                  {w("Mobile preview", "মোবাইল প্রিভিউ", "معاينة الهاتف")}
+                </button>
+              </div>
+              <aside className="live-device">
+                <div className="device-heading">
+                  <i />
+                  {w("Live preview", "লাইভ প্রিভিউ", "معاينة مباشرة")}
+                </div>
+                <div className="device-frame">
+                  <div
+                    className="device-screen"
+                    key={testing ? "opening" : "card"}
+                  >
+                    {gift}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="plain try-opening"
+                  onClick={() => preview(!testing)}
+                >
+                  {testing
+                    ? w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")
+                    : w(
+                        "Try the opening",
+                        "গিফট খুলে দেখুন",
+                        "جرّب فتح الهدية",
+                      )}
+                </button>
+              </aside>
+            </>
+          ) : (
+            gift
           )}
           {fragment && unlocked && !opened ? null : opened ? (
             <a href={"/" + locale + suffix}>{t("create")}</a>
@@ -466,7 +545,7 @@ export default function Studio({
               {!fragment && (
                 <>
                   <small>{t("free")}</small>
-                  <h1>{t("create")}</h1>
+                  <h1>{title}</h1>
                   <button
                     className="plain change"
                     type="button"
@@ -478,7 +557,7 @@ export default function Studio({
                       );
                     }}
                   >
-                    {title} · {w("Change theme", "থিম বদলান", "تغيير القالب")}
+                    {w("Change theme", "থিম বদলান", "تغيير القالب")}
                   </button>
                   <div className="names">
                     {(["to", "from"] as const).map((k) => (

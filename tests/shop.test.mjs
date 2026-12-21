@@ -17,6 +17,7 @@ function setup(t) {
     "0003_shop",
     "0004_controls",
     "0005_login",
+    "0006_google_identity",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -143,7 +144,7 @@ test("personalization is isolated by signed-in account", async (t) => {
     400,
   );
   assert.equal((await call("/api/profile", data)).status, 200);
-  const { created, last_login, ...saved } = await (
+  const { created, last_login, email, google_name, ...saved } = await (
     await call("/api/profile")
   ).json();
   assert.deepEqual(saved, data);
@@ -185,7 +186,9 @@ test("customer list is staff-only, searchable, paginated and excludes private fi
   assert.deepEqual(Object.keys(rows[0]).sort(), [
     "age",
     "created",
+    "email",
     "gifts",
+    "google_name",
     "last_login",
     "name",
     "ref",

@@ -167,9 +167,9 @@ export function Foot() {
     [
       w("Privacy", "গোপনীয়তা", "الخصوصية"),
       w(
-        "We use Google sign-in, a session cookie and your saved profile to manage your account. Gift content is encrypted. Keep your link and password private. Anyone with the link can open an unprotected gift. Contact support for data requests.",
-        "অ্যাকাউন্টের জন্য Google লগইন, সেশন কুকি ও প্রোফাইলের তথ্য ব্যবহার করি। গিফটের তথ্য এনক্রিপ্ট করা থাকে। পাসওয়ার্ড না দিলে লিংক যার কাছে থাকবে তিনিই খুলতে পারবেন। তথ্য মুছতে সাপোর্টে লিখুন।",
-        "نستخدم تسجيل Google وملفات الجلسة وبيانات ملفك لإدارة الحساب. محتوى الهدية مشفر. احتفظ بالرابط وكلمة المرور لنفسك. تواصل معنا لطلبات حذف البيانات.",
+        "We use Google sign-in, a session cookie and your saved profile to manage your account. Admins can see your Google name, email and optional age. Gift content is encrypted. Keep your link and password private. Anyone with the link can open an unprotected gift. Contact support for data requests.",
+        "অ্যাকাউন্টের জন্য Google লগইন, সেশন কুকি ও প্রোফাইলের তথ্য ব্যবহার করি। অ্যাডমিন আপনার Google নাম, ইমেইল ও ঐচ্ছিক বয়স দেখতে পাবেন। গিফটের তথ্য এনক্রিপ্ট করা থাকে। পাসওয়ার্ড না দিলে লিংক যার কাছে থাকবে তিনিই খুলতে পারবেন। তথ্য মুছতে সাপোর্টে লিখুন।",
+        "نستخدم تسجيل Google وملفات الجلسة وبيانات ملفك لإدارة الحساب. يمكن للمشرف رؤية اسم Google والبريد والعمر الاختياري. محتوى الهدية مشفر. احتفظ بالرابط وكلمة المرور لنفسك. تواصل معنا لطلبات حذف البيانات.",
       ),
     ],
     [

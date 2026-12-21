@@ -334,6 +334,7 @@ async function signed(page, customer = false) {
     "0003_shop",
     "0004_controls",
     "0005_login",
+    "0006_google_identity",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -631,14 +632,12 @@ test("gift cards navigation and personalization", async ({ page }, info) => {
   await page.evaluate(() => document.fonts.ready);
   await page.locator(".gift-strip").scrollIntoViewIfNeeded();
   await fit(page);
-  await page
-    .locator(".gift-strip")
-    .evaluate((el) =>
-      window.scrollTo({
-        top: el.getBoundingClientRect().top + scrollY - 70,
-        behavior: "instant",
-      }),
-    );
+  await page.locator(".gift-strip").evaluate((el) =>
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + scrollY - 70,
+      behavior: "instant",
+    }),
+  );
   await page.screenshot({
     path: info.outputPath("mobile.png"),
     scale: "css",
@@ -653,14 +652,12 @@ test("gift cards navigation and personalization", async ({ page }, info) => {
   await page.locator(".view-gifts").tap();
   await page.setViewportSize({ width: 1366, height: 900 });
   await fit(page);
-  await page
-    .locator("#collection")
-    .evaluate((el) =>
-      window.scrollTo({
-        top: el.getBoundingClientRect().top + scrollY,
-        behavior: "instant",
-      }),
-    );
+  await page.locator("#collection").evaluate((el) =>
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + scrollY,
+      behavior: "instant",
+    }),
+  );
   await page.screenshot({
     path: info.outputPath("desktop.png"),
     scale: "css",
@@ -668,4 +665,95 @@ test("gift cards navigation and personalization", async ({ page }, info) => {
   });
   await page.locator(".personalize").first().tap();
   await expect(page.locator(".names")).toBeVisible();
+});
+
+test("live phone editor", async ({ page }, info) => {
+  await routes(page, 0);
+  await page.goto("/bn/?create=5");
+  await page.locator(".names input").first().fill("নীলা");
+  await page.locator(".names input").last().fill("আরিফ");
+  await page
+    .locator(".panel textarea")
+    .first()
+    .fill("সেদিনের বৃষ্টি আর এক কাপ চা। সেই দুপুরটা আজও আমার খুব প্রিয়।");
+  const picture = await page
+    .locator(".shopbar .wordmark")
+    .first()
+    .screenshot({ animations: "disabled", timeout: 3000 });
+  await page
+    .locator(".panel input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: picture,
+    });
+  await expect(page.locator(".device-screen .wall img")).toHaveCount(1);
+  await page.locator(".preview-switch button").last().tap();
+  await expect(page.locator(".device-screen .letter")).toContainText("বৃষ্টি");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("phone.png"),
+    scale: "css",
+    animations: "disabled",
+  });
+  await page.locator(".try-opening").tap();
+  await expect(page.locator(".device-screen .reveal-control")).toBeVisible();
+  await page.locator(".try-opening").tap();
+  await page.locator(".preview-switch button").first().tap();
+  await expect(page.locator(".names input").first()).toHaveValue("নীলা");
+  await page.setViewportSize({ width: 1366, height: 940 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("editor.png"),
+    scale: "css",
+    animations: "disabled",
+  });
+  await page.locator(".names input").first().fill("লাবণ্য");
+  await expect(page.locator(".device-screen article small")).toHaveText(
+    "লাবণ্য",
+  );
+});
+test("Google age permission", async ({ page }) => {
+  await routes(page, 1, true);
+  await page.route("https://accounts.google.com/gsi/client", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `window.google={accounts:{id:{initialize(o){this.start=o.callback},renderButton(el){el.innerHTML='<button>Google</button>';el.firstChild.onclick=()=>this.start({credential:"test"})}},oauth2:{initTokenClient(o){return {requestAccessToken(){o.callback({access_token:"test"})}}}}}}`,
+    }),
+  );
+  await page.route("**/api/google", (r) =>
+    r.fulfill({ json: { offerAge: true } }),
+  );
+  const email = "demo@example.com";
+  await page.route("https://openidconnect.googleapis.com/v1/userinfo", (r) =>
+    r.fulfill({
+      json: { email, email_verified: true },
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Authorization",
+      },
+    }),
+  );
+  await page.route("https://people.googleapis.com/**", (r) =>
+    r.fulfill({
+      json: { birthdays: [{ date: { year: 2000, month: 1, day: 1 } }] },
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Authorization",
+      },
+    }),
+  );
+  let data;
+  await page.route("**/api/profile", (r) => {
+    if (r.request().method() === "POST") data = r.request().postDataJSON();
+    return r.fulfill({ json: { email } });
+  });
+  await page.goto("/bn/profile/");
+  await page.locator("#signin button").tap();
+  await page.getByText("Google থেকে বয়স নিন").tap();
+  await expect
+    .poll(() => data)
+    .toEqual({ email, importAge: new Date().getFullYear() - 2000 });
 });
