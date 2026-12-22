@@ -1114,3 +1114,29 @@ test("wallet checkout waits for trusted confirmation", async ({
   await submit.tap();
   await expect(page.locator(".ready textarea")).toBeVisible({ timeout: 10000 });
 });
+
+test("digital gift catalog edits prices and creates a design", async ({
+  page,
+}) => {
+  const staff = await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.locator(".sections button").nth(9).tap();
+  const cards = page.locator(".gift-grid button");
+  await expect(cards).toHaveCount(20);
+  await fit(page);
+  await cards.nth(1).tap();
+  await page.locator('[name="bn-theme-1"]').fill("গোলাপ");
+  await page.locator('[name="giftPrice"]').fill("255");
+  await page.getByText("এই ডিজাইনে নতুন গিফট").tap();
+  await expect(page.locator("[name=animation]")).toHaveValue("1");
+  await page.locator("[name=templateTitle]").fill("গোলাপ বাগান");
+  await fit(page);
+  await page.locator(".sheet > button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await page.getByText("সব গিফট", { exact: true }).tap();
+  await page.locator(".gift-office input[type=search]").fill("গোলাপ");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("255");
+});

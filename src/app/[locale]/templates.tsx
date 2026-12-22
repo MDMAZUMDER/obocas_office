@@ -85,18 +85,20 @@ export function TemplateShelf({
   );
 }
 export function TemplateBuilder({
+  initialId = "",
   items,
   hidden,
   titles,
   change,
 }: {
   items: Template[];
+  initialId?: string;
   hidden: number[];
   titles: string[];
   change: (items: Template[]) => void;
 }) {
   const w = useCopy(),
-    [id, pick] = useState("");
+    [id, pick] = useState(initialId);
   const item = items.find((t) => t.id === id) ?? items[0];
   function add(source?: Template) {
     const next: Template = {

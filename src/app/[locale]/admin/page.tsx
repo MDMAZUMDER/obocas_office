@@ -2,6 +2,7 @@
 import "./panel.css";
 import { TemplateBuilder } from "../templates";
 import { PaymentAdmin } from "../payments";
+import Catalog from "./catalog";
 import Business from "./business";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
@@ -22,6 +23,7 @@ function Icon({ index }: { index: number }) {
     "M9 4a4 4 0 1 0 .01 0M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M17 15q5 1 5 6",
     "M5 3h14v18l-7-5-7 5z",
     "M2 5h20v14H2zM2 10h20M6 15h4",
+    "M2 7h20v5H2zM4 12v9h16v-9M12 7v14M12 7C1 7 6 -4 12 7C18 -4 23 7 12 7",
   ];
   return (
     <svg
@@ -111,6 +113,7 @@ export default function Admin() {
     w("Customers", "গ্রাহক", "العملاء"),
     w("Templates", "টেমপ্লেট", "تصاميم"),
     w("Payments", "পেমেন্ট", "المدفوعات"),
+    w("Digital gifts", "ডিজিটাল গিফট", "الهدايا الرقمية"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -349,7 +352,7 @@ export default function Admin() {
                     select={select}
                   />
                 )}
-                {tab < 3 || tab === 5 || tab === 7 || tab === 8 ? (
+                {tab < 3 || tab === 5 || tab === 7 || tab === 8 || tab === 9 ? (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -357,6 +360,9 @@ export default function Admin() {
                     }}
                   >
                     <fieldset className="sheet" disabled={busy}>
+                      {tab === 9 && (
+                        <Catalog config={config} edit={edit} titles={titles} />
+                      )}
                       {tab === 8 && (
                         <PaymentAdmin
                           secret={key}
@@ -523,11 +529,7 @@ export default function Admin() {
                               "টেমপ্লেট সংরক্ষণ করুন",
                               "حفظ التصاميم",
                             )
-                          : w(
-                              "Publish changes",
-                              "প্রকাশ করুন",
-                              "نشر التغييرات",
-                            )}
+                          : w("Publish changes", "প্রকাশ করুন", "نشر التغييرات")}
                       </button>
                     </fieldset>
                   </form>
