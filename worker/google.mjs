@@ -31,7 +31,7 @@ export async function googleGate(req, env, auth = {}) {
   if (!client) return p === "/api/session" ? json({ enabled: false }) : null;
   const get = req.method === "GET";
   const q = new URL(req.url).searchParams;
-  const intent = /^(?:[0-9]|1[0-9])$/.test(q.get("create") ?? "")
+  const intent = /^(?:[0-9]|1[0-9]|t[a-f0-9]{16})$/.test(q.get("create") ?? "")
     ? "?create=" + q.get("create")
     : q.get("review") === "1"
       ? "?review=1"

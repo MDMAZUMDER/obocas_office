@@ -29,7 +29,11 @@ export async function shop(db) {
 }
 export async function manage(req, env, actor) {
   const db = env.DB;
-  if (req.method === "GET") return reply(await shop(db));
+  if (req.method === "GET") {
+    const settings = await shop(db);
+    if (settings.templates) settings.templates = settings.templates.filter(t=>t.live && !settings.hidden.includes(t.theme));
+    return reply(settings);
+  }
   if (!safe(req, 600000) || !env.SUPPORT_DIGEST) return reply({}, 403);
   const key = req.headers.get("X-Obocas") || "";
   if (!/^[0-9a-f]{64}$/.test(key)) return reply({}, 403);
@@ -159,7 +163,17 @@ export async function manage(req, env, actor) {
       typeof paused !== "boolean"
     )
       return reply({}, 400);
+    const templates = input.templates ?? (await shop(db)).templates ?? [];
+    if (!Array.isArray(templates) || templates.length>32 ||
+      !templates.every(t=>t && typeof t.id==="string" && /^t[a-f0-9]{16}$/.test(t.id) &&
+        typeof t.live==="boolean" && theme(t.theme) &&
+        str(t.title,60) && t.title.trim() && str(t.intro,90) &&
+        typeof t.note==="string" && t.note.length<=600 && str(t.note.replace(/\n/g,""),600) &&
+        typeof t.color==="string" && /^#[a-f0-9]{6}$/i.test(t.color) &&
+        Object.keys(t).length===7) ||
+      new Set(templates.map(t=>t.id)).size!==templates.length) return reply({},400);
     const value = JSON.stringify({
+      templates,
       guides,
       copy,
       brand,

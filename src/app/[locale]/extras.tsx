@@ -1,5 +1,6 @@
 "use client";
-import { useShop } from "./shop";
+import { TemplateShelf } from "./templates";
+import { useShop, type Template } from "./shop";
 import { useLocale } from "next-intl";
 import { useEffect, useState, useRef } from "react";
 import type { Card } from "@/lib/card";
@@ -745,7 +746,11 @@ function GiftBackdrop({ id }: { id: number }) {
     </svg>
   );
 }
-export function PinkLibrary({ select }: { select: (n: number) => void }) {
+export function PinkLibrary({
+  select,
+}: {
+  select: (n: number, template?: Template) => void;
+}) {
   const store = useShop();
   const w = useWords(),
     titles = useTitles();
@@ -768,6 +773,11 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
     [3, 4, 6, 15, 17],
     [2, 5, 7],
   ];
+  const presets = store.templates.filter(
+    (t) =>
+      groups[group].includes(t.theme) &&
+      t.title.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const visible = groups[group].filter((i) => !store.hidden.includes(i));
   const matches = visible.filter((i) =>
     titles[i].toLowerCase().includes(query.trim().toLowerCase()),
@@ -887,6 +897,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
           </details>
         </div>
       </div>
+      <TemplateShelf items={presets} select={select} />
       <div className="gift-strip">
         <div
           ref={rail}
@@ -1007,7 +1018,7 @@ export function PinkLibrary({ select }: { select: (n: number) => void }) {
               ")"}
         </button>
       )}
-      {!matches.length && (
+      {!matches.length && !presets.length && (
         <p>
           {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
         </p>
@@ -1147,7 +1158,11 @@ function HomeSections() {
                   ))}
                 </div>
                 <a className="make-link" href="#collection">
-                  {lang === "bn" ? "থিম বেছে নিন" : lang === "ar" ? "اختر قالباً" : "Choose a theme"}
+                  {lang === "bn"
+                    ? "থিম বেছে নিন"
+                    : lang === "ar"
+                      ? "اختر قالباً"
+                      : "Choose a theme"}
                   <span aria-hidden="true">→</span>
                 </a>
               </section>

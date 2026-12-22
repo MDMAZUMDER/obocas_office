@@ -911,3 +911,76 @@ test("recipient invitation opens theme collection", async ({ page }, info) => {
   await page.locator("#how .make-link").tap();
   await expect(page.locator("#collection")).toBeInViewport();
 });
+
+test("template builder publishes a reusable gift", async ({ page }, info) => {
+  const staff = await signed(page);
+  async function admin() {
+    await page.goto("/bn/admin/");
+    await page.locator(".unlock input").fill(staff);
+    await page.locator(".unlock button").tap();
+    await page.locator(".sections button").nth(7).tap();
+  }
+  await admin();
+  const editor = page.locator(".pattern-editor");
+  await editor.locator("button").first().tap();
+  await editor.locator("[name=templateTitle]").fill("একটু ভালোবাসা");
+  await editor.locator("[name=animation]").selectOption("1");
+  await editor.locator("[name=intro]").fill("তোমার জন্য ছোট্ট চমক");
+  await editor.locator("textarea").fill("তোমার হাসিতেই আমার দিনটা সুন্দর হয়।");
+  await fit(page);
+  const save = page.locator(".sheet > button");
+  await save.tap();
+  await expect(save).toBeDisabled();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  expect(
+    await page.evaluate(
+      async () => (await (await fetch("/api/shop")).json()).templates,
+    ),
+  ).toEqual([]);
+  await admin();
+  await editor.locator("input[type=checkbox]").check();
+  await editor.screenshot({
+    path: info.outputPath("mobile.png"),
+    scale: "css",
+  });
+  await page.setViewportSize({ width: 1366, height: 890 });
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("builder.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await editor.locator(".reveal-control").tap();
+  await expect(editor.locator(".pattern-demo p")).toBeVisible();
+  await save.tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/bn/");
+  const tile = page.locator(".pattern-card");
+  await expect(tile).toContainText("একটু ভালোবাসা");
+  await tile.locator(".pattern-actions button").first().tap();
+  await expect(tile.locator(".opening h2")).toHaveText("তোমার জন্য ছোট্ট চমক");
+  await fit(page);
+  await tile.locator(".pattern-actions button").last().tap();
+  await page.locator(".names input").first().fill("রিয়া");
+  await page.locator(".names input").last().fill("নিলা");
+  await expect(page.locator(".panel textarea").first()).toHaveValue(
+    "তোমার হাসিতেই আমার দিনটা সুন্দর হয়।",
+  );
+  await page.locator("form.panel > button:last-child").tap();
+  const link = await page
+    .locator(".ready textarea")
+    .inputValue({ timeout: 10000 });
+  await admin();
+  page.on("dialog", (dialog) => dialog.accept());
+  await editor.locator(".pattern-actions button").last().tap();
+  await save.tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await page.goto("/bn/open/" + new URL(link).hash);
+  await expect(page.locator(".opening h2")).toHaveText("তোমার জন্য ছোট্ট চমক");
+  await page.locator(".reveal-control").tap();
+  await expect(page.locator(".recipient article h2")).toHaveText(
+    "একটু ভালোবাসা",
+  );
+  await fit(page);
+});

@@ -72,10 +72,12 @@ export function Opening({
   id,
   onReveal,
   recipient,
+  intro,
 }: {
   id: number;
   onReveal: () => void;
   recipient?: string;
+  intro?: string;
 }) {
   const scene = useScene()(id),
     locale = useLocale();
@@ -104,7 +106,7 @@ export function Opening({
   return (
     <div className={"opening" + (finished ? " finale" : "")}>
       {recipient && <small dir="auto">{recipient}</small>}
-      <h2>{scene.phrase}</h2>
+      <h2 dir="auto">{intro || scene.phrase}</h2>
       <button
         type="button"
         disabled={finished}
@@ -252,8 +254,8 @@ const messages = [
 ];
 export function useSample() {
   const lang = useLocale();
-  return (id: number) => sampleFor(lang,id);
+  return (id: number) => sampleFor(lang, id);
 }
-export function sampleFor(lang:string,id:number){
+export function sampleFor(lang: string, id: number) {
   return messages[id][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];
 }

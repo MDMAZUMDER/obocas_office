@@ -6,7 +6,17 @@ export function useCopy() {
   return (en: string, bn: string, ar: string) =>
     lang === "bn" ? bn : lang === "ar" ? ar : en;
 }
+export type Template = {
+  id: string;
+  theme: number;
+  title: string;
+  intro: string;
+  note: string;
+  color: string;
+  live: boolean;
+};
 export const defaults = {
+  templates: [] as Template[],
   version: 0,
   guides: {} as Record<string, import("./guide").Block[]>,
   copy: {} as Record<string, string>,

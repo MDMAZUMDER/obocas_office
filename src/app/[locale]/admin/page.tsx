@@ -1,5 +1,6 @@
 "use client";
 import "./panel.css";
+import { TemplateBuilder } from "../templates";
 import Business from "./business";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
@@ -106,6 +107,7 @@ export default function Admin() {
     w("Sessions", "সেশন", "الجلسات"),
     w("Home sections", "হোমপেজ সেকশন", "أقسام الرئيسية"),
     w("Customers", "গ্রাহক", "العملاء"),
+    w("Templates", "টেমপ্লেট", "تصاميم"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -205,7 +207,13 @@ export default function Admin() {
   function field(
     id: Exclude<
       keyof Settings,
-      "guides" | "copy" | "hidden" | "paused" | "version" | "featured"
+      | "templates"
+      | "guides"
+      | "copy"
+      | "hidden"
+      | "paused"
+      | "version"
+      | "featured"
     >,
     label: string,
   ) {
@@ -337,7 +345,7 @@ export default function Admin() {
                     select={select}
                   />
                 )}
-                {tab < 3 || tab === 5 ? (
+                {tab < 3 || tab === 5 || tab === 7 ? (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -345,6 +353,14 @@ export default function Admin() {
                     }}
                   >
                     <fieldset className="sheet" disabled={busy}>
+                      {tab === 7 && (
+                        <TemplateBuilder
+                          items={config.templates}
+                          hidden={config.hidden}
+                          titles={titles}
+                          change={(templates) => edit({ templates })}
+                        />
+                      )}
                       {tab === 5 && (
                         <GuideEditor
                           guides={config.guides}
@@ -476,8 +492,23 @@ export default function Admin() {
                           {translations(true)}
                         </>
                       )}
-                      <button disabled={!dirty}>
-                        {w("Publish changes", "প্রকাশ করুন", "نشر التغييرات")}
+                      <button
+                        disabled={
+                          !dirty ||
+                          config.templates.some((t) => !t.title.trim())
+                        }
+                      >
+                        {tab === 7
+                          ? w(
+                              "Save template changes",
+                              "টেমপ্লেট সংরক্ষণ করুন",
+                              "حفظ التصاميم",
+                            )
+                          : w(
+                              "Publish changes",
+                              "প্রকাশ করুন",
+                              "نشر التغييرات",
+                            )}
                       </button>
                     </fieldset>
                   </form>

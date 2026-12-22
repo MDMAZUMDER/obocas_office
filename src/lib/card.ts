@@ -1,5 +1,6 @@
 export type Card = {
   theme: number;
+  design?: { title: string; intro: string; color: string };
   to: string;
   from: string;
   note: string;
@@ -79,6 +80,20 @@ export async function readCard(
   const card = JSON.parse(new TextDecoder().decode(bytes));
   if (!Number.isInteger(card.theme) || card.theme < 0 || card.theme > 19)
     throw Error();
+  if (card.design !== undefined) {
+    const d = card.design;
+    if (
+      !d ||
+      typeof d.title !== "string" ||
+      !d.title.trim() ||
+      d.title.length > 60 ||
+      typeof d.intro !== "string" ||
+      d.intro.length > 90 ||
+      typeof d.color !== "string" ||
+      !/^#[a-f0-9]{6}$/i.test(d.color)
+    )
+      throw Error();
+  }
   for (const field of ["photos", "captions", "reasons"]) {
     const list = card[field];
     if (

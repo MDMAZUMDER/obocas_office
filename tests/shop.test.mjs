@@ -93,7 +93,23 @@ test("admin requires both session and staff access, settings validate and confli
       .status,
     403,
   );
+  const preset = {
+    id: "t1234567890abcdef",
+    title: "Test",
+    intro: "Hello",
+    note: "Test",
+    theme: 2,
+    color: "#af3366",
+    live: true,
+  };
+  value.templates = [
+    preset,
+    { ...preset, id: "t01234567890abcde", live: false },
+  ];
   for (const change of [
+    { templates: [preset, preset] },
+    { templates: [{ ...preset, color: "url(example)" }] },
+    { templates: [{ ...preset, theme: 20 }] },
     { hidden: [5] },
     { phone: "tel:1" },
     { email: "broken" },
@@ -111,6 +127,7 @@ test("admin requires both session and staff access, settings validate and confli
   assert.equal(saved.sessions[0].id, hash(other));
   assert.equal((await call("/api/shop", value)).status, 409);
   const data = await (await call("/api/shop", undefined, "", secret())).json();
+  assert.deepEqual(data.templates, [preset]);
   assert.equal(data.copy["bn-theme-2"], "ফুল");
   assert(!data.sessions && !data.stats);
   assert.equal((await call("/api/cards/" + secret(), {})).status, 503);

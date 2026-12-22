@@ -1,5 +1,5 @@
 "use client";
-import { Bar, Foot, useShop } from "./shop";
+import { Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
 import { Banner, jump } from "./home";
@@ -102,7 +102,14 @@ export default function Studio({
   }, []);
   const titles = useTitles(),
     w = useWords();
-  const title = titles[card.theme];
+  const title = card.design?.title || titles[card.theme];
+  const paper = card.design
+    ? {
+        background:
+          "linear-gradient(145deg," + card.design.color + "44,#fff 78%)",
+        borderColor: card.design.color,
+      }
+    : undefined;
   const pin = fragment ? fragment.startsWith("n") : lock === "pin";
   const needsPassword =
     fragment.startsWith("p1.") || fragment.startsWith("k") || pin;
@@ -150,9 +157,20 @@ export default function Studio({
   const [limited, limit] = useState(false);
   const [browse, showLibrary] = useState(true),
     [remembered, remember] = useState(false);
-  function editTheme(theme: number) {
+  function editTheme(theme: number, template?: Template) {
     seePhone(false);
-    set((prev) => ({ ...prev, theme }));
+    set((prev) => ({
+      ...prev,
+      theme,
+      design: template
+        ? {
+            title: template.title,
+            intro: template.intro,
+            color: template.color,
+          }
+        : undefined,
+      note: prev.note || template?.note || "",
+    }));
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
       .then((p) => {
@@ -171,13 +189,18 @@ export default function Studio({
     if (!shop.loaded) return;
     const query = new URLSearchParams(location.search);
     const theme = query.get("create");
+    if (!location.hash && theme?.startsWith("t")) {
+      const preset = shop.templates.find((t) => t.id === theme);
+      if (preset && !shop.paused) editTheme(preset.theme, preset);
+      history.replaceState(null, "", location.pathname);
+    }
     if (!location.hash && theme !== null && /^(?:[0-9]|1[0-9])$/.test(theme)) {
       if (!shop.hidden.includes(Number(theme)) && !shop.paused)
         editTheme(Number(theme));
       history.replaceState(null, "", location.pathname);
     }
   }, [shop.loaded]);
-  async function chooseTheme(theme: number) {
+  async function chooseTheme(theme: number, template?: Template) {
     if (shop.paused || shop.hidden.includes(theme)) {
       window.alert(
         w(
@@ -191,11 +214,13 @@ export default function Studio({
     try {
       const response = await fetch("/api/session", { cache: "no-store" });
       if (response.status === 401) {
-        location.assign(location.pathname + "?create=" + theme);
+        location.assign(
+          location.pathname + "?create=" + (template?.id ?? theme),
+        );
         return;
       }
       if (!response.ok) throw Error();
-      editTheme(theme);
+      editTheme(theme, template);
     } catch {
       window.alert(w("Please retry.", "আবার চেষ্টা করুন।", "حاول مجددًا."));
     }
@@ -257,9 +282,14 @@ export default function Studio({
   const gift =
     browse && !fragment ? null : (fragment && unlocked && !opened) ||
       testing ? (
-      <section key="opening" className={"art experience theme" + card.theme}>
+      <section
+        style={paper}
+        key="opening"
+        className={"art experience theme" + card.theme}
+      >
         <Opening
           id={card.theme}
+          intro={card.design?.intro}
           recipient={card.to}
           onReveal={() => {
             if (testing) preview(false);
@@ -273,7 +303,11 @@ export default function Studio({
         )}
       </section>
     ) : (
-      <section key="keepsake" className={"art theme" + card.theme}>
+      <section
+        style={paper}
+        key="keepsake"
+        className={"art theme" + card.theme}
+      >
         {fragment && !opened ? (
           <Parcel />
         ) : card.theme === 0 ? (
@@ -739,7 +773,13 @@ export default function Studio({
       )}
       {fragment && opened && !testing && !shop.paused && (
         <aside className="gift-invite">
-          <p>{w("You can make a gift like this too.", "আপনিও এমন একটি গিফট বানাতে পারেন।", "يمكنك أيضاً صنع هدية كهذه.")}</p>
+          <p>
+            {w(
+              "You can make a gift like this too.",
+              "আপনিও এমন একটি গিফট বানাতে পারেন।",
+              "يمكنك أيضاً صنع هدية كهذه.",
+            )}
+          </p>
           <a className="make-link" href={`/${locale}/#collection`}>
             {w("Create a gift", "গিফট তৈরি করুন", "أنشئ هدية")}
             <span aria-hidden="true">→</span>

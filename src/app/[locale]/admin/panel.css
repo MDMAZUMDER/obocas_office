@@ -280,9 +280,7 @@
     padding: 6px 2px;
     line-height: 1.35;
   }
-  .admin .panel-body .sections button:nth-child(6) {
-    grid-column: span 2;
-  }
+
   .admin .summary svg {
     width: 30px;
     height: 30px;
