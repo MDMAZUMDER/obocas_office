@@ -36,6 +36,8 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
     [sender, phone] = useState(""),
     [busy, wait] = useState(false),
     [error, fail] = useState(false);
+  const [copied, copy] = useState("");
+  const [stamp, tick] = useState(Date.now);
   const seq = useRef(0);
   async function run(action: string, provider?: Wallet) {
     const current = ++seq.current;
@@ -75,15 +77,30 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
     const timer = setTimeout(() => void run("status"), 6000);
     return () => clearTimeout(timer);
   }, [order, busy, error]);
-  const expired = order && Date.now() > 1000 * (order.created + 3600);
+  useEffect(() => {
+    if (!order || order.paid || order.tx) return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [order]);
+  const remaining = order
+    ? Math.max(0, order.created + 3600 - Math.floor(stamp / 1000))
+    : 0;
+  const expired = remaining === 0;
+  const countdown = [Math.floor(remaining / 60), remaining % 60]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
   return (
     <div className="pay-block">
       <div className="pay-top">
-        <strong>{w("Payment", "পেমেন্ট", "الدفع")}</strong>
+        <strong>
+          {order?.paid
+            ? w("Paid", "পরিশোধিত", "المدفوع")
+            : w("Total due", "মোট পরিশোধযোগ্য", "المبلغ المطلوب")}
+        </strong>
         <b>৳{order?.amount ?? config.price}</b>
       </div>
       {order?.paid ? (
-        <p role="status">
+        <p role="status" className="pay-confirmed">
           ✓{" "}
           {w(
             "Payment successful. Get your link below.",
@@ -93,6 +110,9 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
         </p>
       ) : (
         <>
+          <strong>
+            {w("Choose a wallet", "পেমেন্ট পদ্ধতি বাছুন", "اختر المحفظة")}
+          </strong>
           <div className="wallets">
             {wallets.map(
               (k) =>
@@ -101,10 +121,12 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
                     type="button"
                     className="plain"
                     key={k}
-                    disabled={busy}
+                    data-wallet={k}
+                    disabled={busy || !!order?.tx}
                     aria-pressed={order?.provider === k}
                     onClick={() => run("start", k)}
                   >
+                    <span aria-hidden="true" className="wallet-mark" />
                     {names[k]}
                   </button>
                 ),
@@ -112,22 +134,60 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
           </div>
           {order && (
             <>
-              <p>
-                {expired
-                  ? w(
-                      "Time expired. If already sent, enter your ID or contact support. Do not pay twice.",
-                      "সময় শেষ। টাকা পাঠিয়ে থাকলে আইডি দিন বা সাপোর্টে জানান। দ্বিতীয়বার পাঠাবেন না।",
-                      "انتهت المهلة. لا تدفع مرتين. تواصل مع الدعم.",
-                    )
-                  : w(
-                      "Send once within one hour to this personal wallet.",
-                      "এক ঘণ্টার মধ্যে এই পার্সোনাল নম্বরে একবার Send Money করুন।",
-                      "حوّل مرة واحدة خلال ساعة إلى هذه المحفظة الشخصية.",
-                    )}
-              </p>
-              <strong dir="ltr">
-                {names[order.provider]} · {order.receiver}
-              </strong>
+              {!order.tx && (
+                <p>
+                  {expired
+                    ? w(
+                        "Time expired. If already sent, enter your ID or contact support. Do not pay twice.",
+                        "সময় শেষ। টাকা পাঠিয়ে থাকলে আইডি দিন বা সাপোর্টে জানান। দ্বিতীয়বার পাঠাবেন না।",
+                        "انتهت المهلة. لا تدفع مرتين. تواصل مع الدعم.",
+                      )
+                    : w(
+                        "Send once within one hour to this personal wallet.",
+                        "এক ঘণ্টার মধ্যে এই পার্সোনাল নম্বরে একবার Send Money করুন।",
+                        "حوّل مرة واحدة خلال ساعة إلى هذه المحفظة الشخصية.",
+                      )}
+                </p>
+              )}
+              <div className="pay-address">
+                <div>
+                  <small>{names[order.provider]} · Send Money</small>
+                  <strong dir="ltr">{order.receiver}</strong>
+                </div>
+                {!order.tx && !expired && (
+                  <button
+                    type="button"
+                    className="plain"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(order.receiver);
+                        copy(order.receiver);
+                      } catch {
+                        copy("failed");
+                      }
+                    }}
+                  >
+                    {copied === order.receiver
+                      ? w("Copied", "কপি হয়েছে", "تم النسخ")
+                      : w("Copy", "কপি করুন", "نسخ")}
+                  </button>
+                )}
+              </div>
+              {copied === "failed" && (
+                <small>
+                  {w(
+                    "Select the number to copy it.",
+                    "নম্বরটি চেপে ধরে কপি করুন।",
+                    "اضغط مطولاً لنسخ الرقم.",
+                  )}
+                </small>
+              )}
+              {!order.tx && !expired && (
+                <div className="pay-clock">
+                  {w("Time to send", "পাঠানোর সময় বাকি", "الوقت المتبقي")}{" "}
+                  <bdi dir="ltr">{countdown}</bdi>
+                </div>
+              )}
               <label>
                 {w("Sender number", "যে নম্বর থেকে পাঠিয়েছেন", "رقم المرسل")}
                 <input
@@ -148,9 +208,12 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
                 />
               </label>
               <label>
-                TrxID
+                {w("Transaction ID", "ট্রানজেকশন আইডি", "رقم المعاملة")} (TrxID)
                 <input
                   dir="ltr"
+                  placeholder="TrxID"
+                  autoComplete="off"
+                  spellCheck={false}
                   maxLength={32}
                   value={tx}
                   onChange={(e) => code(e.target.value.trim().toUpperCase())}
@@ -167,6 +230,7 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
                 type="button"
                 disabled={
                   busy ||
+                  (order.tx === tx && order.sender === sender) ||
                   !/^01[3-9][0-9]{8}$/.test(sender) ||
                   !/^[A-Z0-9]{6,32}$/.test(tx)
                 }
@@ -294,11 +358,26 @@ export function PaymentAdmin({
       <div className="receiver-download">
         <div>
           <strong>Obocas Receiver</strong>
-          <small>Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")} · 16.4 KB</small>
+          <small>
+            Android 11+ ·{" "}
+            {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")} · 16.4 KB
+          </small>
         </div>
         <a href="/api/receiver/ObocasReceiver-test.apk">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
-          {w("Download APK","APK ডাউনলোড করুন","تنزيل APK")}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+          </svg>
+          {w("Download APK", "APK ডাউনলোড করুন", "تنزيل APK")}
         </a>
       </div>
       <details>

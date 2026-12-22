@@ -1023,9 +1023,10 @@ test("wallet checkout waits for trusted confirmation", async ({
     expect(Buffer.from(bytes).equals(expected)).toBe(true);
   }
   await page.locator(".sheet input[type=checkbox]").check();
-  await page.locator(".sheet input[type=number]").fill("55");
+  await page.locator(".sheet input[type=number]").fill("600");
   await page.locator(".sheet input[type=tel]").first().fill("01700000000");
-  await page.locator(".sheet input[type=tel]").last().fill("01800000000");
+  if (info.project.name === "iPhone")
+    await page.locator(".sheet input[type=tel]").last().fill("01800000000");
   await page.locator(".sheet > button").tap();
   await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
   await fit(page);
@@ -1035,8 +1036,8 @@ test("wallet checkout waits for trusted confirmation", async ({
     fullPage: true,
   });
   await page.goto("/bn/?create=1");
-  await page.locator(".names input").first().fill("R");
-  await page.locator(".names input").last().fill("N");
+  await page.locator(".names input").first().fill("রিয়া");
+  await page.locator(".names input").last().fill("নীল");
   await page.locator(".panel textarea").first().fill("Hello");
   const payment = page.locator(".panel .pay-block");
   await expect(payment).toHaveCount(0);
@@ -1053,6 +1054,12 @@ test("wallet checkout waits for trusted confirmation", async ({
     .screenshot({ path: info.outputPath("step.png"), scale: "css" });
   await payment.getByText("bKash", { exact: true }).tap();
   await expect(payment).toContainText("01700000000");
+  await expect(payment.locator(".pay-clock")).toBeVisible();
+  await expect(payment.locator(".pay-top")).toContainText("৳600");
+  await expect(payment.locator(".wallets button")).toHaveCount(
+    info.project.name === "Android" ? 1 : 2,
+  );
+  await fit(page);
   await payment.locator("input").first().fill("01900000000");
   await payment.locator("input").last().fill("ABCD123456");
   await payment.getByText("পেমেন্ট যাচাই করুন").tap();
@@ -1082,7 +1089,7 @@ test("wallet checkout waits for trusted confirmation", async ({
           direction: "credit",
           sender: "01900000000",
           receiver: "01700000000",
-          amount: 55,
+          amount: 600,
           tx: "ABCD123456",
           received: Math.floor(Date.now() / 1000),
         },

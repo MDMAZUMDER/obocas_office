@@ -647,17 +647,25 @@ export default function Studio({
                 )}
               </small>
               <h1>{w("Your gift is ready", "গিফট প্রস্তুত", "هديتك جاهزة")}</h1>
-              <p>
-                <strong dir="auto">{title}</strong> · <bdi>{card.to}</bdi>
-              </p>
-              <button
-                type="button"
-                className="plain change"
-                disabled={busy}
-                onClick={() => switchStep(null)}
-              >
-                {w("Edit gift", "গিফট সম্পাদনা করুন", "تعديل الهدية")}
-              </button>
+              <div className="checkout-summary">
+                <span aria-hidden="true">
+                  <Drawing id={card.theme} />
+                </span>
+                <div>
+                  <strong dir="auto">{title}</strong>
+                  <div>
+                    <bdi>{card.to}</bdi>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="plain change"
+                  disabled={busy}
+                  onClick={() => switchStep(null)}
+                >
+                  {w("Edit", "সম্পাদনা", "تعديل")}
+                </button>
+              </div>
               <p>
                 {w(
                   "Keep this page open. After payment, get your link and QR code.",
