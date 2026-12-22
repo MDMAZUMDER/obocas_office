@@ -569,3 +569,31 @@
     font-size: 12px;
   }
 }
+
+.admin .receiver-download {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px;
+  padding:18px;
+  background:#fff3f8;
+  border:1px solid #f6d6e6;
+  border-radius:18px;
+}
+.admin .receiver-download small {display:block;color:#70566a;margin-top:4px}
+.admin .receiver-download a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:48px;
+  padding:10px 18px;
+  background:#b41959;
+  border-radius:14px;
+  color:white;
+  text-decoration:none;
+  font-weight:700;
+}
+.admin .receiver-download a:hover {background:#961449}
+@media(max-width:540px){.admin .receiver-download a{width:100%}}

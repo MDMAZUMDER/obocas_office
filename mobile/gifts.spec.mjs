@@ -1005,6 +1005,23 @@ test("wallet checkout waits for trusted confirmation", async ({
   await page.locator(".unlock input").fill(staff);
   await page.locator(".unlock button").tap();
   await page.locator(".sections button").nth(8).tap();
+  const receiver = page.locator(".receiver-download a");
+  const expected = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
+  await expect(receiver).toBeVisible();
+  if (info.project.name === "Android") {
+    const download = page.waitForEvent("download", { timeout: 10000 });
+    await receiver.tap();
+    const apk = await download;
+    expect(apk.suggestedFilename()).toBe("ObocasReceiver-test.apk");
+    expect(readFileSync(await apk.path()).equals(expected)).toBe(true);
+  } else {
+    // iOS cannot install APKs. Check the authenticated response, not OS handling.
+    const bytes = await receiver.evaluate(async (link) => {
+      const response = await fetch(link.href);
+      return Array.from(new Uint8Array(await response.arrayBuffer()));
+    });
+    expect(Buffer.from(bytes).equals(expected)).toBe(true);
+  }
   await page.locator(".sheet input[type=checkbox]").check();
   await page.locator(".sheet input[type=number]").fill("55");
   await page.locator(".sheet input[type=tel]").first().fill("01700000000");

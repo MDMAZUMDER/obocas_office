@@ -10,6 +10,17 @@ export default {
     const gated = await googleGate(request, env, auth);
     if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
+    if (path === "/api/receiver/ObocasReceiver-test.apk" && request.method === "GET") {
+      if (!auth.owner) return new Response(null, { status: 401 });
+      const file = Uint8Array.from(atob(assets.receiverApk), c => c.charCodeAt(0));
+      return new Response(file, { headers: {
+        "Content-Type": "application/vnd.android.package-archive",
+        "Content-Disposition": 'attachment; filename="ObocasReceiver-test.apk"',
+        "Content-Length": String(file.length),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      } });
+    }
     if (path === "/api/shop") return manage(request, env, auth.owner);
     if (path === "/api/profile") return Response.json({}, { status: 401 });
     if (path === "/api/payments")

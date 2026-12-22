@@ -291,6 +291,16 @@ export function PaymentAdmin({
           "استخدم حسابات مصرحاً بها للمدفوعات التجارية فقط.",
         )}
       </small>
+      <div className="receiver-download">
+        <div>
+          <strong>Obocas Receiver</strong>
+          <small>Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")} · 16.4 KB</small>
+        </div>
+        <a href="/api/receiver/ObocasReceiver-test.apk">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+          {w("Download APK","APK ডাউনলোড করুন","تنزيل APK")}
+        </a>
+      </div>
       <details>
         <summary>
           {w("Connect receiver app", "রিসিভার অ্যাপ সংযোগ", "ربط التطبيق")}{" "}
