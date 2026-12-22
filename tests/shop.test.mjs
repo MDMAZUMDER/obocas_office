@@ -238,3 +238,37 @@ test("customer suspension, restore, forced logout and self protection", async (t
   newSession(2);
   assert.equal((await login()).status, 200);
 });
+
+test("staff report respects Dhaka midnight and excludes private fields", async (t) => {
+  const { db, call } = setup(t);
+  const request = { action: "report", days: 7 };
+  assert.equal((await call("/api/shop", request, secret())).status, 403);
+  assert.equal(
+    (await call("/api/shop", { ...request, days: 200 })).status,
+    400,
+  );
+  const today = Math.floor((Date.now() / 1000 + 21600) / 86400);
+  const start = (today - 6) * 86400 - 21600;
+  const id = secret();
+  db.prepare("INSERT INTO members(id,created) VALUES(?,?),(?,?)").run(
+    id,
+    start,
+    secret(),
+    start - 1,
+  );
+  db.prepare(
+    "INSERT INTO reviews(owner,id,stars,message,approved,created) VALUES(?,?,4,'private',1,?)",
+  ).run(id, secret(), start);
+  db.prepare(
+    "INSERT INTO bookmarks(owner,item,payload,created) VALUES(?,?,?,?)",
+  ).run(id, secret(), secret(), start);
+  const result = await (await call("/api/shop", request)).json();
+  assert.deepEqual(result.rows[0], {
+    day: today - 6,
+    accounts: 1,
+    saved: 1,
+    reviews: 1,
+    approved: 1,
+    stars: 4,
+  });
+});

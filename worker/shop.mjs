@@ -62,6 +62,21 @@ export async function manage(req, env, actor) {
     const result = await db.prepare(statement).bind(id).run();
     return reply({}, result.meta.changes ? 200 : 409);
   }
+  if (input?.action === "report") {
+    const { days } = input;
+    if (![7, 30, 90].includes(days)) return reply({}, 400);
+    // Dhaka calendar days. Group each table before combining daily totals.
+    const today = Math.floor((Date.now()/1000 + 21600)/86400);
+    const start = (today - days + 1)*86400 - 21600;
+    const { results } = await db.prepare(`
+      SELECT day, sum(accounts) accounts, sum(saved) saved, sum(reviews) reviews,
+             sum(stars) stars, sum(approved) approved FROM (
+        SELECT (created+21600)/86400 day, count(*) accounts, 0 saved, 0 reviews, 0 stars, 0 approved FROM members WHERE created>=? GROUP BY day
+        UNION ALL SELECT (created+21600)/86400 day, 0,count(*),0,0,0 FROM bookmarks WHERE created>=? GROUP BY day
+        UNION ALL SELECT (created+21600)/86400 day, 0,0,count(*),sum(stars),sum(approved) FROM reviews WHERE created>=? GROUP BY day
+      ) GROUP BY day ORDER BY day`).bind(start,start,start).all();
+    return reply({today, rows: results});
+  }
   if (input?.action === "customers") {
     const { query, page, filter = "all" } = input;
     if (!["all", "active", "suspended"].includes(filter)) return reply({}, 400);
@@ -225,23 +240,6 @@ export async function profile(req, db, owner, name) {
   }
   if (!safe(req)) return reply({}, 403);
   const body = await req.json().catch(() => null);
-  if (body?.importAge !== undefined) {
-    if (
-      !dates.email ||
-      dates.email !== body.email ||
-      !Number.isInteger(body.importAge) ||
-      body.importAge < 1 ||
-      body.importAge > 120
-    )
-      return reply({}, 400);
-    const changed = await db
-      .prepare(
-        "UPDATE gift_profiles SET value=json_set(value,'$.age',?) WHERE owner=? AND json_extract(value,'$.age') IS NULL",
-      )
-      .bind(body.importAge, owner)
-      .run();
-    return reply({}, changed.meta.changes ? 200 : 409);
-  }
   const { age = null, name: label, signature, avatar, favorites } = body || {};
   if (
     (age !== null && (!Number.isInteger(age) || age < 1 || age > 120)) ||

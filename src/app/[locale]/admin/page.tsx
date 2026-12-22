@@ -1,5 +1,6 @@
 "use client";
 import "./panel.css";
+import Business from "./business";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
 import { useState, useEffect } from "react";
@@ -50,6 +51,7 @@ export default function Admin() {
   const [sessions, list] = useState<
     { id: string; name: string; expires: number }[]
   >([]);
+  const [revision, refresh] = useState(0);
   const [language, langEdit] = useState(lang);
   function translations(policy: boolean) {
     const rows = policy
@@ -155,7 +157,7 @@ export default function Admin() {
     say("");
     try {
       const moderate = ["approve", "reject"].includes(action);
-      if (moderate || !key)
+      if (moderate || action === "overview")
         inbox(await member(secret, moderate ? action : "inbox", item));
       const res = await fetch("/api/shop", {
         method: "POST",
@@ -186,6 +188,7 @@ export default function Admin() {
         set({ ...defaults, ...result.settings });
         mark(false);
       }
+      refresh((n) => n + 1);
       unlock(secret);
       if (action !== "overview") say(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
     } catch {
@@ -252,7 +255,7 @@ export default function Admin() {
                       ),
                     )
                   )
-                    location.reload();
+                    manage(key);
                 }}
               >
                 {w("Refresh", "রিফ্রেশ", "تحديث")}
@@ -326,6 +329,14 @@ export default function Admin() {
               </div>
               <div className="panel-content">
                 <h2>{tabs[tab]}</h2>
+                {tab === 2 && (
+                  <Business
+                    secret={key}
+                    revision={revision}
+                    tabs={tabs}
+                    select={select}
+                  />
+                )}
                 {tab < 3 || tab === 5 ? (
                   <form
                     onSubmit={(e) => {
@@ -414,24 +425,50 @@ export default function Admin() {
                       {tab === 1 && translations(false)}
                       {tab === 2 && (
                         <>
-                          {field(
-                            "brand",
-                            w("Business name", "ব্যবসার নাম", "اسم النشاط"),
-                          )}
-                          {field("address", w("Address", "ঠিকানা", "العنوان"))}
-                          {field(
-                            "registration",
-                            w(
-                              "Trade licence / DBID",
-                              "ট্রেড লাইসেন্স / DBID",
-                              "الرخصة / DBID",
-                            ),
-                          )}
-                          {field(
-                            "email",
-                            w("Support email", "সাপোর্ট ইমেইল", "بريد الدعم"),
-                          )}
-                          {field("phone", "WhatsApp (966…)")}
+                          <h2>
+                            {w(
+                              "Business details",
+                              "ব্যবসার পরিচয়",
+                              "بيانات النشاط",
+                            )}
+                          </h2>
+                          <div className="business-fields">
+                            {field(
+                              "brand",
+                              w("Business name", "ব্যবসার নাম", "اسم النشاط"),
+                            )}
+                            {field(
+                              "address",
+                              w("Address", "ঠিকানা", "العنوان"),
+                            )}
+                            {field(
+                              "registration",
+                              w(
+                                "Trade licence / DBID",
+                                "ট্রেড লাইসেন্স / DBID",
+                                "الرخصة / DBID",
+                              ),
+                            )}
+                            {field(
+                              "email",
+                              w("Support email", "সাপোর্ট ইমেইল", "بريد الدعم"),
+                            )}
+                            {field("phone", "WhatsApp")}
+                          </div>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={config.paused}
+                              onChange={(e) =>
+                                edit({ paused: e.target.checked })
+                              }
+                            />
+                            {w(
+                              "Pause new gifts",
+                              "নতুন গিফট তৈরি বন্ধ রাখুন",
+                              "إيقاف إنشاء الهدايا",
+                            )}
+                          </label>
                           <h2>{w("About", "আমাদের কথা", "نبذة")}</h2>
                           {field("aboutBn", "বাংলা")}
                           {field("aboutEn", "English")}
@@ -445,7 +482,7 @@ export default function Admin() {
                     </fieldset>
                   </form>
                 ) : tab === 6 ? (
-                  <Customers secret={key} />
+                  <Customers secret={key} revision={revision} />
                 ) : tab === 4 ? (
                   sessions.length ? (
                     sessions.map((s) => (

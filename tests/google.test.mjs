@@ -100,20 +100,12 @@ test("Google gate, verified identity, public recipient, session revocation", asy
   assert.equal(
     (await call("/api/profile", sid, { importAge: 28, email: identity.email }))
       .status,
-    200,
+    400,
   );
+  assert.equal(identity.age, null);
   assert.equal(account.name, "Demo");
   assert.match(account.key, /^[0-9a-f]{64}$/);
   assert.equal((await call("/api/logout", sid, {})).status, 200);
   assert.equal((await call("/api/session", sid)).status, 401);
   db.close();
-});
-
-import { years } from "../worker/age.mjs";
-test("age requires a complete valid date and accounts for the birthday", () => {
-  const now = new Date(2026, 5, 12);
-  assert.equal(years({ year: 2000, month: 6, day: 13 }, now), 25);
-  assert.equal(years({ year: 2000, month: 6, day: 12 }, now), 26);
-  assert.equal(years({ month: 6, day: 12 }, now), null);
-  assert.equal(years({ year: 2000, month: 2, day: 31 }, now), null);
 });

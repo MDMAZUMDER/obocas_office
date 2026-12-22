@@ -114,7 +114,10 @@ for (let id = 0; id < 20; id++)
     await expect(page.locator(".letter")).toHaveText("A gift for you " + id);
     await fit(page);
     await giftOnly(page);
-    await expect(page.locator(".gift-invite a")).toHaveAttribute("href", "/" + locales[id % 3] + "/#collection");
+    await expect(page.locator(".gift-invite a")).toHaveAttribute(
+      "href",
+      "/" + locales[id % 3] + "/#collection",
+    );
     const replay = page.locator(".recipient .repeat");
     await checkTouch(replay);
     await replay.tap();
@@ -627,7 +630,11 @@ test("customer controls", async ({ page }, info) => {
     animations: "disabled",
   });
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.screenshot({ path: info.outputPath("directory.png"), scale: "css", fullPage: true });
+  await page.screenshot({
+    path: info.outputPath("directory.png"),
+    scale: "css",
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   page.on("dialog", (dialog) => dialog.accept());
   await customer.getByText("স্থগিত করুন").tap();
@@ -636,7 +643,9 @@ test("customer controls", async ({ page }, info) => {
   await filter.selectOption("suspended");
   await expect(page.locator(".customers article")).toHaveCount(1);
   await customer.getByText("চালু করুন").tap();
-  await expect(page.locator(".customers")).toContainText("কোনো অ্যাকাউন্ট পাওয়া যায়নি");
+  await expect(page.locator(".customers")).toContainText(
+    "কোনো অ্যাকাউন্ট পাওয়া যায়নি",
+  );
   await filter.selectOption("active");
   await customer.getByText("সব ডিভাইস থেকে লগআউট").tap();
   await expect(page.locator(".customers [role=status]")).toContainText(
@@ -732,47 +741,51 @@ test("live phone editor", async ({ page }, info) => {
     "লাবণ্য",
   );
 });
-test("Google age permission", async ({ page }) => {
+test("Google login has no birthday permission", async ({ page }) => {
   await routes(page, 1, true);
-  await page.route("https://accounts.google.com/gsi/client", (r) =>
-    r.fulfill({
-      contentType: "application/javascript",
-      body: `window.google={accounts:{id:{initialize(o){this.start=o.callback},renderButton(el){el.innerHTML='<button>Google</button>';el.firstChild.onclick=()=>this.start({credential:"test"})}},oauth2:{initTokenClient(o){return {requestAccessToken(){o.callback({access_token:"test"})}}}}}}`,
-    }),
-  );
-  await page.route("**/api/google", (r) =>
-    r.fulfill({ json: { offerAge: true } }),
-  );
-  const email = "demo@example.com";
-  await page.route("https://openidconnect.googleapis.com/v1/userinfo", (r) =>
-    r.fulfill({
-      json: { email, email_verified: true },
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Authorization",
-      },
-    }),
-  );
-  await page.route("https://people.googleapis.com/**", (r) =>
-    r.fulfill({
-      json: { birthdays: [{ date: { year: 2000, month: 1, day: 1 } }] },
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Authorization",
-      },
-    }),
-  );
-  let data;
-  await page.route("**/api/profile", (r) => {
-    if (r.request().method() === "POST") data = r.request().postDataJSON();
-    return r.fulfill({ json: { email } });
-  });
   await page.goto("/bn/profile/");
-  await page.locator("#signin button").tap();
-  await page.getByText("Google থেকে বয়স নিন").tap();
-  await expect
-    .poll(() => data)
-    .toEqual({ email, importAge: new Date().getFullYear() - 2000 });
+  await expect(page.locator("#signin")).toBeAttached();
+  expect(await page.content()).not.toMatch(
+    /user.birthday.read|people.googleapis.com|offerAge/,
+  );
+});
+
+test("business report and in-place refresh", async ({ page }, info) => {
+  const staff = await signed(page, true);
+  await page.goto("/bn/profile/");
+  await expect(page.locator("input[name=name]")).toHaveValue("Mira");
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.locator(".sections button").nth(2).tap();
+  const panel = page.locator(".business-report");
+  await expect(panel.locator(".report-stats strong").first()).toHaveText("২");
+  await panel.locator("select").selectOption("7");
+  await expect(panel.locator("tbody tr")).toHaveCount(7);
+  await page.evaluate(() => (window.sameDocument = true));
+  const refreshed = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/shop") &&
+      r.request().postDataJSON()?.action === "report" &&
+      r.request().postDataJSON()?.days === 7,
+  );
+  await page.getByText("রিফ্রেশ", { exact: true }).tap();
+  await refreshed;
+  await expect(panel.locator("tbody tr")).toHaveCount(7);
+  expect(await page.evaluate(() => window.sameDocument)).toBe(true);
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("business.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1366, height: 880 });
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("report.png"),
+    scale: "css",
+    fullPage: true,
+  });
 });
 
 test("five digit gift PIN", async ({ page }, info) => {
@@ -864,14 +877,20 @@ test("copy a sample letter", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: { writeText: async (value) => { window.copiedSample = value; } },
+      value: {
+        writeText: async (value) => {
+          window.copiedSample = value;
+        },
+      },
     });
   });
   await page.goto("/bn/");
   const card = page.locator(".postcard").first();
   await card.locator("button").tap();
   await expect(card.locator("button")).toContainText("কপি হয়েছে");
-  expect(await page.evaluate(() => window.copiedSample)).toBe(await card.locator("p").textContent());
+  expect(await page.evaluate(() => window.copiedSample)).toBe(
+    await card.locator("p").textContent(),
+  );
   await fit(page);
 });
 
@@ -882,7 +901,10 @@ test("recipient invitation opens theme collection", async ({ page }, info) => {
   await page.locator(".experience .reveal-control").tap();
   const link = page.locator(".gift-invite a");
   await expect(link).toBeVisible();
-  await page.screenshot({ path: info.outputPath("invite.png"), fullPage: true });
+  await page.screenshot({
+    path: info.outputPath("invite.png"),
+    fullPage: true,
+  });
   await link.tap();
   await expect(page.locator("#collection")).toBeVisible();
   await page.locator("#how").screenshot({ path: info.outputPath("how.png") });

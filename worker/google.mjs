@@ -1,4 +1,3 @@
-import { agePrompt, years } from "./age.mjs";
 import { profile } from "./shop.mjs";
 import { loginView } from "./login.mjs";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -126,11 +125,7 @@ export async function googleGate(req, env, auth = {}) {
       claims.email,
       owner,
     ).run();
-    const saved = await sql(
-      "SELECT json_extract(value,'$.age') AS age FROM gift_profiles WHERE owner=?",
-      owner,
-    ).first();
-    return json({ offerAge: !saved?.age }, 200, cookie(session, 604800));
+    return json({}, 200, cookie(session, 604800));
   }
   async function register(row, write = true) {
     const h = await crypto.subtle.importKey(
@@ -214,7 +209,7 @@ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/
 const slot=document.getElementById('signin'),retry=document.getElementById('retry');
 retry.onclick=()=>location.reload();
 const error=()=>{slot.replaceChildren();retry.hidden=false;document.querySelector('p').textContent=${JSON.stringify({ en: "Sign-in failed. Reload to retry.", bn: "লগইন হয়নি। পেজটি আবার খুলুন।", ar: "تعذر الدخول. أعد تحميل الصفحة." }[lang])}};
-s.onerror=error;s.onload=()=>{try{slot.replaceChildren();google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok){if((await r.json()).offerAge)(${agePrompt.toString()})('${lang}','${client}',${years.toString()});else location.reload()}else if(r.status===403){slot.replaceChildren();document.querySelector('p').textContent=${JSON.stringify({ en: "Account suspended. Contact support.", bn: "অ্যাকাউন্ট স্থগিত আছে। সাপোর্টে যোগাযোগ করুন।", ar: "تم تعليق الحساب. تواصل مع الدعم." }[lang])}}else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{width:Math.min(320,slot.clientWidth),theme:"outline",size:"large",shape:"pill",locale:"${lang}"})}catch{error()}};document.head.append(s)}
+s.onerror=error;s.onload=()=>{try{slot.replaceChildren();google.accounts.id.initialize({client_id:'${client}',nonce:'${await digest(nonce)}',callback:async({credential})=>{try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});if(r.ok){location.reload()}else if(r.status===403){slot.replaceChildren();document.querySelector('p').textContent=${JSON.stringify({ en: "Account suspended. Contact support.", bn: "অ্যাকাউন্ট স্থগিত আছে। সাপোর্টে যোগাযোগ করুন।", ar: "تم تعليق الحساب. تواصل مع الدعم." }[lang])}}else error()}catch{error()}}});google.accounts.id.renderButton(document.getElementById("signin"),{width:Math.min(320,slot.clientWidth),theme:"outline",size:"large",shape:"pill",locale:"${lang}"})}catch{error()}};document.head.append(s)}
 </script></html>`,
     {
       headers: {

@@ -13,7 +13,13 @@ type Customer = {
   suspended: number;
   self: number;
 };
-export default function Customers({ secret }: { secret: string }) {
+export default function Customers({
+  secret,
+  revision,
+}: {
+  secret: string;
+  revision: number;
+}) {
   const w = useCopy(),
     lang = useLocale();
   const [filter, changeFilter] = useState("all");
@@ -87,7 +93,7 @@ export default function Customers({ secret }: { secret: string }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, page, secret, retry, filter]);
+  }, [query, page, secret, retry, filter, revision]);
   return (
     <section className="sheet customers">
       <div className="directory-search">

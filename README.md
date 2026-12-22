@@ -30,4 +30,4 @@ Use Business to replace the demo placeholders with confirmed Bangladesh registra
 
 In Customers, sign out everywhere invalidates all Google sessions of one account. Suspend also prevents future sign-ins. Reactivation requires a fresh sign-in. Old session entries remain listed until their next request or expiry. Public gift links and saved data are unaffected. Changes require staff access and cannot target your own account.
 
-For optional age import enable Google People API in the OAuth client project and configure consent for https://www.googleapis.com/auth/user.birthday.read. Google may require app verification. The user can skip it. The browser checks the selected account against the signed-in email and computes age locally. Only the number of years is saved, never the birthday or access token. Age is editable and is not proof of age.
+Age is optional and entered manually on the profile. Google sign-in does not request birthdays. Business reports use Dhaka dates and count retained records only.
