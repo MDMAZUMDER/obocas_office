@@ -18,7 +18,7 @@ import {
   useWords,
   historyLinks,
 } from "./extras";
-import { Card, loadGift, saveGift } from "@/lib/card";
+import { Card, loadGift, prepareGift, publishGift } from "@/lib/card";
 
 function Parcel() {
   return (
@@ -54,6 +54,9 @@ export default function Studio({
   const Gallery = pink ? PinkLibrary : Library;
   const t = useTranslations("Gift"),
     locale = useLocale();
+  const [draft, stage] = useState<Awaited<
+    ReturnType<typeof prepareGift>
+  > | null>(null);
   const [order, setOrder] = useState("");
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
   const [lock, chooseLock] = useState("none");
@@ -81,6 +84,7 @@ export default function Studio({
         (anchor === "collection" || anchor === "faq" || anchor === "how");
       if (!anchor || section)
         document.documentElement.removeAttribute("data-gift-link");
+      stage(null);
       hash(section ? "" : anchor);
       if (section) {
         showLibrary(true);
@@ -227,7 +231,20 @@ export default function Studio({
       window.alert(w("Please retry.", "আবার চেষ্টা করুন।", "حاول مجددًا."));
     }
   }
+  function switchStep(next: typeof draft) {
+    stage(next);
+    setOrder("");
+    fail("");
+    preview(false);
+    seePhone(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".composer")
+        ?.scrollIntoView({ behavior: "instant" }),
+    );
+  }
   async function submit() {
+    if (busy || (draft && !order)) return;
     wait(true);
     fail("");
     try {
@@ -238,12 +255,9 @@ export default function Studio({
         unlock(true);
         pass("");
       } else {
-        const link =
-          location.origin +
-          "/" +
-          locale +
-          "/#" +
-          (await saveGift(
+        const prepared =
+          draft ??
+          (await prepareGift(
             {
               ...card,
               to: card.to.trim(),
@@ -253,8 +267,21 @@ export default function Studio({
             password,
             limited,
             pin,
+          ));
+        if (shop.payment.enabled && !draft) {
+          switchStep(prepared);
+          return;
+        }
+        const link =
+          location.origin +
+          "/" +
+          locale +
+          "/#" +
+          (await publishGift(
+            prepared,
             shop.payment.enabled ? order : undefined,
           ));
+        stage(null);
         if (link.length > 2300) throw Error();
         setOrder("");
         share(link);
@@ -604,6 +631,51 @@ export default function Studio({
                 </button>
               </nav>
             </section>
+          ) : draft && !fragment ? (
+            <form
+              className="panel gift-checkout"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <small>
+                {w(
+                  "Step 2 of 2 · Payment",
+                  "ধাপ ২/২ · পেমেন্ট",
+                  "الخطوة ٢ من ٢ · الدفع",
+                )}
+              </small>
+              <h1>{w("Your gift is ready", "গিফট প্রস্তুত", "هديتك جاهزة")}</h1>
+              <p>
+                <strong dir="auto">{title}</strong> · <bdi>{card.to}</bdi>
+              </p>
+              <button
+                type="button"
+                className="plain change"
+                disabled={busy}
+                onClick={() => switchStep(null)}
+              >
+                {w("Edit gift", "গিফট সম্পাদনা করুন", "تعديل الهدية")}
+              </button>
+              <p>
+                {w(
+                  "Keep this page open. After payment, get your link and QR code.",
+                  "পেজটি খোলা রাখুন। পেমেন্ট যাচাই হলে লিংক ও কিউআর কোড পাবেন।",
+                  "أبقِ الصفحة مفتوحة. بعد التحقق احصل على الرابط ورمز QR.",
+                )}
+              </p>
+              <Checkout ready={setOrder} />
+              <button disabled={busy || !order}>
+                {busy
+                  ? "…"
+                  : w(
+                      "Get link & QR code",
+                      "লিংক ও কিউআর কোড নিন",
+                      "احصل على الرابط ورمز QR",
+                    )}
+              </button>
+            </form>
           ) : (
             <form
               className="panel"
@@ -616,7 +688,13 @@ export default function Studio({
                 <>
                   <small>
                     {shop.payment.enabled
-                      ? "৳" + shop.payment.price
+                      ? w(
+                          "Step 1 of 2 · Create gift",
+                          "ধাপ ১/২ · গিফট সাজান",
+                          "الخطوة ١ من ٢ · تصميم الهدية",
+                        ) +
+                        " · ৳" +
+                        shop.payment.price
                       : t("free")}
                   </small>
                   <h1>{title}</h1>
@@ -767,20 +845,22 @@ export default function Studio({
                 </label>
               )}
               {!fragment && <p>{hint}</p>}
-              {!fragment && shop.payment.enabled && (
-                <Checkout ready={setOrder} />
-              )}
               <button
                 disabled={
                   busy ||
                   invalidPin ||
-                  (!fragment &&
-                    (!card.note.trim() ||
-                      !shop.loaded ||
-                      (shop.payment.enabled && !order)))
+                  (!fragment && (!card.note.trim() || !shop.loaded))
                 }
               >
-                {busy ? "…" : t(fragment ? "open" : "generate")}
+                {busy
+                  ? "…"
+                  : !fragment && shop.payment.enabled
+                    ? w(
+                        "Finish gift & continue to payment",
+                        "গিফট তৈরি করে পেমেন্টে যান",
+                        "إكمال الهدية والدفع",
+                      )
+                    : t(fragment ? "open" : "generate")}
               </button>
             </form>
           )}

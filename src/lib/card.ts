@@ -146,7 +146,15 @@ export async function saveGift(
   password: string,
   limited = false,
   pin = false,
-  order?:string,
+  order?: string,
+) {
+  return publishGift(await prepareGift(card, password, limited, pin), order);
+}
+export async function prepareGift(
+  card: Card,
+  password: string,
+  limited: boolean,
+  pin: boolean,
 ) {
   if (pin && !/^[0-9]{5}$/.test(password)) throw Error("Invalid PIN");
   const token =
@@ -154,6 +162,12 @@ export async function saveGift(
     encode(crypto.getRandomValues(new Uint8Array(16)));
   const body = await seal(card, token + password);
   if (body.length > 12000000) throw Error();
+  return { token, body, limited };
+}
+export async function publishGift(
+  { token, body, limited }: Awaited<ReturnType<typeof prepareGift>>,
+  order?: string,
+) {
   const route = await endpoint(token);
   const response = await fetch(
     limited || body.length > 2500 ? route.replace("/cards/", "/boxes/") : route,
@@ -161,7 +175,7 @@ export async function saveGift(
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
-        ...(order?{"X-Order":order}:{}),
+        ...(order ? { "X-Order": order } : {}),
         ...(limited ? { "X-Gift-Days": "90" } : {}),
       },
       body,

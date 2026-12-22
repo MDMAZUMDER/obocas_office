@@ -1039,6 +1039,18 @@ test("wallet checkout waits for trusted confirmation", async ({
   await page.locator(".names input").last().fill("N");
   await page.locator(".panel textarea").first().fill("Hello");
   const payment = page.locator(".panel .pay-block");
+  await expect(payment).toHaveCount(0);
+  const finish = page.locator("form.panel > button:last-child");
+  await finish.tap();
+  await expect(payment).toBeVisible();
+  await expect(page.locator(".ready")).toHaveCount(0);
+  await page.locator(".gift-checkout .change").tap();
+  await expect(page.locator(".panel textarea").first()).toHaveValue("Hello");
+  await finish.tap();
+  await expect(payment).toBeVisible();
+  await page
+    .locator(".gift-checkout")
+    .screenshot({ path: info.outputPath("step.png"), scale: "css" });
   await payment.getByText("bKash", { exact: true }).tap();
   await expect(payment).toContainText("01700000000");
   await payment.locator("input").first().fill("01900000000");

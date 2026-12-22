@@ -86,9 +86,9 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
         <p role="status">
           ✓{" "}
           {w(
-            "Payment successful. Create your gift.",
-            "পেমেন্ট সফল। এখন গিফট তৈরি করুন।",
-            "تم الدفع. أنشئ هديتك.",
+            "Payment successful. Get your link below.",
+            "পেমেন্ট সফল। নিচের বোতামে চাপ দিয়ে লিংক নিন।",
+            "تم الدفع. احصل على الرابط أدناه.",
           )}
         </p>
       ) : (
