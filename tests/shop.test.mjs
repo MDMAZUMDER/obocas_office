@@ -19,6 +19,7 @@ function setup(t) {
     "0005_login",
     "0006_google_identity",
     "0007_payments",
+    "0010_payment_item",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -298,6 +299,7 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     bkash: "01700000000",
     nagad: "01800000000",
     price: 55,
+    prices: { 1: 125, 2: 245 },
   };
   db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(
     JSON.stringify({ payment }),
@@ -323,7 +325,16 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     );
   };
   for (const provider of ["bkash", "nagad"]) {
-    const { order } = await wallet({ action: "start", provider });
+    const item = provider === "bkash" ? "1" : "2",
+      amount = payment.prices[item];
+    const { order } = await wallet({
+      action: "start",
+      provider,
+      item,
+      amount: 1,
+    });
+    assert.equal(order.amount, amount);
+    assert.equal((await wallet({ action: "status", item: "3" })).order, null);
     const sender = "01900000000",
       tx = provider.toUpperCase() + "1234";
     const credit = {
@@ -332,10 +343,18 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
       sender,
       tx,
       direction: "credit",
-      amount: 55,
+      amount,
       received: order.created,
     };
-    const claim = { action: "claim", id: order.id, tx, sender };
+    const claim = { action: "claim", id: order.id, tx, sender, item, amount };
+    assert.equal(
+      (await call("/api/payments", { ...claim, amount: 1 })).status,
+      409,
+    );
+    assert.equal(
+      (await call("/api/payments", { ...claim, item: "3" })).status,
+      409,
+    );
     assert.equal((await report(credit, secret())).status, 403);
     assert.equal((await report({ ...credit, direction: "debit" })).status, 400);
     assert.equal((await wallet(claim)).order.paid, null);
@@ -353,10 +372,14 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
       assert.equal((await report(fake)).status, 200);
       assert.equal((await wallet({ ...claim, tx: fake.tx })).order.paid, null);
     }
+    if (provider === "nagad") await wallet(claim);
     assert.equal((await report(credit)).status, 200);
     assert.equal((await report(credit)).status, 200);
-    assert.ok((await wallet(claim)).order.paid);
-    const second = await wallet({ action: "start", provider }, other);
+    assert.ok(
+      (await wallet(provider === "nagad" ? { action: "status", item } : claim))
+        .order.paid,
+    );
+    const second = await wallet({ action: "start", provider, item }, other);
     assert.equal(
       (await wallet({ ...claim, id: second.order.id }, other)).order.paid,
       null,
@@ -364,14 +387,17 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     const owner = db
       .prepare("SELECT owner FROM payment_orders WHERE id=?")
       .get(order.id).owner;
-    const use = (who) =>
+    const use = (who, sku = item) =>
       publish(
-        new Request(origin, { headers: { "X-Order": order.id } }),
+        new Request(origin, {
+          headers: { "X-Order": order.id, "X-Gift-Item": sku },
+        }),
         env,
         who,
         shop,
       );
     assert.equal((await use("another")).status, 402);
+    assert.equal((await use(owner, "3")).status, 402);
     const rollback = await use(owner);
     assert.equal(typeof rollback, "function");
     await rollback();
@@ -390,10 +416,19 @@ test("manual wallet confirmation requires a second account and exact claim", asy
     }),
   );
   const { order } = await (
-    await call("/api/payments", { action: "start", provider: "bkash" })
+    await call("/api/payments", {
+      action: "start",
+      provider: "bkash",
+      item: "0",
+    })
   ).json();
   const fields = { id: order.id, tx: "EXAMPLE012", sender: "01800000000" };
-  await call("/api/payments", { ...fields, action: "claim" });
+  await call("/api/payments", {
+    ...fields,
+    action: "claim",
+    item: "0",
+    amount: 50,
+  });
   const approve = { ...fields, action: "verify", amount: 50 };
   assert.equal((await call("/api/shop", approve)).status, 409);
   assert.equal(
@@ -403,7 +438,24 @@ test("manual wallet confirmation requires a second account and exact claim", asy
   assert.equal((await call("/api/shop", approve, staff, other)).status, 200);
   assert.equal((await call("/api/shop", approve, staff, other)).status, 409);
   assert.ok(
-    (await (await call("/api/payments", { action: "status" })).json()).order
-      .paid,
+    (
+      await (
+        await call("/api/payments", { action: "status", item: "0" })
+      ).json()
+    ).order.paid,
   );
+});
+
+test("template prices, defaults and invalid overrides", async t => {
+  const {call,db}=setup(t);
+  const {validPay}=await import("../worker/payments.mjs");
+  const item="t1234567890abcdef";
+  const payment={enabled:true,bkash:"01700000000",nagad:"",price:600,prices:{[item]:350}};
+  assert.ok(validPay(payment));
+  for(const prices of [{"1":0},{"20":90},{"1":12.5},{"2":"500"}])assert.equal(validPay({...payment,prices}),false);
+  db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment,templates:[{id:item,theme:1,live:true}]}));
+  const start=id=>call("/api/payments",{action:"start",provider:"bkash",item:id});
+  assert.equal((await (await start(item)).json()).order.amount,350);
+  assert.equal((await (await start("1")).json()).order.amount,600);
+  assert.equal((await start("t1234567890abcdee")).status,400);
 });

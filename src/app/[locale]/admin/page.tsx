@@ -361,6 +361,13 @@ export default function Admin() {
                         <PaymentAdmin
                           secret={key}
                           config={config.payment}
+                          items={[
+                            ...titles.map((title, i) => ({
+                              id: String(i),
+                              title,
+                            })),
+                            ...config.templates,
+                          ]}
                           change={(payment) => edit({ payment })}
                           revision={revision}
                         />

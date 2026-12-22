@@ -929,7 +929,7 @@ export function PinkLibrary({
                   <h3>{titles[i]}</h3>
                   <strong>
                     {store.payment.enabled
-                      ? "৳" + store.payment.price
+                      ? "৳" + (store.payment.prices?.[i] ?? store.payment.price)
                       : w("Free", "ফ্রি", "مجاناً")}
                   </strong>
                 </div>

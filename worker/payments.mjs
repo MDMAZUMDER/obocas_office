@@ -9,6 +9,8 @@ const txid = (v) => typeof v === "string" && /^[A-Z0-9]{6,32}$/.test(v);
 const amount = (v) => Number.isSafeInteger(v) && v >= 1 && v <= 25000;
 const now = () => Math.floor(Date.now() / 1000);
 const sql = (db, s, ...args) => db.prepare(s).bind(...args);
+const validItem = (k) =>
+  typeof k === "string" && /^(?:[0-9]|1[0-9]|t[a-f0-9]{16})$/.test(k);
 export function validPay(p) {
   return (
     p &&
@@ -16,7 +18,15 @@ export function validPay(p) {
     [p.bkash, p.nagad].every((v) => v === "" || phone(v)) &&
     (amount(p.price) || (!p.enabled && p.price === 0)) &&
     (!p.enabled || !!(p.bkash || p.nagad)) &&
-    Object.keys(p).length === 4
+    Object.keys(p).every((k) =>
+      ["enabled", "price", "bkash", "nagad", "prices"].includes(k),
+    ) &&
+    (p.prices === undefined ||
+      (p.prices &&
+        typeof p.prices === "object" &&
+        !Array.isArray(p.prices) &&
+        Object.keys(p.prices).length <= 52 &&
+        Object.entries(p.prices).every(([k, v]) => validItem(k) && amount(v))))
   );
 }
 async function digest(key) {
@@ -105,7 +115,8 @@ export async function receipt(req, db) {
   if (claim) await reconcile(db, claim.owner);
   return reply({ accepted: true });
 }
-export async function checkout(req, db, owner, config) {
+export async function checkout(req, db, owner, settings) {
+  const config = settings.payment;
   if (
     !owner ||
     req.method !== "POST" ||
@@ -117,40 +128,63 @@ export async function checkout(req, db, owner, config) {
   const body = await req.json().catch(() => null);
   if (!body || !["start", "status", "claim"].includes(body.action))
     return reply({}, 400);
+  const item = body.item ?? "";
+  if (item !== "" && !validItem(item)) return reply({}, 400);
+  const price = config?.prices?.[item] ?? config?.price ?? 0;
   if (body.action === "start") {
+    if (
+      !config?.enabled ||
+      !wallet(body.provider) ||
+      !config[body.provider] ||
+      !item
+    )
+      return reply({}, 400);
+    const theme = item.startsWith("t")
+      ? settings.templates?.find((t) => t.id === item && t.live)?.theme
+      : Number(item);
+    if (theme === undefined || settings.hidden?.includes(theme))
+      return reply({}, 400);
+    const { provider } = body;
     await sql(
       db,
       "DELETE FROM payment_orders WHERE paid IS NULL AND created<?",
       now() - 604800,
     ).run();
-    if (!config?.enabled || !wallet(body.provider) || !config[body.provider])
-      return reply({}, 400);
-    const { provider } = body;
     await sql(
       db,
-      `INSERT INTO payment_orders(id,owner,provider,receiver,amount)
- SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT id FROM payment_orders WHERE owner=? AND used IS NULL AND (paid IS NOT NULL OR (created>=unixepoch()-3600 AND provider=? AND receiver=? AND amount=?)))`,
+      `INSERT INTO payment_orders(id,owner,provider,receiver,amount,item)
+      SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT id FROM payment_orders WHERE owner=? AND item=? AND used IS NULL AND (paid IS NOT NULL OR (created>=unixepoch()-3600 AND provider=? AND receiver=? AND amount=?)))`,
       crypto.randomUUID(),
       owner,
       provider,
       config[provider],
-      config.price,
+      price,
+      item,
       owner,
+      item,
       provider,
       config[provider],
-      config.price,
+      price,
     ).run();
   }
   if (body.action === "claim") {
-    if (!txid(body.tx) || !phone(body.sender) || typeof body.id !== "string")
+    if (
+      !amount(body.amount) ||
+      !txid(body.tx) ||
+      !phone(body.sender) ||
+      typeof body.id !== "string"
+    )
       return reply({}, 400);
     const updated = await sql(
       db,
-      "UPDATE payment_orders SET tx=?,sender=? WHERE owner=? AND id=? AND paid IS NULL AND created>=unixepoch()-86400",
+      "UPDATE payment_orders SET tx=?,sender=? WHERE owner=? AND id=? AND (item=? OR (item='' AND amount=?)) AND amount=? AND paid IS NULL AND created>=unixepoch()-86400",
       body.tx,
       body.sender,
       owner,
       body.id,
+      item,
+      price,
+      body.amount,
     ).run();
     if (!updated.meta.changes) return reply({}, 409);
   }
@@ -158,16 +192,18 @@ export async function checkout(req, db, owner, config) {
   const order = await sql(
     db,
     `SELECT id,provider,receiver,amount,tx,sender,created,paid FROM payment_orders
- WHERE owner=? AND used IS NULL AND (paid IS NOT NULL OR (tx IS NOT NULL AND created>=unixepoch()-86400) OR (created>=unixepoch()-3600 AND amount=? AND ((provider='bkash' AND receiver=?) OR (provider='nagad' AND receiver=?))))
+ WHERE owner=? AND (item=? OR (item='' AND amount=?)) AND used IS NULL AND (paid IS NOT NULL OR (tx IS NOT NULL AND created>=unixepoch()-86400) OR (created>=unixepoch()-3600 AND amount=? AND ((provider='bkash' AND receiver=?) OR (provider='nagad' AND receiver=?))))
  ORDER BY (paid IS NOT NULL) DESC,(id=?) DESC,(provider=? AND receiver=? AND amount=?) DESC,created DESC,rowid DESC LIMIT 1`,
     owner,
-    config?.price || 0,
+    item,
+    price,
+    price,
     config?.bkash || "",
     config?.nagad || "",
     typeof body.id === "string" ? body.id : "",
     wallet(body.provider) ? body.provider : "",
     wallet(body.provider) ? config?.[body.provider] || "" : "",
-    config?.price || 0,
+    price,
   ).first();
   return reply({ order: order ?? null });
 }
@@ -210,7 +246,7 @@ export async function staffPay(db, body, actor) {
   const rows = (
     await sql(
       db,
-      `SELECT id,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
+      `SELECT id,item,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
  CASE WHEN source='app' THEN 'app' ELSE 'manual' END AS method,owner=? AS self
  FROM payment_orders WHERE tx IS NOT NULL ORDER BY (paid IS NULL AND created>=unixepoch()-86400) DESC,created DESC LIMIT 100`,
       actor,
@@ -235,13 +271,18 @@ export async function publish(req, env, owner, store) {
   if (!settings.payment?.enabled) return null;
   const id = req.headers.get("X-Order");
   if (!owner || !id) return reply({}, 402);
+  const item = req.headers.get("X-Gift-Item") ?? "";
+  if (item !== "" && !validItem(item)) return reply({}, 402);
+  const price = settings.payment.prices?.[item] ?? settings.payment.price;
   const reservation = crypto.randomUUID();
   const result = await sql(
     env.DB,
-    "UPDATE payment_orders SET used=? WHERE id=? AND owner=? AND paid IS NOT NULL AND used IS NULL",
+    "UPDATE payment_orders SET used=? WHERE id=? AND owner=? AND (item=? OR (item='' AND amount=?)) AND paid IS NOT NULL AND used IS NULL",
     reservation,
     id,
     owner,
+    item,
+    price,
   ).run();
   if (!result.meta.changes) return reply({}, 402);
   return async () =>

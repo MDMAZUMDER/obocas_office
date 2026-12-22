@@ -351,6 +351,7 @@ async function signed(page, customer = false) {
     "0005_login",
     "0006_google_identity",
     "0007_payments",
+    "0010_payment_item",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -1023,7 +1024,12 @@ test("wallet checkout waits for trusted confirmation", async ({
     expect(Buffer.from(bytes).equals(expected)).toBe(true);
   }
   await page.locator(".sheet input[type=checkbox]").check();
-  await page.locator(".sheet input[type=number]").fill("600");
+  const nagad = info.project.name === "iPhone";
+  const amount = nagad ? 245 : 125;
+  await page.locator(".sheet input[type=number]").first().fill("600");
+  await page.locator(".item-prices summary").tap();
+  await page.locator('[data-price="1"]').fill(String(amount));
+  await page.locator(".item-prices summary").tap();
   await page.locator(".sheet input[type=tel]").first().fill("01700000000");
   if (info.project.name === "iPhone")
     await page.locator(".sheet input[type=tel]").last().fill("01800000000");
@@ -1052,16 +1058,19 @@ test("wallet checkout waits for trusted confirmation", async ({
   await page
     .locator(".gift-checkout")
     .screenshot({ path: info.outputPath("step.png"), scale: "css" });
-  await payment.getByText("bKash", { exact: true }).tap();
-  await expect(payment).toContainText("01700000000");
+  await payment.getByText(nagad ? "Nagad" : "bKash", { exact: true }).tap();
+  await expect(payment).toContainText(nagad ? "01800000000" : "01700000000");
   await expect(payment.locator(".pay-clock")).toBeVisible();
-  await expect(payment.locator(".pay-top")).toContainText("৳600");
+  await expect(payment.locator(".pay-top")).toContainText("৳" + amount);
   await expect(payment.locator(".wallets button")).toHaveCount(
     info.project.name === "Android" ? 1 : 2,
   );
   await fit(page);
   await payment.locator("input").first().fill("01900000000");
   await payment.locator("input").last().fill("ABCD123456");
+  await payment.locator("input[name=amount]").fill("1");
+  await expect(payment.getByText("পেমেন্ট যাচাই করুন")).toBeDisabled();
+  await payment.locator("input[name=amount]").fill(String(amount));
   await payment.getByText("পেমেন্ট যাচাই করুন").tap();
   await expect(payment.locator("[role=status]")).toContainText("যাচাই চলছে");
   const submit = page.locator("form.panel > button:last-child");
@@ -1071,32 +1080,35 @@ test("wallet checkout waits for trusted confirmation", async ({
     path: info.outputPath("checkout.png"),
     scale: "css",
   });
-  const response = await page.evaluate(async (staff) => {
-    const post = async (url, data, headers) =>
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify(data),
-      });
-    const { key } = await (
-      await post("/api/shop", { action: "device" }, { "X-Obocas": staff })
-    ).json();
-    return (
-      await post(
-        "/api/payments/receipt",
-        {
-          provider: "bkash",
-          direction: "credit",
-          sender: "01900000000",
-          receiver: "01700000000",
-          amount: 600,
-          tx: "ABCD123456",
-          received: Math.floor(Date.now() / 1000),
-        },
-        { Authorization: "Bearer " + key },
-      )
-    ).status;
-  }, staff);
+  const response = await page.evaluate(
+    async ({ staff, amount, nagad }) => {
+      const post = async (url, data, headers) =>
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify(data),
+        });
+      const { key } = await (
+        await post("/api/shop", { action: "device" }, { "X-Obocas": staff })
+      ).json();
+      return (
+        await post(
+          "/api/payments/receipt",
+          {
+            provider: nagad ? "nagad" : "bkash",
+            direction: "credit",
+            sender: "01900000000",
+            receiver: nagad ? "01800000000" : "01700000000",
+            amount,
+            tx: "ABCD123456",
+            received: Math.floor(Date.now() / 1000),
+          },
+          { Authorization: "Bearer " + key },
+        )
+      ).status;
+    },
+    { staff, nagad, amount },
+  );
   expect(response).toBe(200);
   await expect(submit).toBeEnabled({ timeout: 12000 });
   await submit.tap();

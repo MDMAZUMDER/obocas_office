@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { type Settings, useShop, useCopy } from "./shop";
 type Wallet = "bkash" | "nagad";
 type Order = {
+  item: string;
   id: string;
   provider: Wallet;
   receiver: string;
@@ -28,11 +29,18 @@ async function post(data: object, secret?: string) {
   if (!r.ok) throw Error();
   return r.json();
 }
-export function Checkout({ ready }: { ready: (id: string) => void }) {
+export function Checkout({
+  ready,
+  item,
+}: {
+  item: string;
+  ready: (id: string) => void;
+}) {
   const w = useCopy(),
     config = useShop().payment;
   const [order, set] = useState<Order | null>(null),
     [tx, code] = useState(""),
+    [sent, enter] = useState(""),
     [sender, phone] = useState(""),
     [busy, wait] = useState(false),
     [error, fail] = useState(false);
@@ -45,6 +53,8 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
     try {
       const { order: o } = await post({
         action,
+        item,
+        amount: Number(sent),
         provider,
         id: action === "start" ? undefined : order?.id,
         tx,
@@ -55,6 +65,7 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
       ready(o?.paid ? o.id : "");
       fail(false);
       if (!order || o?.id !== order.id) {
+        enter(o?.tx ? String(o.amount) : "");
         code(o?.tx || "");
         phone(o?.sender || "");
       }
@@ -97,7 +108,7 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
             ? w("Paid", "পরিশোধিত", "المدفوع")
             : w("Total due", "মোট পরিশোধযোগ্য", "المبلغ المطلوب")}
         </strong>
-        <b>৳{order?.amount ?? config.price}</b>
+        <b>৳{order?.amount ?? config.prices?.[item] ?? config.price}</b>
       </div>
       {order?.paid ? (
         <p role="status" className="pay-confirmed">
@@ -208,6 +219,40 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
                 />
               </label>
               <label>
+                {w(
+                  "Amount sent (BDT)",
+                  "পাঠানো টাকার পরিমাণ (৳)",
+                  "المبلغ المرسل",
+                )}
+                <input
+                  name="amount"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder={String(order.amount)}
+                  value={sent}
+                  onChange={(e) =>
+                    enter(
+                      e.target.value
+                        .trim()
+                        .replace(/[০-৯]/g, (d) =>
+                          String(d.charCodeAt(0) - 2534),
+                        )
+                        .replace(/[^0-9]/g, ""),
+                    )
+                  }
+                />
+              </label>
+              {sent && Number(sent) !== order.amount && (
+                <small role="alert">
+                  {w(
+                    "Amount differs. Contact support before sending any more money.",
+                    "টাকার পরিমাণ মিলছে না। আবার টাকা না পাঠিয়ে সাপোর্টে জানান।",
+                    "المبلغ مختلف. تواصل مع الدعم قبل أي تحويل آخر.",
+                  )}
+                </small>
+              )}
+              <label>
                 {w("Transaction ID", "ট্রানজেকশন আইডি", "رقم المعاملة")} (TrxID)
                 <input
                   dir="ltr"
@@ -230,6 +275,7 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
                 type="button"
                 disabled={
                   busy ||
+                  Number(sent) !== order.amount ||
                   (order.tx === tx && order.sender === sender) ||
                   !/^01[3-9][0-9]{8}$/.test(sender) ||
                   !/^[A-Z0-9]{6,32}$/.test(tx)
@@ -265,11 +311,13 @@ export function Checkout({ ready }: { ready: (id: string) => void }) {
 }
 type Config = Settings["payment"];
 export function PaymentAdmin({
+  items,
   config,
   change,
   revision,
   secret,
 }: {
+  items: { id: string; title: string }[];
   config: Config;
   change: (v: Config) => void;
   revision: number;
@@ -327,6 +375,39 @@ export function PaymentAdmin({
           onChange={(e) => change({ ...config, price: Number(e.target.value) })}
         />
       </label>
+      <details className="item-prices">
+        <summary>
+          {w("Prices by gift", "গিফটভিত্তিক মূল্য", "سعر كل هدية")}
+        </summary>
+        <p>
+          {w(
+            "Leave blank to use the standard price.",
+            "খালি রাখলে সাধারণ মূল্য প্রযোজ্য হবে।",
+            "اتركه فارغاً للسعر الأساسي.",
+          )}
+        </p>
+        <div className="business-fields">
+          {items.map(({ id, title }) => (
+            <label key={id}>
+              {title}
+              <input
+                data-price={id}
+                type="number"
+                min={1}
+                max={25000}
+                placeholder={"৳" + config.price}
+                value={config.prices?.[id] ?? ""}
+                onChange={(e) => {
+                  const prices = { ...config.prices };
+                  if (e.target.value === "") delete prices[id];
+                  else prices[id] = Number(e.target.value);
+                  change({ ...config, prices });
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      </details>
       <div className="business-fields">
         {wallets.map((k) => (
           <label key={k}>
@@ -458,6 +539,7 @@ export function PaymentAdmin({
             <summary>
               {names[o.provider]} · ৳{o.amount} · {o.tx} {o.paid ? "✓" : "…"}
             </summary>
+            <strong>{items.find((i) => i.id === o.item)?.title}</strong>
             <p dir="ltr">
               {o.sender} → {o.receiver}
             </p>

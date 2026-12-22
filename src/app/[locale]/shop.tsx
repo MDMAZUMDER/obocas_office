@@ -17,7 +17,13 @@ export type Template = {
 };
 export const defaults = {
   templates: [] as Template[],
-  payment: { enabled: false, price: 0, bkash: "", nagad: "" },
+  payment: {
+    prices: {} as Record<string, number>,
+    enabled: false,
+    price: 0,
+    bkash: "",
+    nagad: "",
+  },
   version: 0,
   guides: {} as Record<string, import("./guide").Block[]>,
   copy: {} as Record<string, string>,

@@ -57,6 +57,7 @@ export default function Studio({
   const [draft, stage] = useState<Awaited<
     ReturnType<typeof prepareGift>
   > | null>(null);
+  const [item, setItem] = useState("0");
   const [order, setOrder] = useState("");
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
   const [lock, chooseLock] = useState("none");
@@ -164,6 +165,7 @@ export default function Studio({
   const [browse, showLibrary] = useState(true),
     [remembered, remember] = useState(false);
   function editTheme(theme: number, template?: Template) {
+    setItem(template?.id ?? String(theme));
     seePhone(false);
     set((prev) => ({
       ...prev,
@@ -280,6 +282,7 @@ export default function Studio({
           (await publishGift(
             prepared,
             shop.payment.enabled ? order : undefined,
+            item,
           ));
         stage(null);
         if (link.length > 2300) throw Error();
@@ -673,7 +676,7 @@ export default function Studio({
                   "أبقِ الصفحة مفتوحة. بعد التحقق احصل على الرابط ورمز QR.",
                 )}
               </p>
-              <Checkout ready={setOrder} />
+              <Checkout item={item} ready={setOrder} />
               <button disabled={busy || !order}>
                 {busy
                   ? "…"
@@ -702,7 +705,7 @@ export default function Studio({
                           "الخطوة ١ من ٢ · تصميم الهدية",
                         ) +
                         " · ৳" +
-                        shop.payment.price
+                        (shop.payment.prices?.[item] ?? shop.payment.price)
                       : t("free")}
                   </small>
                   <h1>{title}</h1>

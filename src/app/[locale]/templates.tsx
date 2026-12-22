@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Template, useCopy } from "./shop";
+import { type Template, useCopy, useShop } from "./shop";
 import { Opening } from "./opening";
 import { Drawing } from "./illustrations";
 
@@ -42,6 +42,7 @@ export function TemplateShelf({
 }) {
   const w = useCopy(),
     [demo, show] = useState("");
+  const { payment } = useShop();
   if (!items.length) return null;
   return (
     <section className="pattern-shelf">
@@ -60,6 +61,9 @@ export function TemplateShelf({
                 <Drawing id={t.theme} />
                 <strong dir="auto">{t.title}</strong>
               </div>
+            )}
+            {payment.enabled && (
+              <b>৳{payment.prices?.[t.id] ?? payment.price}</b>
             )}
             <div className="pattern-actions">
               <button

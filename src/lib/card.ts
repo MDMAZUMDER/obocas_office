@@ -167,6 +167,7 @@ export async function prepareGift(
 export async function publishGift(
   { token, body, limited }: Awaited<ReturnType<typeof prepareGift>>,
   order?: string,
+  item?: string,
 ) {
   const route = await endpoint(token);
   const response = await fetch(
@@ -176,6 +177,7 @@ export async function publishGift(
       headers: {
         "Content-Type": "application/octet-stream",
         ...(order ? { "X-Order": order } : {}),
+        ...(item ? { "X-Gift-Item": item } : {}),
         ...(limited ? { "X-Gift-Days": "90" } : {}),
       },
       body,

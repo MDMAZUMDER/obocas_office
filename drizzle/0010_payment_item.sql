@@ -1,0 +1,1 @@
+ALTER TABLE payment_orders ADD COLUMN item TEXT NOT NULL DEFAULT '';
