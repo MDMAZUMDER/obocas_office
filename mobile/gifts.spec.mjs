@@ -114,9 +114,11 @@ for (let id = 0; id < 20; id++)
     await expect(page.locator(".letter")).toHaveText("A gift for you " + id);
     await fit(page);
     await giftOnly(page);
+    await expect(page.locator(".gift-invite a")).toHaveAttribute("href", "/" + locales[id % 3] + "/#collection");
     const replay = page.locator(".recipient .repeat");
     await checkTouch(replay);
     await replay.tap();
+    await expect(page.locator(".gift-invite")).toHaveCount(0);
     await expect(control.locator(".level0")).toHaveCount(1);
     await expect(page.locator(".recipient .letter")).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -862,4 +864,19 @@ test("copy a sample letter", async ({ page }) => {
   await expect(card.locator("button")).toContainText("কপি হয়েছে");
   expect(await page.evaluate(() => window.copiedSample)).toBe(await card.locator("p").textContent());
   await fit(page);
+});
+
+test("recipient invitation opens theme collection", async ({ page }, info) => {
+  const token = await routes(page, 1);
+  await page.goto("/bn/open/#" + token);
+  await expect(page.locator(".gift-invite")).toHaveCount(0);
+  await page.locator(".experience .reveal-control").tap();
+  const link = page.locator(".gift-invite a");
+  await expect(link).toBeVisible();
+  await page.screenshot({ path: info.outputPath("invite.png"), fullPage: true });
+  await link.tap();
+  await expect(page.locator("#collection")).toBeVisible();
+  await page.locator("#how").screenshot({ path: info.outputPath("how.png") });
+  await page.locator("#how .make-link").tap();
+  await expect(page.locator("#collection")).toBeInViewport();
 });

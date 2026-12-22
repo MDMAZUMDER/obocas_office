@@ -1139,13 +1139,17 @@ function HomeSections() {
                     <section key={i}>
                       <div>
                         <Drawing id={r.art} />
-                        <b>{String(i + 1).padStart(2, "0")}</b>
+                        <b>{(i + 1).toLocaleString(lang)}</b>
                       </div>
                       <h3>{r.title}</h3>
                       <p>{r.body}</p>
                     </section>
                   ))}
                 </div>
+                <a className="make-link" href="#collection">
+                  {lang === "bn" ? "থিম বেছে নিন" : lang === "ar" ? "اختر قالباً" : "Choose a theme"}
+                  <span aria-hidden="true">→</span>
+                </a>
               </section>
             );
           if (b.kind === "faq")

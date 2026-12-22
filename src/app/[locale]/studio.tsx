@@ -737,6 +737,15 @@ export default function Studio({
           {error && <p role="alert">{error}</p>}
         </div>
       )}
+      {fragment && opened && !testing && !shop.paused && (
+        <aside className="gift-invite">
+          <p>{w("You can make a gift like this too.", "আপনিও এমন একটি গিফট বানাতে পারেন।", "يمكنك أيضاً صنع هدية كهذه.")}</p>
+          <a className="make-link" href={`/${locale}/#collection`}>
+            {w("Create a gift", "গিফট তৈরি করুন", "أنشئ هدية")}
+            <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      )}
       {pink && !fragment && browse && <Foot />}
       {!pink && !fragment && browse && (
         <footer>
