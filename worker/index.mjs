@@ -1,20 +1,42 @@
+import { receipt, checkout, publish } from "./payments.mjs";
 import { shop, manage } from "./shop.mjs";
 import { googleGate } from "./google.mjs";
 import { memberEndpoint } from "./members.mjs";
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === "/api/payments/receipt")
+      return receipt(request, env.DB);
     const auth = {};
     const gated = await googleGate(request, env, auth);
     if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
     if (path === "/api/shop") return manage(request, env, auth.owner);
     if (path === "/api/profile") return Response.json({}, { status: 401 });
+    if (path === "/api/payments")
+      return checkout(
+        request,
+        env.DB,
+        auth.owner,
+        (await shop(env.DB)).payment,
+      );
     if (
       request.method === "POST" &&
       /^\/api\/(cards|boxes)\//.test(path) &&
       (await shop(env.DB)).paused
     )
       return Response.json({}, { status: 503 });
+    async function store(write) {
+      const release = await publish(request, env, auth.owner, shop);
+      if (release instanceof Response) return release;
+      try {
+        const result = await write();
+        if (!result && release) await release();
+        return new Response("", { status: result ? 201 : 409 });
+      } catch (error) {
+        if (release) await release();
+        throw error;
+      }
+    }
     if (path === "/api/member") return memberEndpoint(request, env);
     const respond = (body, status = 200, type = "text/plain") =>
       new Response(request.method === "HEAD" ? null : body, {
@@ -52,14 +74,15 @@ export default {
         !/^p1\.[\w-]{22}\.[\w-]{16}\.[\w-]+$/.test(body)
       )
         return respond("", 400);
-      const result = await env.BUCKET.put(id, body, {
-        onlyIf: { etagDoesNotMatch: "*" },
-        customMetadata:
-          request.headers.get("X-Gift-Days") === "90"
-            ? { until: String(Date.now() + 90 * 86400000) }
-            : {},
-      });
-      return respond("", result ? 201 : 409);
+      return store(() =>
+        env.BUCKET.put(id, body, {
+          onlyIf: { etagDoesNotMatch: "*" },
+          customMetadata:
+            request.headers.get("X-Gift-Days") === "90"
+              ? { until: String(Date.now() + 90 * 86400000) }
+              : {},
+        }),
+      );
     }
     if (/^\/api\/cards\/[a-f0-9]{64}$/.test(path)) {
       const id = path.slice(11);
@@ -74,12 +97,16 @@ export default {
         const body = await request.text();
         if (!/^p1\.[\w-]{22}\.[\w-]{16}\.[\w-]{40,2500}$/.test(body))
           return respond("", 400);
-        const result = await env.DB.prepare(
-          "INSERT OR IGNORE INTO cards(id,body) VALUES (?,?)",
-        )
-          .bind(id, body)
-          .run();
-        return respond("", result.meta.changes ? 201 : 409);
+        return store(
+          async () =>
+            (
+              await env.DB.prepare(
+                "INSERT OR IGNORE INTO cards(id,body) VALUES (?,?)",
+              )
+                .bind(id, body)
+                .run()
+            ).meta.changes,
+        );
       }
       if (request.method === "GET") {
         const row = await env.DB.prepare("SELECT body FROM cards WHERE id=?")

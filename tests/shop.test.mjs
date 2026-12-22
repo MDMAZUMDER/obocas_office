@@ -18,6 +18,7 @@ function setup(t) {
     "0004_controls",
     "0005_login",
     "0006_google_identity",
+    "0007_payments",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -63,7 +64,7 @@ function setup(t) {
       env,
     );
   }
-  return { db, call, staff, sid, other };
+  return { db, call, staff, sid, other, env };
 }
 test("admin requires both session and staff access, settings validate and conflicts preserve data", async (t) => {
   const { call, staff, other, sid } = setup(t);
@@ -288,4 +289,121 @@ test("staff report respects Dhaka midnight and excludes private fields", async (
     approved: 1,
     stars: 4,
   });
+});
+
+test("wallet credits match provider, time, receiver, sender, amount and TrxID only once", async (t) => {
+  const { call, db, sid, other, env } = setup(t);
+  const payment = {
+    enabled: true,
+    bkash: "01700000000",
+    nagad: "01800000000",
+    price: 55,
+  };
+  db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(
+    JSON.stringify({ payment }),
+  );
+  const wallet = async (data, session = sid) =>
+    (await call("/api/payments", data, "", session)).json();
+  const { key } = await (await call("/api/shop", { action: "device" })).json();
+  const { receipt, publish } = await import("../worker/payments.mjs");
+  const { shop } = await import("../worker/shop.mjs");
+  const report = (r, k = key) => {
+    const body = JSON.stringify(r);
+    return receipt(
+      new Request(origin + "/api/payments/receipt", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + k,
+          "Content-Type": "application/json",
+          "Content-Length": String(body.length),
+        },
+        body,
+      }),
+      env.DB,
+    );
+  };
+  for (const provider of ["bkash", "nagad"]) {
+    const { order } = await wallet({ action: "start", provider });
+    const sender = "01900000000",
+      tx = provider.toUpperCase() + "1234";
+    const credit = {
+      provider,
+      receiver: payment[provider],
+      sender,
+      tx,
+      direction: "credit",
+      amount: 55,
+      received: order.created,
+    };
+    const claim = { action: "claim", id: order.id, tx, sender };
+    assert.equal((await report(credit, secret())).status, 403);
+    assert.equal((await report({ ...credit, direction: "debit" })).status, 400);
+    assert.equal((await wallet(claim)).order.paid, null);
+    for (const change of [
+      { received: order.created - 1 },
+      { amount: 56 },
+      { receiver: sender },
+      { sender: payment[provider] },
+    ]) {
+      const fake = {
+        ...credit,
+        ...change,
+        tx: secret().slice(0, 12).toUpperCase(),
+      };
+      assert.equal((await report(fake)).status, 200);
+      assert.equal((await wallet({ ...claim, tx: fake.tx })).order.paid, null);
+    }
+    assert.equal((await report(credit)).status, 200);
+    assert.equal((await report(credit)).status, 200);
+    assert.ok((await wallet(claim)).order.paid);
+    const second = await wallet({ action: "start", provider }, other);
+    assert.equal(
+      (await wallet({ ...claim, id: second.order.id }, other)).order.paid,
+      null,
+    );
+    const owner = db
+      .prepare("SELECT owner FROM payment_orders WHERE id=?")
+      .get(order.id).owner;
+    const use = (who) =>
+      publish(
+        new Request(origin, { headers: { "X-Order": order.id } }),
+        env,
+        who,
+        shop,
+      );
+    assert.equal((await use("another")).status, 402);
+    const rollback = await use(owner);
+    assert.equal(typeof rollback, "function");
+    await rollback();
+    assert.equal(typeof (await use(owner)), "function");
+    assert.equal((await use(owner)).status, 402);
+  }
+  await call("/api/shop", { action: "device", disable: true });
+  assert.equal((await report({})).status, 403);
+});
+
+test("manual wallet confirmation requires a second account and exact claim", async (t) => {
+  const { call, db, staff, other } = setup(t);
+  db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(
+    JSON.stringify({
+      payment: { enabled: true, bkash: "01700000000", nagad: "", price: 50 },
+    }),
+  );
+  const { order } = await (
+    await call("/api/payments", { action: "start", provider: "bkash" })
+  ).json();
+  const fields = { id: order.id, tx: "EXAMPLE012", sender: "01800000000" };
+  await call("/api/payments", { ...fields, action: "claim" });
+  const approve = { ...fields, action: "verify", amount: 50 };
+  assert.equal((await call("/api/shop", approve)).status, 409);
+  assert.equal(
+    (await call("/api/shop", { ...approve, amount: 100 }, staff, other)).status,
+    409,
+  );
+  assert.equal((await call("/api/shop", approve, staff, other)).status, 200);
+  assert.equal((await call("/api/shop", approve, staff, other)).status, 409);
+  assert.ok(
+    (await (await call("/api/payments", { action: "status" })).json()).order
+      .paid,
+  );
 });

@@ -218,9 +218,9 @@ export default function Business({
             </details>
             <small>
               {w(
-                "Counts retained records only. Gifts are free. No payment data is collected.",
-                "শুধু সংরক্ষিত রেকর্ডের হিসাব। গিফট ফ্রি, পেমেন্টের তথ্য সংগ্রহ করা হয় না।",
-                "تشمل الأرقام السجلات المحفوظة فقط. الهدايا مجانية ولا نجمع بيانات الدفع.",
+                "Counts retained records only. See Payments for verified receipts.",
+                "শুধু সংরক্ষিত রেকর্ডের হিসাব। যাচাই করা লেনদেন পেমেন্ট ট্যাবে দেখুন।",
+                "تشمل الأرقام السجلات المحفوظة فقط. راجع قسم المدفوعات.",
               )}
             </small>
           </>

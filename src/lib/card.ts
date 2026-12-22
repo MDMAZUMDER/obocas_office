@@ -146,6 +146,7 @@ export async function saveGift(
   password: string,
   limited = false,
   pin = false,
+  order?:string,
 ) {
   if (pin && !/^[0-9]{5}$/.test(password)) throw Error("Invalid PIN");
   const token =
@@ -160,6 +161,7 @@ export async function saveGift(
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
+        ...(order?{"X-Order":order}:{}),
         ...(limited ? { "X-Gift-Days": "90" } : {}),
       },
       body,

@@ -292,9 +292,9 @@ export function Library({ select }: { select: (n: number) => void }) {
             </summary>
             <p>
               {w(
-                "Gifts are free. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
-                "গিফট সম্পূর্ণ ফ্রি। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
-                "الهدايا مجانية. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
+                "Check the price before creating. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
+                "তৈরির আগে মূল্য দেখুন। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
+                "تحقق من السعر أولاً. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
               )}
             </p>
           </details>
@@ -927,7 +927,11 @@ export function PinkLibrary({
                 </button>
                 <div className="product-heading">
                   <h3>{titles[i]}</h3>
-                  <strong>{w("Free", "ফ্রি", "مجاناً")}</strong>
+                  <strong>
+                    {store.payment.enabled
+                      ? "৳" + store.payment.price
+                      : w("Free", "ফ্রি", "مجاناً")}
+                  </strong>
                 </div>
                 <p className="product-note">{scene(i).phrase}</p>
                 <div className="product-buttons">

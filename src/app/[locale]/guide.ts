@@ -110,9 +110,9 @@ export function initialGuide(lang: string): Block[] {
         row(
           w("Cost & delivery", "খরচ ও ডেলিভারি", "التكلفة والتسليم"),
           w(
-            "Gifts are free. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
-            "গিফট সম্পূর্ণ ফ্রি। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
-            "الهدايا مجانية. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
+            "Check the price before creating. Send the link yourself or download the QR. Email opens a draft. Recipients need no account.",
+            "তৈরির আগে মূল্য দেখুন। লিংক পাঠান বা কিউআর ডাউনলোড করুন। ইমেইলে খসড়া খুলবে। প্রাপকের অ্যাকাউন্ট লাগবে না।",
+            "تحقق من السعر أولاً. أرسل الرابط أو نزّل الرمز. البريد يفتح مسودة. المستلم لا يحتاج حساباً.",
           ),
         ),
       ],

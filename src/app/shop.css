@@ -600,3 +600,13 @@ body .studio.gift-only:has(.gift-invite) {align-content:center;gap:24px}
 .studio .pattern-actions button.plain{color:#a21b55;border:1px solid #eecada}
 .pattern-card .pattern-actions button{flex:1}
 @media(max-width:720px){.pattern-work{grid-template-columns:minmax(0,1fr)}}
+.studio .pay-block{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:18px;background:#fff6fa;border:1px solid #f6cfe1;border-radius:20px;overflow-wrap:anywhere;text-align:start;color:#42283c}
+.pay-top,.wallets{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pay-top b{font-size:22px;color:#ac1955}
+.studio .wallets button.plain{flex:1;min-height:46px;border-radius:14px;border:1px solid #eac7db;background:white;color:#bd165c;font-weight:bold}
+.studio .wallets button.plain:last-child{color:#b63812}
+.studio .wallets button.plain[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.studio .pay-block p{margin:0;line-height:1.55}
+.studio .pay-block small{font-size:14px;color:#73576c;letter-spacing:normal}
+.studio .pay-block label{display:grid;gap:6px;min-width:0}
+.studio .pay-block input{width:100%;min-width:0}

@@ -350,6 +350,7 @@ async function signed(page, customer = false) {
     "0004_controls",
     "0005_login",
     "0006_google_identity",
+    "0007_payments",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -994,4 +995,74 @@ test("template builder publishes a reusable gift", async ({ page }, info) => {
     "একটু ভালোবাসা",
   );
   await fit(page);
+});
+
+test("wallet checkout waits for trusted confirmation", async ({
+  page,
+}, info) => {
+  const staff = await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.locator(".sections button").nth(8).tap();
+  await page.locator(".sheet input[type=checkbox]").check();
+  await page.locator(".sheet input[type=number]").fill("55");
+  await page.locator(".sheet input[type=tel]").first().fill("01700000000");
+  await page.locator(".sheet input[type=tel]").last().fill("01800000000");
+  await page.locator(".sheet > button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await fit(page);
+  await page.screenshot({
+    path: info.outputPath("payments.png"),
+    scale: "css",
+    fullPage: true,
+  });
+  await page.goto("/bn/?create=1");
+  await page.locator(".names input").first().fill("R");
+  await page.locator(".names input").last().fill("N");
+  await page.locator(".panel textarea").first().fill("Hello");
+  const payment = page.locator(".panel .pay-block");
+  await payment.getByText("bKash", { exact: true }).tap();
+  await expect(payment).toContainText("01700000000");
+  await payment.locator("input").first().fill("01900000000");
+  await payment.locator("input").last().fill("ABCD123456");
+  await payment.getByText("পেমেন্ট যাচাই করুন").tap();
+  await expect(payment.locator("[role=status]")).toContainText("যাচাই চলছে");
+  const submit = page.locator("form.panel > button:last-child");
+  await expect(submit).toBeDisabled();
+  await fit(page);
+  await payment.screenshot({
+    path: info.outputPath("checkout.png"),
+    scale: "css",
+  });
+  const response = await page.evaluate(async (staff) => {
+    const post = async (url, data, headers) =>
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(data),
+      });
+    const { key } = await (
+      await post("/api/shop", { action: "device" }, { "X-Obocas": staff })
+    ).json();
+    return (
+      await post(
+        "/api/payments/receipt",
+        {
+          provider: "bkash",
+          direction: "credit",
+          sender: "01900000000",
+          receiver: "01700000000",
+          amount: 55,
+          tx: "ABCD123456",
+          received: Math.floor(Date.now() / 1000),
+        },
+        { Authorization: "Bearer " + key },
+      )
+    ).status;
+  }, staff);
+  expect(response).toBe(200);
+  await expect(submit).toBeEnabled({ timeout: 12000 });
+  await submit.tap();
+  await expect(page.locator(".ready textarea")).toBeVisible({ timeout: 10000 });
 });

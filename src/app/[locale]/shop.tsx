@@ -17,6 +17,7 @@ export type Template = {
 };
 export const defaults = {
   templates: [] as Template[],
+  payment: { enabled: false, price: 0, bkash: "", nagad: "" },
   version: 0,
   guides: {} as Record<string, import("./guide").Block[]>,
   copy: {} as Record<string, string>,
@@ -192,11 +193,17 @@ export function Foot() {
     ],
     [
       w("Delivery & refunds", "ডেলিভারি ও রিফান্ড", "التسليم والاسترجاع"),
-      w(
-        "Digital delivery only. Once created, share the link or QR yourself. All gifts are free (৳0). No payment or refund applies. Removing a bookmark does not disable the link.",
-        "গিফট তৈরির পর নিজেই লিংক বা কিউআর পাঠান। কুরিয়ার নেই। সব গিফট ফ্রি (৳০), তাই পেমেন্ট বা রিফান্ড প্রযোজ্য নয়। তালিকা থেকে সরালেও লিংক সচল থাকে।",
-        "التسليم رقمي فقط. أرسل الرابط أو رمز QR بنفسك. الخدمة مجانية ولا توجد مدفوعات أو مبالغ للاسترداد. إزالة الإشارة لا تعطل الرابط.",
-      ),
+      s.payment.enabled
+        ? w(
+            "Pay the displayed amount once. Share the link or QR after verification. Contact support for payment or refund issues.",
+            "দেখানো টাকা একবার পাঠান। যাচাই হলে লিংক বা কিউআর শেয়ার করুন। পেমেন্ট বা রিফান্ডের জন্য সাপোর্টে যোগাযোগ করুন।",
+            "ادفع المبلغ مرة واحدة وشارك الرابط بعد التحقق. تواصل مع الدعم للاسترداد.",
+          )
+        : w(
+            "Digital delivery only. Once created, share the link or QR yourself. All gifts are free (৳0). No payment or refund applies. Removing a bookmark does not disable the link.",
+            "গিফট তৈরির পর নিজেই লিংক বা কিউআর পাঠান। কুরিয়ার নেই। সব গিফট ফ্রি (৳০), তাই পেমেন্ট বা রিফান্ড প্রযোজ্য নয়। তালিকা থেকে সরালেও লিংক সচল থাকে।",
+            "التسليم رقمي فقط. أرسل الرابط أو رمز QR بنفسك. الخدمة مجانية ولا توجد مدفوعات أو مبالغ للاسترداد. إزالة الإشارة لا تعطل الرابط.",
+          ),
     ],
     [
       w("Complaints", "অভিযোগ", "الشكاوى"),

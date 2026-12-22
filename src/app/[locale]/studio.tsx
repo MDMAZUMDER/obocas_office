@@ -1,4 +1,5 @@
 "use client";
+import { Checkout } from "./payments";
 import { Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
@@ -53,6 +54,7 @@ export default function Studio({
   const Gallery = pink ? PinkLibrary : Library;
   const t = useTranslations("Gift"),
     locale = useLocale();
+  const [order, setOrder] = useState("");
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
   const [lock, chooseLock] = useState("none");
   const [fragment, hash] = useState(""),
@@ -251,8 +253,10 @@ export default function Studio({
             password,
             limited,
             pin,
+            shop.payment.enabled ? order : undefined,
           ));
         if (link.length > 2300) throw Error();
+        setOrder("");
         share(link);
         remember(false);
         copy(false);
@@ -610,7 +614,11 @@ export default function Studio({
             >
               {!fragment && (
                 <>
-                  <small>{t("free")}</small>
+                  <small>
+                    {shop.payment.enabled
+                      ? "৳" + shop.payment.price
+                      : t("free")}
+                  </small>
                   <h1>{title}</h1>
                   <button
                     className="plain change"
@@ -759,9 +767,17 @@ export default function Studio({
                 </label>
               )}
               {!fragment && <p>{hint}</p>}
+              {!fragment && shop.payment.enabled && (
+                <Checkout ready={setOrder} />
+              )}
               <button
                 disabled={
-                  busy || invalidPin || (!fragment && !card.note.trim())
+                  busy ||
+                  invalidPin ||
+                  (!fragment &&
+                    (!card.note.trim() ||
+                      !shop.loaded ||
+                      (shop.payment.enabled && !order)))
                 }
               >
                 {busy ? "…" : t(fragment ? "open" : "generate")}

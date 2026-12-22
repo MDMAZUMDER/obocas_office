@@ -1,0 +1,253 @@
+const reply = (body = {}, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+const phone = (n) => typeof n === "string" && /^01[3-9][0-9]{8}$/.test(n);
+const wallet = (v) => v === "bkash" || v === "nagad";
+const txid = (v) => typeof v === "string" && /^[A-Z0-9]{6,32}$/.test(v);
+const amount = (v) => Number.isSafeInteger(v) && v >= 1 && v <= 25000;
+const now = () => Math.floor(Date.now() / 1000);
+const sql = (db, s, ...args) => db.prepare(s).bind(...args);
+export function validPay(p) {
+  return (
+    p &&
+    typeof p.enabled === "boolean" &&
+    [p.bkash, p.nagad].every((v) => v === "" || phone(v)) &&
+    (amount(p.price) || (!p.enabled && p.price === 0)) &&
+    (!p.enabled || !!(p.bkash || p.nagad)) &&
+    Object.keys(p).length === 4
+  );
+}
+async function digest(key) {
+  return Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+    ),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+async function reconcile(db, owner) {
+  await sql(
+    db,
+    `UPDATE OR IGNORE payment_orders AS o SET paid=unixepoch(),source='app'
+ WHERE owner=? AND paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400 AND EXISTS(
+ SELECT 1 FROM payment_receipts r WHERE r.tx=o.tx AND r.provider=o.provider AND r.receiver=o.receiver
+ AND r.sender=o.sender AND r.amount=o.amount AND r.received BETWEEN o.created AND o.created+3600)`,
+    owner,
+  ).run();
+}
+export async function receipt(req, db) {
+  const key = req.headers.get("Authorization") || "";
+  if (
+    req.method !== "POST" ||
+    !/^Bearer [a-f0-9]{64}$/.test(key) ||
+    req.headers.get("content-type") !== "application/json" ||
+    Number(req.headers.get("content-length") ?? Infinity) > 2048
+  )
+    return reply({}, 403);
+  if (
+    !(await sql(
+      db,
+      "SELECT id FROM payment_device WHERE id=1 AND digest=?",
+      await digest(key.slice(7)),
+    ).first())
+  )
+    return reply({}, 403);
+  const r = await req.json().catch(() => null);
+  if (
+    !r ||
+    !wallet(r.provider) ||
+    !txid(r.tx) ||
+    !phone(r.sender) ||
+    !phone(r.receiver) ||
+    !amount(r.amount) ||
+    r.direction !== "credit" ||
+    !Number.isSafeInteger(r.received) ||
+    r.received > now() + 30 ||
+    r.received < now() - 86400
+  )
+    return reply({}, 400);
+  const active = await sql(
+    db,
+    "SELECT id FROM payment_orders WHERE provider=? AND receiver=? AND amount=? AND created BETWEEN ? AND ? LIMIT 1",
+    r.provider,
+    r.receiver,
+    r.amount,
+    r.received - 3600,
+    r.received,
+  ).first();
+  if (!active) return reply({ accepted: false });
+  await sql(
+    db,
+    "DELETE FROM payment_receipts WHERE received<?",
+    now() - 172800,
+  ).run();
+  const args = [r.provider, r.tx, r.sender, r.receiver, r.amount, r.received];
+  await sql(
+    db,
+    "INSERT OR IGNORE INTO payment_receipts(provider,tx,sender,receiver,amount,received) VALUES(?,?,?,?,?,?)",
+    ...args,
+  ).run();
+  const same = await sql(
+    db,
+    "SELECT tx FROM payment_receipts WHERE provider=? AND tx=? AND sender=? AND receiver=? AND amount=?",
+    ...args.slice(0, 5),
+  ).first();
+  if (!same) return reply({}, 409);
+  const claim = await sql(
+    db,
+    "SELECT owner FROM payment_orders WHERE provider=? AND tx=? AND sender=? AND receiver=? AND amount=? AND created BETWEEN ? AND ? AND paid IS NULL ORDER BY created LIMIT 1",
+    ...args.slice(0, 5),
+    r.received - 3600,
+    r.received,
+  ).first();
+  if (claim) await reconcile(db, claim.owner);
+  return reply({ accepted: true });
+}
+export async function checkout(req, db, owner, config) {
+  if (
+    !owner ||
+    req.method !== "POST" ||
+    req.headers.get("origin") !== new URL(req.url).origin ||
+    req.headers.get("content-type") !== "application/json" ||
+    Number(req.headers.get("content-length") ?? Infinity) > 1024
+  )
+    return reply({}, 403);
+  const body = await req.json().catch(() => null);
+  if (!body || !["start", "status", "claim"].includes(body.action))
+    return reply({}, 400);
+  if (body.action === "start") {
+    await sql(
+      db,
+      "DELETE FROM payment_orders WHERE paid IS NULL AND created<?",
+      now() - 604800,
+    ).run();
+    if (!config?.enabled || !wallet(body.provider) || !config[body.provider])
+      return reply({}, 400);
+    const { provider } = body;
+    await sql(
+      db,
+      `INSERT INTO payment_orders(id,owner,provider,receiver,amount)
+ SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT id FROM payment_orders WHERE owner=? AND used IS NULL AND (paid IS NOT NULL OR (created>=unixepoch()-3600 AND provider=? AND receiver=? AND amount=?)))`,
+      crypto.randomUUID(),
+      owner,
+      provider,
+      config[provider],
+      config.price,
+      owner,
+      provider,
+      config[provider],
+      config.price,
+    ).run();
+  }
+  if (body.action === "claim") {
+    if (!txid(body.tx) || !phone(body.sender) || typeof body.id !== "string")
+      return reply({}, 400);
+    const updated = await sql(
+      db,
+      "UPDATE payment_orders SET tx=?,sender=? WHERE owner=? AND id=? AND paid IS NULL AND created>=unixepoch()-86400",
+      body.tx,
+      body.sender,
+      owner,
+      body.id,
+    ).run();
+    if (!updated.meta.changes) return reply({}, 409);
+  }
+  await reconcile(db, owner);
+  const order = await sql(
+    db,
+    `SELECT id,provider,receiver,amount,tx,sender,created,paid FROM payment_orders
+ WHERE owner=? AND used IS NULL AND (paid IS NOT NULL OR (tx IS NOT NULL AND created>=unixepoch()-86400) OR (created>=unixepoch()-3600 AND amount=? AND ((provider='bkash' AND receiver=?) OR (provider='nagad' AND receiver=?))))
+ ORDER BY (paid IS NOT NULL) DESC,(id=?) DESC,(provider=? AND receiver=? AND amount=?) DESC,created DESC,rowid DESC LIMIT 1`,
+    owner,
+    config?.price || 0,
+    config?.bkash || "",
+    config?.nagad || "",
+    typeof body.id === "string" ? body.id : "",
+    wallet(body.provider) ? body.provider : "",
+    wallet(body.provider) ? config?.[body.provider] || "" : "",
+    config?.price || 0,
+  ).first();
+  return reply({ order: order ?? null });
+}
+export async function staffPay(db, body, actor) {
+  if (!actor) return reply({}, 403);
+  if (body.action === "device") {
+    const key =
+      crypto.randomUUID().replaceAll("-", "") +
+      crypto.randomUUID().replaceAll("-", "");
+    if (body.disable)
+      await sql(db, "DELETE FROM payment_device WHERE id=?", 1).run();
+    else
+      await sql(
+        db,
+        "INSERT OR REPLACE INTO payment_device(id,digest) VALUES(1,?)",
+        await digest(key),
+      ).run();
+    return reply({ key: body.disable ? "" : key });
+  }
+  if (body.action === "verify") {
+    if (
+      typeof body.id !== "string" ||
+      !txid(body.tx) ||
+      !phone(body.sender) ||
+      !amount(body.amount)
+    )
+      return reply({}, 400);
+    const result = await sql(
+      db,
+      "UPDATE OR IGNORE payment_orders SET paid=unixepoch(),source=? WHERE id=? AND tx=? AND sender=? AND amount=? AND owner<>? AND paid IS NULL AND created>=unixepoch()-86400",
+      actor,
+      body.id,
+      body.tx,
+      body.sender,
+      body.amount,
+      actor,
+    ).run();
+    return reply({}, result.meta.changes ? 200 : 409);
+  }
+  const rows = (
+    await sql(
+      db,
+      `SELECT id,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
+ CASE WHEN source='app' THEN 'app' ELSE 'manual' END AS method,owner=? AS self
+ FROM payment_orders WHERE tx IS NOT NULL ORDER BY (paid IS NULL AND created>=unixepoch()-86400) DESC,created DESC LIMIT 100`,
+      actor,
+    ).all()
+  ).results;
+  const totals = await db
+    .prepare(
+      "SELECT count(*) AS count,coalesce(sum(amount),0) AS total FROM payment_orders WHERE paid IS NOT NULL",
+    )
+    .first();
+  return reply({
+    rows,
+    totals,
+    paired: !!(await db
+      .prepare("SELECT id FROM payment_device WHERE id=1")
+      .first()),
+  });
+}
+export async function publish(req, env, owner, store) {
+  const settings = await store(env.DB);
+  if (settings.paused) return reply({}, 503);
+  if (!settings.payment?.enabled) return null;
+  const id = req.headers.get("X-Order");
+  if (!owner || !id) return reply({}, 402);
+  const reservation = crypto.randomUUID();
+  const result = await sql(
+    env.DB,
+    "UPDATE payment_orders SET used=? WHERE id=? AND owner=? AND paid IS NOT NULL AND used IS NULL",
+    reservation,
+    id,
+    owner,
+  ).run();
+  if (!result.meta.changes) return reply({}, 402);
+  return async () =>
+    sql(
+      env.DB,
+      "UPDATE payment_orders SET used=NULL WHERE used=?",
+      reservation,
+    ).run();
+}

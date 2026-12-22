@@ -14,6 +14,7 @@ test("Google gate, verified identity, public recipient, session revocation", asy
     "0004_controls",
     "0005_login",
     "0006_google_identity",
+    "0007_payments",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   const client = "test.apps.googleusercontent.com",

@@ -1,6 +1,7 @@
 "use client";
 import "./panel.css";
 import { TemplateBuilder } from "../templates";
+import { PaymentAdmin } from "../payments";
 import Business from "./business";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
@@ -20,6 +21,7 @@ function Icon({ index }: { index: number }) {
     "M3 4h18v16H3zM3 10h18M10 10v10",
     "M9 4a4 4 0 1 0 .01 0M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M17 15q5 1 5 6",
     "M5 3h14v18l-7-5-7 5z",
+    "M2 5h20v14H2zM2 10h20M6 15h4",
   ];
   return (
     <svg
@@ -108,6 +110,7 @@ export default function Admin() {
     w("Home sections", "হোমপেজ সেকশন", "أقسام الرئيسية"),
     w("Customers", "গ্রাহক", "العملاء"),
     w("Templates", "টেমপ্লেট", "تصاميم"),
+    w("Payments", "পেমেন্ট", "المدفوعات"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -207,6 +210,7 @@ export default function Admin() {
   function field(
     id: Exclude<
       keyof Settings,
+      | "payment"
       | "templates"
       | "guides"
       | "copy"
@@ -345,7 +349,7 @@ export default function Admin() {
                     select={select}
                   />
                 )}
-                {tab < 3 || tab === 5 || tab === 7 ? (
+                {tab < 3 || tab === 5 || tab === 7 || tab === 8 ? (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -353,6 +357,14 @@ export default function Admin() {
                     }}
                   >
                     <fieldset className="sheet" disabled={busy}>
+                      {tab === 8 && (
+                        <PaymentAdmin
+                          secret={key}
+                          config={config.payment}
+                          change={(payment) => edit({ payment })}
+                          revision={revision}
+                        />
+                      )}
                       {tab === 7 && (
                         <TemplateBuilder
                           items={config.templates}

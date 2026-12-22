@@ -1,0 +1,424 @@
+import { useState, useEffect, useRef } from "react";
+import { type Settings, useShop, useCopy } from "./shop";
+type Wallet = "bkash" | "nagad";
+type Order = {
+  id: string;
+  provider: Wallet;
+  receiver: string;
+  amount: number;
+  created: number;
+  sender: string;
+  tx: string;
+  paid: number;
+  used: number;
+  method: string;
+  self: number;
+};
+const names = { bkash: "bKash", nagad: "Nagad" };
+const wallets = ["bkash", "nagad"] as const;
+async function post(data: object, secret?: string) {
+  const r = await fetch(secret ? "/api/shop" : "/api/payments", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(secret ? { "X-Obocas": secret } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw Error();
+  return r.json();
+}
+export function Checkout({ ready }: { ready: (id: string) => void }) {
+  const w = useCopy(),
+    config = useShop().payment;
+  const [order, set] = useState<Order | null>(null),
+    [tx, code] = useState(""),
+    [sender, phone] = useState(""),
+    [busy, wait] = useState(false),
+    [error, fail] = useState(false);
+  const seq = useRef(0);
+  async function run(action: string, provider?: Wallet) {
+    const current = ++seq.current;
+    if (action !== "status") wait(true);
+    try {
+      const { order: o } = await post({
+        action,
+        provider,
+        id: action === "start" ? undefined : order?.id,
+        tx,
+        sender,
+      });
+      if (seq.current !== current) return;
+      set(o);
+      ready(o?.paid ? o.id : "");
+      fail(false);
+      if (!order || o?.id !== order.id) {
+        code(o?.tx || "");
+        phone(o?.sender || "");
+      }
+    } catch {
+      if (current === seq.current) fail(true);
+    } finally {
+      if (current === seq.current) wait(false);
+    }
+  }
+  useEffect(() => {
+    ready("");
+    void run("status");
+    return () => {
+      seq.current++;
+      ready("");
+    };
+  }, []);
+  useEffect(() => {
+    if (!order?.tx || order.paid || busy) return;
+    const timer = setTimeout(() => void run("status"), 6000);
+    return () => clearTimeout(timer);
+  }, [order, busy, error]);
+  const expired = order && Date.now() > 1000 * (order.created + 3600);
+  return (
+    <div className="pay-block">
+      <div className="pay-top">
+        <strong>{w("Payment", "পেমেন্ট", "الدفع")}</strong>
+        <b>৳{order?.amount ?? config.price}</b>
+      </div>
+      {order?.paid ? (
+        <p role="status">
+          ✓{" "}
+          {w(
+            "Payment successful. Create your gift.",
+            "পেমেন্ট সফল। এখন গিফট তৈরি করুন।",
+            "تم الدفع. أنشئ هديتك.",
+          )}
+        </p>
+      ) : (
+        <>
+          <div className="wallets">
+            {wallets.map(
+              (k) =>
+                config[k] && (
+                  <button
+                    type="button"
+                    className="plain"
+                    key={k}
+                    disabled={busy}
+                    aria-pressed={order?.provider === k}
+                    onClick={() => run("start", k)}
+                  >
+                    {names[k]}
+                  </button>
+                ),
+            )}
+          </div>
+          {order && (
+            <>
+              <p>
+                {expired
+                  ? w(
+                      "Time expired. If already sent, enter your ID or contact support. Do not pay twice.",
+                      "সময় শেষ। টাকা পাঠিয়ে থাকলে আইডি দিন বা সাপোর্টে জানান। দ্বিতীয়বার পাঠাবেন না।",
+                      "انتهت المهلة. لا تدفع مرتين. تواصل مع الدعم.",
+                    )
+                  : w(
+                      "Send once within one hour to this personal wallet.",
+                      "এক ঘণ্টার মধ্যে এই পার্সোনাল নম্বরে একবার Send Money করুন।",
+                      "حوّل مرة واحدة خلال ساعة إلى هذه المحفظة الشخصية.",
+                    )}
+              </p>
+              <strong dir="ltr">
+                {names[order.provider]} · {order.receiver}
+              </strong>
+              <label>
+                {w("Sender number", "যে নম্বর থেকে পাঠিয়েছেন", "رقم المرسل")}
+                <input
+                  inputMode="tel"
+                  dir="ltr"
+                  maxLength={11}
+                  value={sender}
+                  placeholder="01XXXXXXXXX"
+                  onChange={(e) =>
+                    phone(
+                      e.target.value
+                        .trim()
+                        .replace(/[০-৯]/g, (d) =>
+                          String(d.charCodeAt(0) - 2534),
+                        ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                TrxID
+                <input
+                  dir="ltr"
+                  maxLength={32}
+                  value={tx}
+                  onChange={(e) => code(e.target.value.trim().toUpperCase())}
+                />
+              </label>
+              <small>
+                {w(
+                  "We store the sender number and ID to verify payment. Never enter a PIN or OTP.",
+                  "যাচাইয়ের জন্য প্রেরকের নম্বর ও আইডি সংরক্ষণ করি। PIN বা OTP দেবেন না।",
+                  "نحفظ رقم المرسل ومعرّف العملية للتحقق. لا تدخل أي رمز سري.",
+                )}
+              </small>
+              <button
+                type="button"
+                disabled={
+                  busy ||
+                  !/^01[3-9][0-9]{8}$/.test(sender) ||
+                  !/^[A-Z0-9]{6,32}$/.test(tx)
+                }
+                onClick={() => run("claim")}
+              >
+                {w("Verify payment", "পেমেন্ট যাচাই করুন", "تحقق من الدفع")}
+              </button>
+              {order.tx && (
+                <p role="status">
+                  {w(
+                    "Awaiting confirmation. Do not resend money.",
+                    "যাচাই চলছে। আবার টাকা পাঠাবেন না।",
+                    "بانتظار التحقق. لا تدفع مرة أخرى.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {error && (
+        <button type="button" className="plain" onClick={() => run("status")}>
+          {w(
+            "Could not verify. Retry",
+            "যাচাই হয়নি। আবার দেখুন",
+            "تعذر التحقق. أعد المحاولة",
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+type Config = Settings["payment"];
+export function PaymentAdmin({
+  config,
+  change,
+  revision,
+  secret,
+}: {
+  config: Config;
+  change: (v: Config) => void;
+  revision: number;
+  secret: string;
+}) {
+  const w = useCopy(),
+    [key, show] = useState(""),
+    [error, fail] = useState(false),
+    [busy, wait] = useState(false);
+  const [data, set] = useState<{
+    rows: Order[];
+    totals: { count: number; total: number };
+    paired: boolean;
+  }>();
+  async function load(action = "payments", extra = {}) {
+    wait(true);
+    fail(false);
+    try {
+      if (action !== "payments") {
+        const r = await post({ action, ...extra }, secret);
+        if (action === "device") show(r.key);
+      }
+      set(await post({ action: "payments" }, secret));
+    } catch {
+      fail(true);
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, [revision]);
+  return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={config.enabled}
+          onChange={(e) => change({ ...config, enabled: e.target.checked })}
+        />
+        {w(
+          "Charge per gift",
+          "প্রতি গিফটে পেমেন্ট চালু করুন",
+          "الدفع لكل هدية",
+        )}
+      </label>
+      <label>
+        {w("Gift price (BDT)", "প্রতি গিফটের মূল্য (৳)", "السعر بالتاكا")}
+        <input
+          type="number"
+          min={config.enabled ? 1 : 0}
+          max={25000}
+          required={config.enabled}
+          value={config.price || ""}
+          onChange={(e) => change({ ...config, price: Number(e.target.value) })}
+        />
+      </label>
+      <div className="business-fields">
+        {wallets.map((k) => (
+          <label key={k}>
+            {names[k]}
+            <input
+              type="tel"
+              placeholder="01XXXXXXXXX"
+              dir="ltr"
+              pattern="01[3-9][0-9]{8}"
+              required={
+                config.enabled && !config[k === "bkash" ? "nagad" : "bkash"]
+              }
+              maxLength={11}
+              value={config[k]}
+              onChange={(e) =>
+                change({ ...config, [k]: e.target.value.trim() })
+              }
+            />
+          </label>
+        ))}
+      </div>
+      <small>
+        {w(
+          "Only use accounts authorized to receive business payments. Check both numbers before publishing.",
+          "ব্যবসায়িক লেনদেনের অনুমতি থাকা নম্বরই দিন। প্রকাশের আগে নম্বর মিলিয়ে নিন।",
+          "استخدم حسابات مصرحاً بها للمدفوعات التجارية فقط.",
+        )}
+      </small>
+      <details>
+        <summary>
+          {w("Connect receiver app", "রিসিভার অ্যাপ সংযোগ", "ربط التطبيق")}{" "}
+          {data?.paired ? "✓" : ""}
+        </summary>
+        <p>
+          {w(
+            "The app key can confirm payments. Only share it with your own trusted device.",
+            "এই কী দিয়ে পেমেন্ট অনুমোদন সম্ভব। শুধু নিজের বিশ্বস্ত ডিভাইসে দিন।",
+            "يمكن لهذا المفتاح تأكيد المدفوعات. استخدم جهازاً موثوقاً فقط.",
+          )}
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            if (
+              confirm(
+                w(
+                  "Replace the app key?",
+                  "নতুন কী তৈরি করবেন? আগেরটি বাতিল হবে।",
+                  "تغيير المفتاح؟",
+                ),
+              )
+            )
+              load("device");
+          }}
+        >
+          {w("Generate key", "অ্যাপ কী তৈরি", "إنشاء مفتاح")}
+        </button>
+        {key && <textarea readOnly dir="ltr" value={key} />}
+        {data?.paired && (
+          <button
+            type="button"
+            className="plain"
+            onClick={() => {
+              if (
+                confirm(
+                  w("Disconnect app?", "সংযোগ বাতিল করবেন?", "قطع الاتصال؟"),
+                )
+              )
+                load("device", { disable: true });
+            }}
+          >
+            {w("Disconnect", "সংযোগ বাতিল", "قطع الاتصال")}
+          </button>
+        )}
+      </details>
+      <div className="pay-block">
+        <div className="pay-top">
+          <strong>
+            {w("Verified payments", "যাচাই করা পেমেন্ট", "مدفوعات مؤكدة")} ·{" "}
+            {data?.totals.count ?? "—"}
+          </strong>
+          <b>৳{data?.totals.total ?? "—"}</b>
+        </div>
+        <button
+          className="plain"
+          disabled={busy}
+          type="button"
+          onClick={() => load()}
+        >
+          {w("Refresh payments", "লেনদেন দেখুন", "تحديث المعاملات")}
+        </button>
+        {error && (
+          <p role="alert">
+            {w(
+              "Check the transaction and retry.",
+              "লেনদেন মিলিয়ে আবার চেষ্টা করুন।",
+              "تحقق من العملية وحاول مجدداً.",
+            )}
+          </p>
+        )}
+        {data?.rows.map((o) => (
+          <details key={o.id}>
+            <summary>
+              {names[o.provider]} · ৳{o.amount} · {o.tx} {o.paid ? "✓" : "…"}
+            </summary>
+            <p dir="ltr">
+              {o.sender} → {o.receiver}
+            </p>
+            <small>
+              {new Date(o.created * 1000).toLocaleString("en-GB", {
+                timeZone: "Asia/Dhaka",
+              })}{" "}
+              · Dhaka
+            </small>
+            {o.paid ? (
+              <p>
+                {o.method} ·{" "}
+                {o.used
+                  ? w("Used", "ব্যবহৃত", "مستخدم")
+                  : w("Paid", "পরিশোধিত", "مدفوع")}
+              </p>
+            ) : (
+              !o.self && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        w(
+                          "Verified in your wallet history?",
+                          "ওয়ালেটের লেনদেন তালিকায় নম্বর, সময়, টাকা ও আইডি মিলিয়েছেন?",
+                          "تحققت من سجل المحفظة؟",
+                        ) +
+                          " " +
+                          o.tx +
+                          " · ৳" +
+                          o.amount,
+                      )
+                    )
+                      load("verify", {
+                        id: o.id,
+                        tx: o.tx,
+                        sender: o.sender,
+                        amount: o.amount,
+                      });
+                  }}
+                >
+                  {w("Confirm receipt", "টাকা পেয়েছি", "تأكيد الاستلام")}
+                </button>
+              )
+            )}
+          </details>
+        ))}
+      </div>
+    </>
+  );
+}

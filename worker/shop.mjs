@@ -1,3 +1,4 @@
+import { validPay, staffPay } from "./payments.mjs";
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
@@ -31,7 +32,11 @@ export async function manage(req, env, actor) {
   const db = env.DB;
   if (req.method === "GET") {
     const settings = await shop(db);
-    if (settings.templates) settings.templates = settings.templates.filter(t=>t.live && !settings.hidden.includes(t.theme));
+    if (settings.templates)
+      settings.templates = settings.templates.filter(
+        (t) => t.live && !settings.hidden.includes(t.theme),
+      );
+    if (!settings.payment?.enabled) delete settings.payment;
     return reply(settings);
   }
   if (!safe(req, 600000) || !env.SUPPORT_DIGEST) return reply({}, 403);
@@ -45,6 +50,8 @@ export async function manage(req, env, actor) {
   ).join("");
   if (hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   const input = await req.json().catch(() => null);
+  if (["payments", "device", "verify"].includes(input?.action))
+    return staffPay(db, input, actor);
   if (["suspend", "restore", "signout"].includes(input?.action)) {
     const { ref, action } = input;
     if (!actor) return reply({}, 403);
@@ -70,16 +77,21 @@ export async function manage(req, env, actor) {
     const { days } = input;
     if (![7, 30, 90].includes(days)) return reply({}, 400);
     // Dhaka calendar days. Group each table before combining daily totals.
-    const today = Math.floor((Date.now()/1000 + 21600)/86400);
-    const start = (today - days + 1)*86400 - 21600;
-    const { results } = await db.prepare(`
+    const today = Math.floor((Date.now() / 1000 + 21600) / 86400);
+    const start = (today - days + 1) * 86400 - 21600;
+    const { results } = await db
+      .prepare(
+        `
       SELECT day, sum(accounts) accounts, sum(saved) saved, sum(reviews) reviews,
              sum(stars) stars, sum(approved) approved FROM (
         SELECT (created+21600)/86400 day, count(*) accounts, 0 saved, 0 reviews, 0 stars, 0 approved FROM members WHERE created>=? GROUP BY day
         UNION ALL SELECT (created+21600)/86400 day, 0,count(*),0,0,0 FROM bookmarks WHERE created>=? GROUP BY day
         UNION ALL SELECT (created+21600)/86400 day, 0,0,count(*),sum(stars),sum(approved) FROM reviews WHERE created>=? GROUP BY day
-      ) GROUP BY day ORDER BY day`).bind(start,start,start).all();
-    return reply({today, rows: results});
+      ) GROUP BY day ORDER BY day`,
+      )
+      .bind(start, start, start)
+      .all();
+    return reply({ today, rows: results });
   }
   if (input?.action === "customers") {
     const { query, page, filter = "all" } = input;
@@ -164,15 +176,33 @@ export async function manage(req, env, actor) {
     )
       return reply({}, 400);
     const templates = input.templates ?? (await shop(db)).templates ?? [];
-    if (!Array.isArray(templates) || templates.length>32 ||
-      !templates.every(t=>t && typeof t.id==="string" && /^t[a-f0-9]{16}$/.test(t.id) &&
-        typeof t.live==="boolean" && theme(t.theme) &&
-        str(t.title,60) && t.title.trim() && str(t.intro,90) &&
-        typeof t.note==="string" && t.note.length<=600 && str(t.note.replace(/\n/g,""),600) &&
-        typeof t.color==="string" && /^#[a-f0-9]{6}$/i.test(t.color) &&
-        Object.keys(t).length===7) ||
-      new Set(templates.map(t=>t.id)).size!==templates.length) return reply({},400);
+    if (
+      !Array.isArray(templates) ||
+      templates.length > 32 ||
+      !templates.every(
+        (t) =>
+          t &&
+          typeof t.id === "string" &&
+          /^t[a-f0-9]{16}$/.test(t.id) &&
+          typeof t.live === "boolean" &&
+          theme(t.theme) &&
+          str(t.title, 60) &&
+          t.title.trim() &&
+          str(t.intro, 90) &&
+          typeof t.note === "string" &&
+          t.note.length <= 600 &&
+          str(t.note.replace(/\n/g, ""), 600) &&
+          typeof t.color === "string" &&
+          /^#[a-f0-9]{6}$/i.test(t.color) &&
+          Object.keys(t).length === 7,
+      ) ||
+      new Set(templates.map((t) => t.id)).size !== templates.length
+    )
+      return reply({}, 400);
+    const payment = input.payment ?? (await shop(db)).payment;
+    if (payment !== undefined && !validPay(payment)) return reply({}, 400);
     const value = JSON.stringify({
+      payment,
       templates,
       guides,
       copy,

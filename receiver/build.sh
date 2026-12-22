@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+sdk="${SDK:?Set SDK to directory containing android-35, android-15 build tools and ecj.jar}"
+bt="$sdk/android-15"
+jar="$sdk/android-35/android.jar"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+java -jar "$sdk/ecj.jar" -1.8 -proc:none -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$work" Setup.java Wallet.java Credit.java
+"$bt/d8" --min-api 30 --lib "$jar" --output "$work" "$work"/com/obocas/receiver/*.class
+"$bt/aapt2" link -I "$jar" --manifest AndroidManifest.xml -o "$work/app.apk"
+(cd "$work" && zip -q app.apk classes.dex)
+"$bt/zipalign" -f 4 "$work/app.apk" "$work/aligned.apk"
+"$bt/apksigner" sign --ks "$KEYSTORE" --ks-pass env:PASS --out "$OUTPUT" "$work/aligned.apk"
+"$bt/apksigner" verify --verbose "$OUTPUT"
