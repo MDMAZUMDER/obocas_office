@@ -626,9 +626,18 @@ test("customer controls", async ({ page }, info) => {
     fullPage: true,
     animations: "disabled",
   });
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.screenshot({ path: info.outputPath("directory.png"), scale: "css", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   page.on("dialog", (dialog) => dialog.accept());
   await customer.getByText("স্থগিত করুন").tap();
+  await expect(customer.locator(".blocked")).toBeVisible();
+  const filter = page.locator(".customers select");
+  await filter.selectOption("suspended");
+  await expect(page.locator(".customers article")).toHaveCount(1);
   await customer.getByText("চালু করুন").tap();
+  await expect(page.locator(".customers")).toContainText("কোনো অ্যাকাউন্ট পাওয়া যায়নি");
+  await filter.selectOption("active");
   await customer.getByText("সব ডিভাইস থেকে লগআউট").tap();
   await expect(page.locator(".customers [role=status]")).toContainText(
     "আপডেট হয়েছে",

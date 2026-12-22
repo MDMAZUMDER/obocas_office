@@ -63,7 +63,8 @@ export async function manage(req, env, actor) {
     return reply({}, result.meta.changes ? 200 : 409);
   }
   if (input?.action === "customers") {
-    const { query, page } = input;
+    const { query, page, filter = "all" } = input;
+    if (!["all", "active", "suspended"].includes(filter)) return reply({}, 400);
     if (
       !str(query, 320) ||
       !Number.isSafeInteger(page) ||
@@ -71,6 +72,7 @@ export async function manage(req, env, actor) {
       page > 1000000
     )
       return reply({}, 400);
+    const state = filter === "all" ? -1 : Number(filter === "suspended");
     const { results } = await db
       .prepare(
         `
@@ -80,11 +82,11 @@ export async function manage(req, env, actor) {
       )
       SELECT ref,created,last_login,email,google_name,age,name,suspended,id=? AS self,
         (SELECT count(*) FROM bookmarks WHERE owner=d.id) AS gifts
-      FROM directory d WHERE instr(lower(coalesce(name,'')||' '||coalesce(google_name,'')||' '||coalesce(email,'')||' '||ref),lower(?))>0
+      FROM directory d WHERE (? = -1 OR suspended = ?) AND instr(lower(coalesce(name,'')||' '||coalesce(google_name,'')||' '||coalesce(email,'')||' '||ref),lower(?))>0
       ORDER BY created DESC,id LIMIT 21 OFFSET ?
     `,
       )
-      .bind(actor || "", query.trim(), page * 20)
+      .bind(actor || "", state, state, query.trim(), page * 20)
       .all();
     return reply({ rows: results.slice(0, 20), more: results.length > 20 });
   }

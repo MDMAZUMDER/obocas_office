@@ -1,4 +1,5 @@
 "use client";
+import "./panel.css";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
 import { useState, useEffect } from "react";
@@ -7,6 +8,33 @@ import { member, type Shelf } from "@/lib/member";
 import { Bar, defaults, useCopy, type Settings } from "../shop";
 import { useTitles } from "../extras";
 
+function Icon({ index }: { index: number }) {
+  const paths = [
+    "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+    "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    "M3 7h18v14H3zM8 7V3h8v4M3 12h18M11 12v2h2v-2",
+    "M3 4h18v13H9l-6 4zM7 9h10M7 13h6",
+    "M12 2a10 10 0 1 0 .01 0M12 6v6l4 2",
+    "M3 4h18v16H3zM3 10h18M10 10v10",
+    "M9 4a4 4 0 1 0 .01 0M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M17 15q5 1 5 6",
+    "M5 3h14v18l-7-5-7 5z",
+  ];
+  return (
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d={paths[index]} />
+    </svg>
+  );
+}
 export default function Admin() {
   const w = useCopy(),
     lang = useLocale(),
@@ -197,41 +225,9 @@ export default function Admin() {
     <div className="studio">
       <Bar route="admin/" />
       <div className="room admin">
-        <h1>{w("Store manager", "সাইট পরিচালনা", "إدارة المتجر")}</h1>
-        {!key ? (
-          <form
-            className="sheet unlock"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const secret = String(new FormData(form).get("secret")).trim();
-              form.reset();
-              manage(secret);
-            }}
-          >
-            <label>
-              {w("Admin key", "অ্যাডমিন কী", "مفتاح الإدارة")}
-              <input
-                type="password"
-                autoComplete="off"
-                required
-                name="secret"
-              />
-            </label>
-            <button disabled={busy}>
-              {w("Open panel", "প্যানেল খুলুন", "فتح اللوحة")}
-            </button>
-          </form>
-        ) : (
-          <>
-            <div className="summary">
-              {Object.entries(counts).map(([k, n]) => (
-                <div key={k}>
-                  <strong>{n}</strong>
-                  {stats[k]}
-                </div>
-              ))}
-            </div>
+        <div className="panel-heading">
+          <h1>{w("Store manager", "সাইট পরিচালনা", "إدارة المتجر")}</h1>
+          {key && (
             <div className="actions">
               <button
                 disabled={busy}
@@ -262,205 +258,272 @@ export default function Admin() {
                 {w("Refresh", "রিফ্রেশ", "تحديث")}
               </button>
             </div>
-            <div className="sections">
-              {tabs.map((label, i) => (
-                <button
-                  className="plain"
-                  key={i}
-                  aria-pressed={tab === i}
-                  onClick={() => {
-                    select(i);
-                    say("");
-                  }}
-                >
-                  {label}
-                </button>
+          )}
+        </div>
+        {!key ? (
+          <form
+            className="sheet unlock"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const secret = String(new FormData(form).get("secret")).trim();
+              form.reset();
+              manage(secret);
+            }}
+          >
+            <label>
+              {w("Admin key", "অ্যাডমিন কী", "مفتاح الإدارة")}
+              <input
+                type="password"
+                autoComplete="off"
+                required
+                name="secret"
+              />
+            </label>
+            <button disabled={busy}>
+              {w("Open panel", "প্যানেল খুলুন", "فتح اللوحة")}
+            </button>
+          </form>
+        ) : (
+          <>
+            <div className="summary">
+              {Object.entries(counts).map(([k, n]) => (
+                <div key={k}>
+                  <Icon
+                    index={
+                      (
+                        {
+                          members: 6,
+                          saved: 7,
+                          reviews: 3,
+                          sessions: 4,
+                        } as Record<string, number>
+                      )[k] ?? 0
+                    }
+                  />
+                  <strong>{n.toLocaleString(lang)}</strong>
+                  {stats[k]}
+                </div>
               ))}
             </div>
-            {tab < 3 || tab === 5 ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  manage(key, "save");
-                }}
-              >
-                <fieldset className="sheet" disabled={busy}>
-                  {tab === 5 && (
-                    <GuideEditor
-                      guides={config.guides}
-                      change={(guides) => edit({ guides })}
-                    />
-                  )}
-                  {tab === 0 && (
-                    <>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={config.paused}
-                          onChange={(e) => edit({ paused: e.target.checked })}
+            <div className="panel-body">
+              {" "}
+              <div className="sections">
+                {tabs.map((label, i) => (
+                  <button
+                    className="plain"
+                    key={i}
+                    aria-pressed={tab === i}
+                    onClick={() => {
+                      select(i);
+                      say("");
+                    }}
+                  >
+                    <Icon index={i} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="panel-content">
+                <h2>{tabs[tab]}</h2>
+                {tab < 3 || tab === 5 ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      manage(key, "save");
+                    }}
+                  >
+                    <fieldset className="sheet" disabled={busy}>
+                      {tab === 5 && (
+                        <GuideEditor
+                          guides={config.guides}
+                          change={(guides) => edit({ guides })}
                         />
-                        {w(
-                          "Pause new gifts",
-                          "নতুন গিফট তৈরি বন্ধ রাখুন",
-                          "إيقاف إنشاء الهدايا",
-                        )}
-                      </label>
-                      <h2>{w("Announcement", "ঘোষণা", "الإعلان")}</h2>
-                      {field("bn", "বাংলা")}
-                      {field("en", "English")}
-                      {field("ar", "العربية")}
-                    </>
-                  )}
-                  {tab === 1 && (
-                    <>
-                      <label>
-                        {w("Featured theme", "প্রথম থিম", "القالب المميز")}
-                        <select
-                          value={config.featured}
-                          onChange={(e) =>
-                            edit({ featured: Number(e.target.value) })
-                          }
-                        >
-                          {titles.map((t, i) => (
-                            <option
-                              disabled={config.hidden.includes(i)}
-                              key={i}
-                              value={i}
-                            >
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <h2>
-                        {w("Visible themes", "দৃশ্যমান থিম", "القوالب الظاهرة")}
-                      </h2>
-                      <div className="checks">
-                        {titles.map((t, i) => (
-                          <label key={i}>
+                      )}
+                      {tab === 0 && (
+                        <>
+                          <label>
                             <input
                               type="checkbox"
-                              checked={!config.hidden.includes(i)}
-                              disabled={config.featured === i}
+                              checked={config.paused}
                               onChange={(e) =>
-                                edit({
-                                  hidden: e.target.checked
-                                    ? config.hidden.filter((n) => n !== i)
-                                    : [...config.hidden, i],
-                                })
+                                edit({ paused: e.target.checked })
                               }
                             />
-                            {t}
+                            {w(
+                              "Pause new gifts",
+                              "নতুন গিফট তৈরি বন্ধ রাখুন",
+                              "إيقاف إنشاء الهدايا",
+                            )}
                           </label>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {tab === 1 && translations(false)}
-                  {tab === 2 && (
-                    <>
-                      {field(
-                        "brand",
-                        w("Business name", "ব্যবসার নাম", "اسم النشاط"),
+                          <h2>{w("Announcement", "ঘোষণা", "الإعلان")}</h2>
+                          {field("bn", "বাংলা")}
+                          {field("en", "English")}
+                          {field("ar", "العربية")}
+                        </>
                       )}
-                      {field("address", w("Address", "ঠিকানা", "العنوان"))}
-                      {field(
-                        "registration",
-                        w(
-                          "Trade licence / DBID",
-                          "ট্রেড লাইসেন্স / DBID",
-                          "الرخصة / DBID",
-                        ),
+                      {tab === 1 && (
+                        <>
+                          <label>
+                            {w("Featured theme", "প্রথম থিম", "القالب المميز")}
+                            <select
+                              value={config.featured}
+                              onChange={(e) =>
+                                edit({ featured: Number(e.target.value) })
+                              }
+                            >
+                              {titles.map((t, i) => (
+                                <option
+                                  disabled={config.hidden.includes(i)}
+                                  key={i}
+                                  value={i}
+                                >
+                                  {t}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <h2>
+                            {w(
+                              "Visible themes",
+                              "দৃশ্যমান থিম",
+                              "القوالب الظاهرة",
+                            )}
+                          </h2>
+                          <div className="checks">
+                            {titles.map((t, i) => (
+                              <label key={i}>
+                                <input
+                                  type="checkbox"
+                                  checked={!config.hidden.includes(i)}
+                                  disabled={config.featured === i}
+                                  onChange={(e) =>
+                                    edit({
+                                      hidden: e.target.checked
+                                        ? config.hidden.filter((n) => n !== i)
+                                        : [...config.hidden, i],
+                                    })
+                                  }
+                                />
+                                {t}
+                              </label>
+                            ))}
+                          </div>
+                        </>
                       )}
-                      {field(
-                        "email",
-                        w("Support email", "সাপোর্ট ইমেইল", "بريد الدعم"),
+                      {tab === 1 && translations(false)}
+                      {tab === 2 && (
+                        <>
+                          {field(
+                            "brand",
+                            w("Business name", "ব্যবসার নাম", "اسم النشاط"),
+                          )}
+                          {field("address", w("Address", "ঠিকানা", "العنوان"))}
+                          {field(
+                            "registration",
+                            w(
+                              "Trade licence / DBID",
+                              "ট্রেড লাইসেন্স / DBID",
+                              "الرخصة / DBID",
+                            ),
+                          )}
+                          {field(
+                            "email",
+                            w("Support email", "সাপোর্ট ইমেইল", "بريد الدعم"),
+                          )}
+                          {field("phone", "WhatsApp (966…)")}
+                          <h2>{w("About", "আমাদের কথা", "نبذة")}</h2>
+                          {field("aboutBn", "বাংলা")}
+                          {field("aboutEn", "English")}
+                          {field("aboutAr", "العربية")}
+                          {translations(true)}
+                        </>
                       )}
-                      {field("phone", "WhatsApp (966…)")}
-                      <h2>{w("About", "আমাদের কথা", "نبذة")}</h2>
-                      {field("aboutBn", "বাংলা")}
-                      {field("aboutEn", "English")}
-                      {field("aboutAr", "العربية")}
-                      {translations(true)}
-                    </>
-                  )}
-                  <button disabled={!dirty}>
-                    {w("Publish changes", "প্রকাশ করুন", "نشر التغييرات")}
-                  </button>
-                </fieldset>
-              </form>
-            ) : tab === 6 ? (
-              <Customers secret={key} />
-            ) : tab === 4 ? (
-              sessions.length ? (
-                sessions.map((s) => (
-                  <div key={s.id} className="sheet">
-                    <strong dir="auto">{s.name}</strong>
-                    <small>
-                      {w("Expires", "মেয়াদ", "الانتهاء")} ·{" "}
-                      {new Date(s.expires * 1000).toLocaleString(lang, {
-                        timeZone: "Asia/Dhaka",
-                      })}{" "}
-                      (Dhaka)
-                    </small>
-                    <button
-                      className="plain"
-                      disabled={busy}
-                      onClick={() =>
-                        confirm(
-                          w(
-                            "End this session?",
-                            "এই সেশন বন্ধ করবেন?",
-                            "إنهاء الجلسة؟",
-                          ),
-                        ) && manage(key, "revoke", s.id)
-                      }
-                    >
-                      {w("End session", "সেশন বন্ধ করুন", "إنهاء الجلسة")}
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p>
-                  {w(
-                    "No other active sessions",
-                    "অন্য সক্রিয় সেশন নেই",
-                    "لا توجد جلسات أخرى",
-                  )}
-                </p>
-              )
-            ) : (
-              box.reviews?.map((r) => (
-                <div className="sheet" key={r.id}>
-                  <strong>{"★".repeat(r.stars)}</strong>
-                  <p dir="auto">{r.message}</p>
-                  <div className="actions">
-                    {!r.approved && (
-                      <button
-                        disabled={busy}
-                        onClick={() => manage(key, "approve", r.id)}
-                      >
-                        {w("Publish", "প্রকাশ", "نشر")}
+                      <button disabled={!dirty}>
+                        {w("Publish changes", "প্রকাশ করুন", "نشر التغييرات")}
                       </button>
-                    )}
-                    <button
-                      disabled={busy}
-                      className="plain"
-                      onClick={() =>
-                        confirm(
-                          w("Remove review?", "রিভিউ সরাবেন?", "حذف المراجعة؟"),
-                        ) && manage(key, "reject", r.id)
-                      }
-                    >
-                      {w("Remove", "সরান", "حذف")}
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-            {tab === 3 && !box.reviews?.length && (
-              <p>{w("Nothing here yet", "এখনও কিছু নেই", "لا يوجد شيء بعد")}</p>
-            )}
+                    </fieldset>
+                  </form>
+                ) : tab === 6 ? (
+                  <Customers secret={key} />
+                ) : tab === 4 ? (
+                  sessions.length ? (
+                    sessions.map((s) => (
+                      <div key={s.id} className="sheet">
+                        <strong dir="auto">{s.name}</strong>
+                        <small>
+                          {w("Expires", "মেয়াদ", "الانتهاء")} ·{" "}
+                          {new Date(s.expires * 1000).toLocaleString(lang, {
+                            timeZone: "Asia/Dhaka",
+                          })}{" "}
+                          (Dhaka)
+                        </small>
+                        <button
+                          className="plain"
+                          disabled={busy}
+                          onClick={() =>
+                            confirm(
+                              w(
+                                "End this session?",
+                                "এই সেশন বন্ধ করবেন?",
+                                "إنهاء الجلسة؟",
+                              ),
+                            ) && manage(key, "revoke", s.id)
+                          }
+                        >
+                          {w("End session", "সেশন বন্ধ করুন", "إنهاء الجلسة")}
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <p>
+                      {w(
+                        "No other active sessions",
+                        "অন্য সক্রিয় সেশন নেই",
+                        "لا توجد جلسات أخرى",
+                      )}
+                    </p>
+                  )
+                ) : (
+                  box.reviews?.map((r) => (
+                    <div className="sheet" key={r.id}>
+                      <strong>{"★".repeat(r.stars)}</strong>
+                      <p dir="auto">{r.message}</p>
+                      <div className="actions">
+                        {!r.approved && (
+                          <button
+                            disabled={busy}
+                            onClick={() => manage(key, "approve", r.id)}
+                          >
+                            {w("Publish", "প্রকাশ", "نشر")}
+                          </button>
+                        )}
+                        <button
+                          disabled={busy}
+                          className="plain"
+                          onClick={() =>
+                            confirm(
+                              w(
+                                "Remove review?",
+                                "রিভিউ সরাবেন?",
+                                "حذف المراجعة؟",
+                              ),
+                            ) && manage(key, "reject", r.id)
+                          }
+                        >
+                          {w("Remove", "সরান", "حذف")}
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+                {tab === 3 && !box.reviews?.length && (
+                  <p>
+                    {w("Nothing here yet", "এখনও কিছু নেই", "لا يوجد شيء بعد")}
+                  </p>
+                )}
+              </div>
+            </div>
           </>
         )}
         <p role="status">{busy ? "…" : status}</p>
