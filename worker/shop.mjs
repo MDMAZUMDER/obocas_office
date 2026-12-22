@@ -39,7 +39,7 @@ export async function manage(req, env, actor) {
     if (!settings.payment?.enabled) delete settings.payment;
     return reply(settings);
   }
-  if (!safe(req, 600000) || !env.SUPPORT_DIGEST) return reply({}, 403);
+  if (!safe(req, 1400000) || !env.SUPPORT_DIGEST) return reply({}, 403);
   const key = req.headers.get("X-Obocas") || "";
   if (!/^[0-9a-f]{64}$/.test(key)) return reply({}, 403);
   const hash = Array.from(
@@ -128,6 +128,34 @@ export async function manage(req, env, actor) {
       .bind(input.item)
       .run();
   } else if (input?.action === "save") {
+    const designs = input.designs ?? {};
+    if (
+      typeof designs !== "object" ||
+      Array.isArray(designs) ||
+      Object.entries(designs).some(
+        ([key, d]) =>
+          !/^(?:[0-9]|1[0-9])$/.test(key) ||
+          !d ||
+          typeof d !== "object" ||
+          Array.isArray(d) ||
+          Object.entries(d).some(([k, v]) => {
+            if (k === "animation" || k === "art") return !theme(v);
+            if (k === "color" || k === "ink")
+              return typeof v !== "string" || !/^#[a-f0-9]{6}$/i.test(v);
+            if (k === "motion")
+              return !["still", "float", "swing", "pulse"].includes(v);
+            if (k === "image")
+              return (
+                typeof v !== "string" ||
+                v.length > 32000 ||
+                !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(v)
+              );
+            if (k === "note") return typeof v !== "string" || v.length > 240;
+            return k !== "intro" || !str(v, 90);
+          }),
+      )
+    )
+      return reply({}, 400);
     const guides = input.guides === undefined ? {} : input.guides;
     if (!validGuides(guides)) return reply({}, 400);
     const copy = input.copy || {};
@@ -202,6 +230,7 @@ export async function manage(req, env, actor) {
     const payment = input.payment ?? (await shop(db)).payment;
     if (payment !== undefined && !validPay(payment)) return reply({}, 400);
     const value = JSON.stringify({
+      designs,
       payment,
       templates,
       guides,

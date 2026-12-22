@@ -1,3 +1,4 @@
+import { useShop } from "./shop";
 import { type ReactNode } from "react";
 const cream = "#fff8e6",
   rose = "#ea526b",
@@ -491,10 +492,36 @@ function shape(id: number): ReactNode {
       );
   }
 }
-export function Drawing({ id, level = 3 }: { id: number; level?: number }) {
+export function Drawing({
+  id,
+  level = 3,
+  opening = false,
+}: {
+  id: number;
+  level?: number;
+  opening?: boolean;
+}) {
+  const d = useShop().designs[id];
+  const art = opening ? (d?.animation ?? id) : (d?.art ?? id);
+  const motion = d?.motion ? " gift-" + d.motion : "";
+  if (d?.image)
+    return (
+      <img alt="" className={"drawing original-photo" + motion} src={d.image} />
+    );
+  return <Illustration id={art} level={level} motion={motion} />;
+}
+function Illustration({
+  id,
+  level,
+  motion,
+}: {
+  id: number;
+  level: number;
+  motion: string;
+}) {
   return (
     <svg
-      className={"drawing image" + id + " level" + level}
+      className={"drawing image" + id + " level" + level + motion}
       viewBox="0 0 240 170"
       fill="none"
       aria-hidden="true"

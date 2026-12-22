@@ -1140,3 +1140,41 @@ test("digital gift catalog edits prices and creates a design", async ({
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText("255");
 });
+
+test("direct design editor for every original gift", async ({ page }) => {
+  test.setTimeout(90000);
+  const staff = await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input").fill(staff);
+  await page.locator(".unlock button").tap();
+  await page.locator(".sections button").nth(9).tap();
+  const phone = page.locator(".look-phone");
+  for (let i = 0; i < 20; i++) {
+    await page.locator(".gift-grid button").nth(i).click();
+    await page.locator("[name=originalIntro]").fill("Hello " + i);
+    await expect(phone.locator("h2")).toHaveText("Hello " + i);
+    await page.locator("[name=animation]").selectOption("1");
+    await expect(phone.locator(".image1")).toHaveCount(1);
+    if (i === 0) {
+      await page
+        .locator(".look-fields input[type=file]")
+        .setInputFiles({
+          name: "card.png",
+          mimeType: "image/png",
+          buffer: await phone.screenshot(),
+        });
+      await expect(phone.locator("img")).toBeVisible();
+      await phone.locator(".reveal-control").tap();
+      await expect(phone.locator("h3")).toBeVisible();
+      await fit(page);
+    }
+    await page.getByText("সব গিফট", { exact: true }).click();
+  }
+  await page.locator(".sheet > button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  const looks = await page.evaluate(
+    async () => (await (await fetch("/api/shop")).json()).designs,
+  );
+  expect(Object.keys(looks)).toHaveLength(20);
+  expect(looks[0].image).toMatch(/^data:image\/jpeg/);
+});

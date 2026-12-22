@@ -1518,3 +1518,12 @@ body .studio {
     display: none;
   }
 }
+img.drawing.original-photo{object-fit:contain;max-width:100%;max-height:240px;border-radius:16px}
+@keyframes presentFloat{50%{translate:0 -7px}}
+@keyframes presentPulse{50%{scale:.91}}
+@keyframes presentSwing{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+@media(prefers-reduced-motion:no-preference){
+.drawing.gift-float{animation:presentFloat 2.6s infinite ease-in-out!important}
+.drawing.gift-pulse{animation:presentPulse 1.8s infinite ease-in-out!important}
+.drawing.gift-swing{animation:presentSwing 2.4s infinite ease-in-out!important}}
+.drawing.gift-still,.drawing.gift-still *{animation:none!important}

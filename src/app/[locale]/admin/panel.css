@@ -658,3 +658,116 @@
   height: 110px;
   object-fit: contain;
 }
+.look-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 44%);
+  gap: 24px;
+  align-items: start;
+}
+.look-editor aside {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 12px;
+  text-align: center;
+  color: #94214e;
+  min-width: 0;
+}
+.look-fields {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.look-fields input[type="color"] {
+  width: 100%;
+  height: 48px;
+  padding: 4px;
+}
+.admin .look-phone.art {
+  border: 6px solid #312334;
+  border-radius: 32px;
+  width: min(100%, 290px);
+  height: min(62vh, 535px);
+  min-height: 0;
+  padding: 14px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  box-shadow: 0 12px 30px #78204e20;
+  overflow-wrap: anywhere;
+}
+.admin .look-phone .drawing {
+  width: 100%;
+  height: auto;
+  max-height: 175px;
+}
+.admin .look-phone .opening h2 {
+  font-size: 21px;
+}
+.admin .look-phone button.reveal-control {
+  padding: 0;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 800px) {
+  .look-editor {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .look-editor aside {
+    position: static;
+  }
+  .admin .look-phone.art {
+    height: 435px;
+  }
+  .look-fields {
+    max-height: 55vh;
+    overflow: auto;
+    padding: 4px;
+  }
+}
+@media (max-width: 800px) and (min-height: 590px) {
+  .look-editor aside {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff9fc;
+    padding: 6px;
+    border-radius: 18px;
+    gap: 4px;
+  }
+  .admin .look-phone.art {
+    width: min(100%, 208px);
+    height: 36svh;
+    border-width: 4px;
+    padding: 8px;
+    border-radius: 22px;
+  }
+  .admin .look-phone .drawing {
+    max-height: 15svh;
+  }
+  .admin .look-phone .opening h2 {
+    font-size: 16px;
+    margin: 4px;
+  }
+  .admin .look-phone .opening {
+    min-height: 0;
+    padding: 0;
+    gap: 4px;
+  }
+  .look-fields {
+    max-height: none;
+    overflow: visible;
+  }
+  .look-fields :is(input, textarea, select, button) {
+    scroll-margin-top: calc(36svh + 110px);
+  }
+}

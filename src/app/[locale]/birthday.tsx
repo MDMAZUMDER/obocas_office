@@ -1,5 +1,5 @@
 "use client";
-import { useShop } from "./shop";
+import { paperStyle, useShop } from "./shop";
 import { useState } from "react";
 import { Opening, useSample } from "./opening";
 import { Drawing } from "./illustrations";
@@ -135,7 +135,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             "قالب قابل للتخصيص",
           )}
         </div>
-        {id === 0 ? (
+        {id === 0 && !config.designs[0] ? (
           <>
             <h1>
               {w("Birthday", "জন্মদিনের", "عيد ميلاد")}
@@ -165,7 +165,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           ✧　{w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　<span>→</span>
         </button>
       </div>
-      {id === 0 ? (
+      {id === 0 && !config.designs[0] ? (
         <div className="showcase">
           <div className="sprinkles" aria-hidden="true">
             {["♥", "✦", "♥", "★", "★", "♥", "♥", "♥", "✦", "✦", "♥"].map(
@@ -244,7 +244,11 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           </div>
         </div>
       ) : (
-        <div className="featured-paper" key={id}>
+        <div
+          style={paperStyle(config.designs[id])}
+          className="featured-paper"
+          key={id}
+        >
           <div className="stamp" aria-hidden="true">
             obocas.com　·　{String(id + 1).padStart(2, "0")}
           </div>

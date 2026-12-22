@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useLocale } from "next-intl";
+import { useShop } from "./shop";
 import { Drawing } from "./illustrations";
 
 const captions = [
@@ -62,11 +63,16 @@ const phrases = [
 export function useScene() {
   const locale = useLocale();
   const n = locale === "bn" ? 1 : locale === "ar" ? 2 : 0;
-  return (id: number) => ({
-    action: captions[id][n],
-    phrase: phrases[id][n],
-    total: [0, 2, 4, 5, 6, 9, 10, 15, 18].includes(id) ? 3 : 1,
-  });
+  const { designs } = useShop();
+  return (original: number) => {
+    const d = designs[original],
+      id = d?.animation ?? original;
+    return {
+      action: captions[id][n],
+      phrase: d?.intro || phrases[id][n],
+      total: [0, 2, 4, 5, 6, 9, 10, 15, 18].includes(id) ? 3 : 1,
+    };
+  };
 }
 export function Opening({
   id,
@@ -86,7 +92,8 @@ export function Opening({
   const latest = useRef(onReveal);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const consumed = useRef(false);
-  const canSlide = [5, 7, 12].includes(id);
+  const d = useShop().designs[id];
+  const canSlide = [5, 7, 12].includes(d?.animation ?? id);
   useEffect(() => {
     latest.current = onReveal;
   }, [onReveal]);
@@ -106,7 +113,9 @@ export function Opening({
   return (
     <div className={"opening" + (finished ? " finale" : "")}>
       {recipient && <small dir="auto">{recipient}</small>}
-      <h2 dir="auto">{intro || scene.phrase}</h2>
+      <h2 style={{ color: d?.ink }} dir="auto">
+        {intro || scene.phrase}
+      </h2>
       <button
         type="button"
         disabled={finished}
@@ -135,7 +144,7 @@ export function Opening({
           consumed.current = false;
         }}
       >
-        <Drawing id={id} level={step} />
+        <Drawing opening id={id} level={step} />
         <span className="reveal-label" aria-live="polite">
           {scene.action}
           {scene.total > 1 && (
@@ -254,7 +263,8 @@ const messages = [
 ];
 export function useSample() {
   const lang = useLocale();
-  return (id: number) => sampleFor(lang, id);
+  const { designs } = useShop();
+  return (id: number) => designs[id]?.note || sampleFor(lang, id);
 }
 export function sampleFor(lang: string, id: number) {
   return messages[id][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];

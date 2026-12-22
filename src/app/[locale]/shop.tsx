@@ -15,7 +15,28 @@ export type Template = {
   color: string;
   live: boolean;
 };
+export type Look = {
+  animation?: number;
+  art?: number;
+  color?: string;
+  ink?: string;
+  intro?: string;
+  note?: string;
+  image?: string;
+  motion?: "still" | "float" | "swing" | "pulse";
+};
+export function paperStyle(d?: Look) {
+  return d
+    ? {
+        background: d.color
+          ? "linear-gradient(145deg," + d.color + ",#fff 105%)"
+          : undefined,
+        color: d.ink,
+      }
+    : undefined;
+}
 export const defaults = {
+  designs: {} as Record<string, Look>,
   templates: [] as Template[],
   payment: {
     prices: {} as Record<string, number>,
@@ -43,7 +64,7 @@ export const defaults = {
   aboutAr: "",
 };
 export type Settings = typeof defaults;
-const Context = createContext({ ...defaults, loaded: false });
+export const Context = createContext({ ...defaults, loaded: false });
 export const useShop = () => useContext(Context);
 export function Store({ children }: { children: React.ReactNode }) {
   const [value, set] = useState({ ...defaults, loaded: false });

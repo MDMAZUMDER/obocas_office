@@ -1,6 +1,6 @@
 "use client";
 import { TemplateShelf } from "./templates";
-import { useShop, type Template } from "./shop";
+import { paperStyle, useShop, type Template } from "./shop";
 import { useLocale } from "next-intl";
 import { useEffect, useState, useRef } from "react";
 import type { Card } from "@/lib/card";
@@ -28,6 +28,7 @@ export function useTitles() {
 export function Library({ select }: { select: (n: number) => void }) {
   const w = useWords(),
     titles = useTitles();
+  const looks = useShop().designs;
   const sample = useSample();
   const scene = useScene(),
     [revealed, reveal] = useState(false);
@@ -230,11 +231,7 @@ export function Library({ select }: { select: (n: number) => void }) {
           titles[i].toLowerCase().includes(query.trim().toLowerCase()),
         ) && (
           <p>
-            {w(
-              "No matching gifts",
-              "এই নামে থিম পাওয়া যায়নি",
-              "لا توجد نتائج",
-            )}
+            {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
           </p>
         )}
         <GiftGuide />
@@ -307,7 +304,7 @@ export function Library({ select }: { select: (n: number) => void }) {
             }}
             onClose={() => show(-1)}
           >
-            <div className={"art theme" + demo}>
+            <div style={paperStyle(looks[demo])} className={"art theme" + demo}>
               <button
                 className="plain"
                 aria-label={w("Close", "বন্ধ করুন", "إغلاق")}
@@ -626,8 +623,7 @@ export function Story({ card }: { card: Card }) {
             "My favourite person",
             "আমার সবচেয়ে প্রিয় মানুষ",
             "أغلى شخص عندي",
-          )}{" "}
-          · {card.from}
+          )} · {card.from}
         </article>
       )}
     </div>
@@ -754,6 +750,7 @@ export function PinkLibrary({
   const store = useShop();
   const w = useWords(),
     titles = useTitles();
+  const looks = useShop().designs;
   const sample = useSample();
   const scene = useScene(),
     [revealed, reveal] = useState(false);
@@ -913,6 +910,7 @@ export function PinkLibrary({
               <article className={"gift-product theme" + i} key={i}>
                 <button
                   type="button"
+                  style={paperStyle(looks[i])}
                   className="plain tile"
                   aria-label={w("Preview", "দেখুন", "معاينة") + " " + titles[i]}
                   onClick={preview}
@@ -1036,7 +1034,7 @@ export function PinkLibrary({
           }}
           onClose={() => show(-1)}
         >
-          <div className={"art theme" + demo}>
+          <div style={paperStyle(looks[demo])} className={"art theme" + demo}>
             <button
               className="plain"
               aria-label={w("Close", "বন্ধ করুন", "إغلاق")}

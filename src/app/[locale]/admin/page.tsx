@@ -213,6 +213,7 @@ export default function Admin() {
   function field(
     id: Exclude<
       keyof Settings,
+      | "designs"
       | "payment"
       | "templates"
       | "guides"

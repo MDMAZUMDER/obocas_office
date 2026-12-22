@@ -1,6 +1,6 @@
 "use client";
 import { Checkout } from "./payments";
-import { Bar, Foot, useShop, type Template } from "./shop";
+import { paperStyle, Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
 import { Banner, jump } from "./home";
@@ -116,7 +116,7 @@ export default function Studio({
           "linear-gradient(145deg," + card.design.color + "44,#fff 78%)",
         borderColor: card.design.color,
       }
-    : undefined;
+    : paperStyle(shop.designs[card.theme]);
   const pin = fragment ? fragment.startsWith("n") : lock === "pin";
   const needsPassword =
     fragment.startsWith("p1.") || fragment.startsWith("k") || pin;
@@ -177,7 +177,11 @@ export default function Studio({
             color: template.color,
           }
         : undefined,
-      note: prev.note || template?.note || "",
+      note:
+        prev.note ||
+        template?.note ||
+        (!template && shop.designs[theme]?.note) ||
+        "",
     }));
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
@@ -211,11 +215,7 @@ export default function Studio({
   async function chooseTheme(theme: number, template?: Template) {
     if (shop.paused || shop.hidden.includes(theme)) {
       window.alert(
-        w(
-          "Creation is paused.",
-          "আপাতত গিফট তৈরি বন্ধ।",
-          "الإنشاء متوقف مؤقتاً",
-        ),
+        w("Creation is paused.", "আপাতত গিফট তৈরি বন্ধ।", "الإنشاء متوقف مؤقتاً"),
       );
       return;
     }
@@ -344,7 +344,7 @@ export default function Studio({
       >
         {fragment && !opened ? (
           <Parcel />
-        ) : card.theme === 0 ? (
+        ) : card.theme === 0 && !shop.designs[0] ? (
           <Bear party={opened} />
         ) : (
           <Drawing id={card.theme} />
@@ -357,8 +357,20 @@ export default function Studio({
             key={"message-" + card.theme}
           >
             <small>{card.to || t("to")}</small>
-            <h2>{title}</h2>
-            <p className="letter" dir="auto">
+            <h2
+              style={{
+                color: card.design ? undefined : shop.designs[card.theme]?.ink,
+              }}
+            >
+              {title}
+            </h2>
+            <p
+              style={{
+                color: card.design ? undefined : shop.designs[card.theme]?.ink,
+              }}
+              className="letter"
+              dir="auto"
+            >
               {card.note || t("placeholder")}
             </p>
             <strong>
@@ -487,11 +499,7 @@ export default function Studio({
                 >
                   {testing
                     ? w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")
-                    : w(
-                        "Try the opening",
-                        "গিফট খুলে দেখুন",
-                        "جرّب فتح الهدية",
-                      )}
+                    : w("Try the opening", "গিফট খুলে দেখুন", "جرّب فتح الهدية")}
                 </button>
               </aside>
             </>

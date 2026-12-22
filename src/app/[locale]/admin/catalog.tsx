@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
+import Editor from "./design";
+import { Context } from "../shop";
 import { Drawing } from "../illustrations";
 import { TemplateBuilder } from "../templates";
 import { useCopy, type Settings } from "../shop";
@@ -81,57 +83,72 @@ export default function Catalog({
             />
           ) : (
             <>
-              <div
-                className="gift-art"
-                style={{ background: item.color + "55" }}
-              >
-                <Drawing id={item.theme} />
-              </div>
-              {["bn", "en", "ar"].map((l, i) => {
-                const key = l + "-theme-" + id;
-                return (
-                  <label key={l}>
-                    {["বাংলা", "English", "العربية"][i]}
+              <Context.Provider value={{ ...config, loaded: true }}>
+                <Editor
+                  key={id}
+                  id={item.theme}
+                  title={item.title}
+                  titles={titles}
+                  change={(d) => {
+                    const designs = { ...config.designs };
+                    if (d) designs[id] = d;
+                    else delete designs[id];
+                    edit({ designs });
+                  }}
+                >
+                  {["bn", "en", "ar"].map((l, i) => {
+                    const key = l + "-theme-" + id;
+                    return (
+                      <label key={l}>
+                        {["বাংলা", "English", "العربية"][i]}
+                        <input
+                          name={key}
+                          dir="auto"
+                          maxLength={42}
+                          placeholder={
+                            l === lang
+                              ? titles[item.theme]
+                              : w("Default", "ডিফল্ট", "افتراضي")
+                          }
+                          value={copy[key] || ""}
+                          onChange={(e) =>
+                            edit({ copy: { ...copy, [key]: e.target.value } })
+                          }
+                        />
+                      </label>
+                    );
+                  })}
+                  <label>
                     <input
-                      name={key}
-                      dir="auto"
-                      maxLength={42}
-                      placeholder={
-                        l === lang
-                          ? titles[item.theme]
-                          : w("Default", "ডিফল্ট", "افتراضي")
-                      }
-                      value={copy[key] || ""}
+                      type="checkbox"
+                      disabled={item.theme === config.featured}
+                      checked={!hidden.includes(item.theme)}
                       onChange={(e) =>
-                        edit({ copy: { ...copy, [key]: e.target.value } })
+                        edit({
+                          hidden: e.target.checked
+                            ? hidden.filter((n) => n !== item.theme)
+                            : [...hidden, item.theme],
+                        })
                       }
                     />
+                    {w("Visible in store", "সাইটে দেখান", "عرض في المتجر")}
                   </label>
-                );
-              })}
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={item.theme === config.featured}
-                  checked={!hidden.includes(item.theme)}
-                  onChange={(e) =>
-                    edit({
-                      hidden: e.target.checked
-                        ? hidden.filter((n) => n !== item.theme)
-                        : [...hidden, item.theme],
-                    })
-                  }
-                />
-                {w("Visible in store", "সাইটে দেখান", "عرض في المتجر")}
-              </label>
-              <button
-                type="button"
-                className="plain"
-                disabled={templates.length >= 32 || hidden.includes(item.theme)}
-                onClick={() => add(item.theme, item.title, item.color)}
-              >
-                {w("Create a variation", "এই ডিজাইনে নতুন গিফট", "إنشاء نسخة")}
-              </button>
+                  <button
+                    type="button"
+                    className="plain"
+                    disabled={
+                      templates.length >= 32 || hidden.includes(item.theme)
+                    }
+                    onClick={() => add(item.theme, item.title, item.color)}
+                  >
+                    {w(
+                      "Create a variation",
+                      "এই ডিজাইনে নতুন গিফট",
+                      "إنشاء نسخة",
+                    )}
+                  </button>
+                </Editor>
+              </Context.Provider>{" "}
             </>
           )}
         </>
@@ -167,9 +184,14 @@ export default function Catalog({
               >
                 <span
                   className="gift-art"
-                  style={{ background: g.color + "55" }}
+                  style={{
+                    background:
+                      config.designs[g.theme]?.color || g.color + "55",
+                  }}
                 >
-                  <Drawing id={g.theme} />
+                  <Context.Provider value={{ ...config, loaded: true }}>
+                    <Drawing id={g.theme} />
+                  </Context.Provider>
                 </span>
                 <strong dir="auto">{g.title}</strong>
                 <small>
