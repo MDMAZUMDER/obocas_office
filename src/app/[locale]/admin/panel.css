@@ -147,28 +147,104 @@
   animation: none;
   transform: none;
   outline: none;
-  padding: 20px;
+  padding: 0;
   background: white;
   border: 1px solid #efdee7;
   box-shadow: 0 6px 24px #79225407;
   border-radius: 21px;
 }
+
+.admin .directory-search .lookup {
+  display: block;
+  position: relative;
+}
+.admin .lookup svg {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 15px;
+  transform: translateY(-50%);
+  color: #a83c68;
+  pointer-events: none;
+}
+.admin .lookup input[type="search"] {
+  padding-inline-start: 43px;
+}
+.admin .directory-empty {
+  text-align: center;
+  background: white;
+  padding: 22px;
+  border-radius: 18px;
+}
+.admin .customers details[open] {
+  box-shadow: 0 0 0 1px #ed91b6;
+  border-radius: 20px;
+}
 .admin .client-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) 130px 110px 110px auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  padding: 16px 18px;
+  color: #42324d;
   font-size: 14px;
-  color: #726175;
+  line-height: 1.5;
+  border-radius: 20px;
 }
-.admin .client-head strong {
-  color: #37233b;
-  font-size: 20px;
+.admin .client-head:hover,
+.admin details[open] > .client-head {
+  background: #fff8fb;
 }
-.admin .client-head code {
-  margin-inline-start: 6px;
-  color: #765669;
-  font-size: 12px;
+.admin .client-head::-webkit-details-marker {
+  display: none;
+}
+.admin .person strong {
+  display: block;
+  font-size: 18px;
+}
+.admin .person > span,
+.admin .client-activity > span {
+  display: block;
+  color: #7a687e;
+  font-size: 13px;
+}
+.admin .person > span {
+  unicode-bidi: isolate;
+}
+.admin .client-head > b {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: center;
+  white-space: nowrap;
+}
+.admin .client-head > b:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  background: currentColor;
+}
+.admin .gift-total {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #99305b;
+  font-weight: 600;
+}
+.admin .expand-person {
+  color: #90627b;
+}
+.admin details[open] .expand-person {
+  transform: rotate(180deg);
+}
+.admin .person-detail {
+  padding: 0 16px 14px;
+}
+.admin .person-detail p {
+  margin: 8px 0 0;
+  font-size: 14px;
 }
 .admin .monogram {
   display: grid;
@@ -196,7 +272,7 @@
 }
 .admin .client-facts {
   display: grid;
-  grid-template-columns: 1fr 0.6fr 1.65fr 1fr;
+  grid-template-columns: 1.25fr 1fr 0.6fr 1.55fr;
   gap: 12px;
   margin-top: 16px;
   padding: 14px 18px;
@@ -214,8 +290,9 @@
   margin-bottom: 3px;
 }
 .admin .customer-tools {
+  padding: 0 16px 16px;
+  margin-top: 0;
   justify-content: flex-end;
-  margin-top: 14px;
 }
 .admin .customer-tools button:is(.plain, :not(.plain)) {
   font-size: 14px;
@@ -294,20 +371,6 @@
   }
   .admin .directory-search {
     grid-template-columns: 1fr;
-  }
-  .admin .customers article {
-    padding: 14px;
-  }
-  .admin .client-head {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px 12px;
-  }
-  .admin .client-head > b {
-    grid-column: 2;
-    justify-self: start;
-  }
-  .admin .client-head code {
-    margin: 0;
   }
   .admin .client-facts {
     grid-template-columns: 1fr 1fr;
@@ -452,5 +515,57 @@
   }
   .admin .report-head button {
     padding: 8px 12px;
+  }
+}
+
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1080px) {
+  .admin .client-head {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 7px 10px;
+    padding: 14px;
+  }
+  .admin .client-head .monogram {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .admin .person {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .admin .client-head > b {
+    grid-column: 1/3;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+  .admin .expand-person {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .admin .gift-total {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 13px;
+  }
+  .admin .client-activity {
+    grid-column: 1/-1;
+    grid-row: 3;
+    font-size: 13px;
+    color: #74617a;
+  }
+  .admin .client-activity > span {
+    display: inline;
+  }
+  .admin .client-facts {
+    grid-template-columns: 1fr 1fr;
+    padding: 10px;
+  }
+  .admin .client-facts code {
+    font-size: 12px;
   }
 }

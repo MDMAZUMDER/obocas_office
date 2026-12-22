@@ -354,10 +354,12 @@ async function signed(page, customer = false) {
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
     const id = randomBytes(32).toString("hex");
-    db.prepare("INSERT INTO members(id) VALUES(?)").run(id);
+    db.prepare(
+      "INSERT INTO members(id,email,last_login) VALUES(?,?,unixepoch()-3600)",
+    ).run(id, "rumi@example.com");
     db.prepare("INSERT INTO gift_profiles(owner,value) VALUES(?,?)").run(
       id,
-      JSON.stringify({ name: "Rumi" }),
+      JSON.stringify({ name: "Rumi", age: 26 }),
     );
   }
   const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -616,6 +618,13 @@ test("customer controls", async ({ page }, info) => {
     .locator(".customers article")
     .filter({ hasText: "Rumi" });
   await expect(customer).toBeVisible();
+  await expect(customer.locator(".customer-tools")).toBeHidden();
+  await customer.locator("summary").tap();
+  await expect(customer.locator(".client-facts")).toContainText("২৬");
+  await expect(customer.locator("summary")).toContainText("rumi@example.com");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await fit(page);
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page
       .locator(".customers article")
@@ -642,11 +651,13 @@ test("customer controls", async ({ page }, info) => {
   const filter = page.locator(".customers select");
   await filter.selectOption("suspended");
   await expect(page.locator(".customers article")).toHaveCount(1);
+  await customer.locator("summary").tap();
   await customer.getByText("চালু করুন").tap();
   await expect(page.locator(".customers")).toContainText(
     "কোনো অ্যাকাউন্ট পাওয়া যায়নি",
   );
   await filter.selectOption("active");
+  await customer.locator("summary").tap();
   await customer.getByText("সব ডিভাইস থেকে লগআউট").tap();
   await expect(page.locator(".customers [role=status]")).toContainText(
     "আপডেট হয়েছে",
