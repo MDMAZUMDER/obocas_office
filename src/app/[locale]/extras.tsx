@@ -926,6 +926,7 @@ export function PinkLibrary({
                       ♥ {w("Featured", "বিশেষ পছন্দ", "مختار")}
                     </b>
                   )}
+                  <GiftBackdrop id={i} />
                   <Cover id={i} />
                 </button>
                 <div className="product-heading">

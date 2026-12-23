@@ -1,8 +1,9 @@
 "use client";
-import { paperStyle, useShop } from "./shop";
+import { useShop } from "./shop";
 import { useState } from "react";
-import { Opening, useSample } from "./opening";
-import { Drawing } from "./illustrations";
+import { useLocale } from "next-intl";
+import { editions, lines } from "./editions";
+import { Art } from "./atelier";
 import { useWords, useTitles } from "./extras";
 
 export function Bear({ party = false }: { party?: boolean }) {
@@ -105,13 +106,16 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
   const w = useWords(),
     [step, go] = useState(0);
   const config = useShop(),
-    active = Array.from({ length: 20 }, (_, i) => i).filter(
+    active = Array.from({ length: editions.length }, (_, i) => i).filter(
       (i) => !config.hidden.includes(i),
     );
   const [choice, pick] = useState<number | null>(null),
     id = choice !== null && active.includes(choice) ? choice : config.featured,
     titles = useTitles(),
-    sample = useSample();
+    story = lines(id, useLocale()),
+    look = config.designs[id],
+    classic = id === 0 && !look,
+    sample = look?.intro || story[1];
   function turn(direction: number) {
     pick(
       active[(active.indexOf(id) + active.length + direction) % active.length],
@@ -135,7 +139,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             "قالب قابل للتخصيص",
           )}
         </div>
-        {id === 0 && !config.designs[0] ? (
+        {classic ? (
           <>
             <h1>
               {w("Birthday", "জন্মদিনের", "عيد ميلاد")}
@@ -153,7 +157,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
         ) : (
           <div className="featured-copy" aria-live="polite">
             <h1>{titles[id]}</h1>
-            <p>“{sample(id)}”</p>
+            <p>“{sample}”</p>
           </div>
         )}
         <ul>
@@ -165,8 +169,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           ✧　{w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　<span>→</span>
         </button>
       </div>
-      {id === 0 && !config.designs[0] ? (
-        <div className="showcase">
+      <div className="showcase" key={id}>
           <div className="sprinkles" aria-hidden="true">
             {["♥", "✦", "♥", "★", "★", "♥", "♥", "♥", "✦", "✦", "♥"].map(
               (v, i) => (
@@ -181,11 +184,11 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
               <Dots />
             </div>
             <div className="moment" key={step} aria-live="polite">
-              <Bear party={step !== 0} />
+              {classic ? <Bear party={step !== 0} /> : <Art id={look?.art ?? id} photo={look?.image} phase={step} />}
               <small>
                 {
                   [
-                    intro,
+                    classic ? intro : titles[id],
                     w(
                       "A little note for you",
                       "তোমার জন্য চিঠি",
@@ -198,13 +201,13 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
               <h2>
                 {
                   [
-                    w(
+                    classic ? w(
                       "I hope you will like it",
                       "আশা করি তোমার ভালো লাগবে",
                       "أتمنى أن تنال إعجابك",
-                    ),
+                    ) : sample,
                     w("Ready to open it?", "খুলে দেখবে?", "هل أنت مستعد؟"),
-                    w("Happy birthday!", "শুভ জন্মদিন!", "عيد ميلاد سعيد!"),
+                    classic ? w("Happy birthday!", "শুভ জন্মদিন!", "عيد ميلاد سعيد!") : story[3],
                   ][step]
                 }
               </h2>
@@ -243,31 +246,6 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             </div>
           </div>
         </div>
-      ) : (
-        <div
-          style={paperStyle(config.designs[id])}
-          className="featured-paper"
-          key={id}
-        >
-          <div className="stamp" aria-hidden="true">
-            obocas.com　·　{String(id + 1).padStart(2, "0")}
-          </div>
-          {step === 0 ? (
-            <Opening id={id} onReveal={() => go(1)} />
-          ) : (
-            <>
-              <Drawing id={id} />
-              <article>
-                <h2>{titles[id]}</h2>
-                <p>{sample(id)}</p>
-              </article>
-              <button className="plain repeat" onClick={() => go(0)}>
-                {w("Play again", "আবার দেখুন", "إعادة العرض")}
-              </button>
-            </>
-          )}
-        </div>
-      )}
       <div className="issue-nav">
         <button
           type="button"

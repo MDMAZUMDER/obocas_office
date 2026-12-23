@@ -145,8 +145,8 @@ for (const lang of locales)
     for (const selector of [
       ".drawer-toggle",
 
-      ".premiere .make",
-      ".filmnav button",
+      ".birthday-hero .make",
+      ".issue-nav button",
       ".filters button",
     ])
       for (const b of await page.locator(selector).all()) await checkTouch(b);
@@ -218,8 +218,8 @@ test("hero preview works with an empty search result", async ({ page }) => {
   await expect(page.locator(".tile")).toHaveCount(21);
   await page.locator(".search").fill("zzzzzzzz");
   await expect(page.locator(".tile")).toHaveCount(0);
-  await page.locator(".filmnav button").last().tap();
-  await expect(page.locator(".premiere")).toHaveClass(/theme1/);
+  await page.locator(".issue-nav button").last().tap();
+  await expect(page.locator(".birthday-hero")).toHaveClass(/theme1/);
 });
 for (const lang of locales)
   test("support " + lang, async ({ page }, info) => {
@@ -293,12 +293,12 @@ test("Public browsing and gift reading, Google required to create", async ({
 }) => {
   const token = await routes(page, 1, true);
   await page.goto("/bn/pink/");
-  await expect(page.locator(".premiere")).toBeVisible();
-  await page.locator(".premiere .make").tap();
+  await expect(page.locator(".birthday-hero")).toBeVisible();
+  await page.locator(".birthday-hero .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/");
-  await expect(page.locator(".premiere")).toBeVisible();
-  await page.locator(".premiere .make").tap();
+  await expect(page.locator(".birthday-hero")).toBeVisible();
+  await page.locator(".birthday-hero .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/support/");
   await page.locator(".review-link").tap();
@@ -505,7 +505,7 @@ test("shop admin publishing", async ({ page }, info) => {
     "faq",
   );
   await expect(page.locator(".tile")).toHaveCount(20);
-  await expect(page.locator(".premiere")).toHaveClass(/theme2/);
+  await expect(page.locator(".birthday-hero")).toHaveClass(/theme2/);
   await page.setViewportSize({ width: 1366, height: 940 });
   await fit(page);
   await page.screenshot({
@@ -1418,4 +1418,28 @@ test("super admin creates restricted admin and grants customer access",async ({p
  await page.locator(".team-history summary").tap();
  await expect(page.locator(".team-history")).toContainText("Delete admin");
  await fit(page);
+});
+
+test("classic pink birthday showcase and all current gifts", async ({page},info)=>{
+  await routes(page,0);
+  await page.goto("/bn/");
+  await page.evaluate(()=>document.fonts.ready);
+  const hero=page.locator(".birthday-hero");
+  await expect(hero.locator(".moment .bear")).toBeVisible();
+  await expect(hero.locator("output")).toHaveText("01 / 21");
+  await fit(page);
+  await page.screenshot({path:info.outputPath("pink.png"),scale:"css"});
+  await hero.locator(".demo-actions button").first().tap();
+  await expect(hero.locator(".moment h2")).toHaveText("খুলে দেখবে?");
+  await hero.locator(".issue-nav button").first().tap();
+  await expect(hero.locator("output")).toHaveText("21 / 21");
+  await expect(hero.locator(".moment .atelier")).toBeVisible();
+  await fit(page);
+  await hero.locator(".issue-nav button").last().tap();
+  await page.setViewportSize({width:1158,height:901});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await fit(page);
+  await page.screenshot({path:info.outputPath("wide.png"),scale:"css"});
+  await page.locator(".gift-strip").scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath("shelf.png"),scale:"css"});
 });

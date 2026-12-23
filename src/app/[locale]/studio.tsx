@@ -4,9 +4,9 @@ import { paperStyle, Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
 import { Banner, jump } from "./home";
-import { Premiere, Film, Cover } from "./cinema";
+import { Film, Cover } from "./cinema";
 import { Art } from "./atelier";
-import { Bear } from "./birthday";
+import { Bear, Birthday } from "./birthday";
 import { Account } from "./account";
 import { useEffect, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -460,7 +460,7 @@ export default function Studio({
       )}
       {!fragment && browse ? (
         <>
-          {pink && <Premiere choose={chooseTheme} titles={titles} />}
+          {pink && <Birthday choose={chooseTheme} />}
           <Gallery select={chooseTheme} />
         </>
       ) : (
