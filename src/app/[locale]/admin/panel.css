@@ -771,3 +771,4 @@
     scroll-margin-top: calc(36svh + 110px);
   }
 }
+.wallet-entry{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-block:8px}.wallet-entry button:disabled{opacity:1;background:#e4f7ed;color:#235f45}.person .pay-block{overflow-wrap:anywhere}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { type Settings, useShop, useCopy } from "./shop";
 type Wallet = "bkash" | "nagad";
 type Order = {
+  ref: string;
   item: string;
   id: string;
   provider: Wallet;
@@ -358,11 +359,7 @@ export function PaymentAdmin({
           checked={config.enabled}
           onChange={(e) => change({ ...config, enabled: e.target.checked })}
         />
-        {w(
-          "Charge per gift",
-          "প্রতি গিফটে পেমেন্ট চালু করুন",
-          "الدفع لكل هدية",
-        )}
+        {w("Charge per gift", "প্রতি গিফটে পেমেন্ট চালু করুন", "الدفع لكل هدية")}
       </label>
       <label>
         {w("Gift price (BDT)", "প্রতি গিফটের মূল্য (৳)", "السعر بالتاكا")}
@@ -408,25 +405,101 @@ export function PaymentAdmin({
           ))}
         </div>
       </details>
+      <h3>
+        {w("Active receiving accounts", "সক্রিয় হিসাব", "حسابات الاستلام")}
+      </h3>
+      <small>
+        {w(
+          "Save numbers, then activate one per wallet. Pair again after switching phones or numbers.",
+          "নম্বর তালিকায় রাখুন। প্রতি সেবায় একটি নম্বর সক্রিয় করুন। নম্বর বা ফোন বদলালে প্রকাশ করে নতুন কী দিয়ে সংযোগ দিন।",
+          "احفظ الأرقام وفعّل رقماً لكل محفظة وأعد الربط بعد التغيير.",
+        )}
+      </small>
       <div className="business-fields">
         {wallets.map((k) => (
-          <label key={k}>
-            {names[k]}
-            <input
-              type="tel"
-              placeholder="01XXXXXXXXX"
-              dir="ltr"
-              pattern="01[3-9][0-9]{8}"
-              required={
-                config.enabled && !config[k === "bkash" ? "nagad" : "bkash"]
+          <div key={k}>
+            <label>
+              {names[k]}
+              <input
+                type="tel"
+                placeholder="01XXXXXXXXX"
+                dir="ltr"
+                pattern="01[3-9][0-9]{8}"
+                required={
+                  config.enabled && !config[k === "bkash" ? "nagad" : "bkash"]
+                }
+                maxLength={11}
+                value={config[k]}
+                onChange={(e) =>
+                  change({ ...config, [k]: e.target.value.trim() })
+                }
+              />
+            </label>
+            <button
+              type="button"
+              className="plain"
+              disabled={
+                !/^01[3-9][0-9]{8}$/.test(config[k]) ||
+                (config.accounts || []).length >= 40 ||
+                config.accounts?.some(
+                  (a) => a.provider === k && a.number === config[k],
+                )
               }
-              maxLength={11}
-              value={config[k]}
-              onChange={(e) =>
-                change({ ...config, [k]: e.target.value.trim() })
+              onClick={() =>
+                change({
+                  ...config,
+                  accounts: [
+                    ...(config.accounts || []),
+                    { provider: k, number: config[k] },
+                  ],
+                })
               }
-            />
-          </label>
+            >
+              {w("Save to list", "তালিকায় রাখুন", "حفظ الرقم")}
+            </button>
+            {config[k] && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => change({ ...config, [k]: "" })}
+              >
+                {w("Disable", "নিষ্ক্রিয় করুন", "إيقاف")}
+              </button>
+            )}
+            {config.accounts
+              ?.filter((a) => a.provider === k)
+              .map((a) => (
+                <span className="wallet-entry" key={a.number}>
+                  <button
+                    type="button"
+                    disabled={config[k] === a.number}
+                    onClick={() => change({ ...config, [k]: a.number })}
+                  >
+                    {config[k] === a.number
+                      ? "✓ "
+                      : w("Activate ", "সক্রিয় করুন ", "تفعيل ")}
+                    {a.number}
+                  </button>
+                  <button
+                    type="button"
+                    className="plain"
+                    aria-label={w(
+                      "Remove saved number",
+                      "তালিকা থেকে সরান",
+                      "حذف الرقم",
+                    )}
+                    onClick={() =>
+                      change({
+                        ...config,
+                        accounts: config.accounts.filter((b) => a !== b),
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+          </div>
         ))}
       </div>
       <small>
@@ -440,8 +513,8 @@ export function PaymentAdmin({
         <div>
           <strong>Obocas Receiver</strong>
           <small>
-            Android 11+ ·{" "}
-            {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")} · 16.4 KB
+            Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")}{" "}
+            · v0.2
           </small>
         </div>
         <a href="/api/receiver/ObocasReceiver-test.apk">
@@ -534,62 +607,165 @@ export function PaymentAdmin({
             )}
           </p>
         )}
-        {data?.rows.map((o) => (
-          <details key={o.id}>
-            <summary>
-              {names[o.provider]} · ৳{o.amount} · {o.tx} {o.paid ? "✓" : "…"}
-            </summary>
-            <strong>{items.find((i) => i.id === o.item)?.title}</strong>
-            <p dir="ltr">
-              {o.sender} → {o.receiver}
-            </p>
-            <small>
-              {new Date(o.created * 1000).toLocaleString("en-GB", {
-                timeZone: "Asia/Dhaka",
-              })}{" "}
-              · Dhaka
-            </small>
-            {o.paid ? (
-              <p>
-                {o.method} ·{" "}
-                {o.used
-                  ? w("Used", "ব্যবহৃত", "مستخدم")
-                  : w("Paid", "পরিশোধিত", "مدفوع")}
-              </p>
-            ) : (
-              !o.self && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        w(
-                          "Verified in your wallet history?",
-                          "ওয়ালেটের লেনদেন তালিকায় নম্বর, সময়, টাকা ও আইডি মিলিয়েছেন?",
-                          "تحققت من سجل المحفظة؟",
-                        ) +
-                          " " +
-                          o.tx +
-                          " · ৳" +
-                          o.amount,
-                      )
-                    )
-                      load("verify", {
-                        id: o.id,
-                        tx: o.tx,
-                        sender: o.sender,
-                        amount: o.amount,
-                      });
-                  }}
-                >
-                  {w("Confirm receipt", "টাকা পেয়েছি", "تأكيد الاستلام")}
-                </button>
-              )
-            )}
-          </details>
-        ))}
+        <Transactions
+          rows={data?.rows || []}
+          busy={busy}
+          items={items}
+          verify={(v) => load("verify", v)}
+        />
       </div>
     </>
+  );
+}
+
+function Transactions({
+  rows,
+  busy,
+  items,
+  verify,
+}: {
+  rows: Order[];
+  busy: boolean;
+  items: { id: string; title: string }[];
+  verify: (v: object) => void;
+}) {
+  const w = useCopy();
+  return (
+    <>
+      {" "}
+      {rows.map((o) => (
+        <details key={o.id}>
+          <summary>
+            {names[o.provider]} · ৳{o.amount} · {o.tx} ·{" "}
+            {o.paid
+              ? w("Paid", "পরিশোধিত", "مدفوع")
+              : Date.now() / 1000 > o.created + 86400
+                ? w("Expired", "মেয়াদ শেষ", "منتهي")
+                : o.tx
+                  ? w("Pending", "পেন্ডিং", "معلق")
+                  : w("Awaiting ID", "আইডি বাকি", "بانتظار المعرف")}
+          </summary>
+          <small>
+            #{o.ref} · {o.id.slice(0, 8)}
+          </small>
+          <strong>{items.find((i) => i.id === o.item)?.title}</strong>
+          <p dir="ltr">
+            {o.sender} → {o.receiver}
+          </p>
+          <small>
+            {new Date(o.created * 1000).toLocaleString("en-GB", {
+              timeZone: "Asia/Dhaka",
+            })}{" "}
+            · Dhaka
+          </small>
+          {o.paid ? (
+            <p>
+              {o.method} ·{" "}
+              {o.used
+                ? w("Used", "ব্যবহৃত", "مستخدم")
+                : w("Paid", "পরিশোধিত", "مدفوع")}
+            </p>
+          ) : (
+            !!o.tx &&
+            Date.now() / 1000 <= o.created + 86400 &&
+            !o.self && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      w(
+                        "Verified in your wallet history?",
+                        "ওয়ালেটের লেনদেন তালিকায় নম্বর, সময়, টাকা ও আইডি মিলিয়েছেন?",
+                        "تحققت من سجل المحفظة؟",
+                      ) +
+                        " " +
+                        o.tx +
+                        " · ৳" +
+                        o.amount,
+                    )
+                  )
+                    verify({
+                      id: o.id,
+                      tx: o.tx,
+                      sender: o.sender,
+                      amount: o.amount,
+                    });
+                }}
+              >
+                {w("Confirm receipt", "টাকা পেয়েছি", "تأكيد الاستلام")}
+              </button>
+            )
+          )}
+        </details>
+      ))}
+    </>
+  );
+}
+export function History({
+  secret,
+  customer,
+}: {
+  secret: string;
+  customer: string;
+}) {
+  const w = useCopy(),
+    [rows, set] = useState<Order[]>(),
+    [busy, wait] = useState(false),
+    [page, go] = useState(0),
+    [error, fail] = useState(false);
+  async function load(n: number, claim?: object) {
+    wait(true);
+    fail(false);
+    try {
+      if (claim) await post({ ...claim, action: "verify" }, secret);
+      const r = await post(
+        { action: "payments", ref: customer, page: n },
+        secret,
+      );
+      set(r.rows);
+      go(n);
+    } catch {
+      fail(true);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="pay-block">
+      <button
+        type="button"
+        className="plain"
+        disabled={busy}
+        onClick={() => load(0)}
+      >
+        {w("Transaction history", "লেনদেনের ইতিহাস", "سجل المعاملات")}
+      </button>
+      {error && (
+        <small role="alert">
+          {w("Check and refresh", "মিলিয়ে আবার দেখুন", "حاول ثانية")}
+        </small>
+      )}
+      {rows?.length === 0 && (
+        <small>{w("No records", "লেনদেন নেই", "لا سجلات")}</small>
+      )}
+      <Transactions
+        rows={rows || []}
+        busy={busy}
+        items={[]}
+        verify={(v) => load(page, v)}
+      />
+      {page > 0 && (
+        <button type="button" disabled={busy} onClick={() => load(page - 1)}>
+          ←
+        </button>
+      )}
+      {rows?.length === 100 && (
+        <button type="button" disabled={busy} onClick={() => load(page + 1)}>
+          →
+        </button>
+      )}
+    </div>
   );
 }

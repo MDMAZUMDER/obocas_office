@@ -372,7 +372,9 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
       assert.equal((await report(fake)).status, 200);
       assert.equal((await wallet({ ...claim, tx: fake.tx })).order.paid, null);
     }
+    assert.equal((await (await report({provider,direction:"check"})).json()).active,true);
     if (provider === "nagad") await wallet(claim);
+    delete credit.receiver;
     assert.equal((await report(credit)).status, 200);
     assert.equal((await report(credit)).status, 200);
     assert.ok(
@@ -387,6 +389,9 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     const owner = db
       .prepare("SELECT owner FROM payment_orders WHERE id=?")
       .get(order.id).owner;
+    const history=await (await call("/api/shop",{action:"payments",ref:owner.slice(0,12)})).json();
+    assert.ok(history.rows.some(r=>r.id===order.id&&r.paid));
+    assert.ok(history.rows.every(r=>r.ref===owner.slice(0,12)));
     const use = (who, sku = item) =>
       publish(
         new Request(origin, {
@@ -404,6 +409,8 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     assert.equal(typeof (await use(owner)), "function");
     assert.equal((await use(owner)).status, 402);
   }
+  db.prepare("UPDATE shop_settings SET value=?").run(JSON.stringify({payment:{...payment,bkash:"01600000000"}}));
+  assert.equal((await (await report({provider:"bkash",direction:"check"})).json()).active,undefined);
   await call("/api/shop", { action: "device", disable: true });
   assert.equal((await report({})).status, 403);
 });

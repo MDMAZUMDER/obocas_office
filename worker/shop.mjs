@@ -37,6 +37,7 @@ export async function manage(req, env, actor) {
         (t) => t.live && !settings.hidden.includes(t.theme),
       );
     if (!settings.payment?.enabled) delete settings.payment;
+    if(settings.payment)delete settings.payment.accounts;
     return reply(settings);
   }
   if (!safe(req, 1400000) || !env.SUPPORT_DIGEST) return reply({}, 403);

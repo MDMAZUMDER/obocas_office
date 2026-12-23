@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, cpSync, readFileSync, readdirSync } from "node:fs";
 const apk = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
 if (createHash("sha256").update(apk).digest("hex") !==
-    "cb60afe0c07dfc588d7a18f198798857a995a27f0f6763bd3a0dd33420a96e09")
+    "2ecbe20d0e52e0276243fbe485d7b5f8ca9b7c813ab3fb3dd4eb4b10076e852d")
   throw Error("Unexpected receiver APK. Verify the new build before publishing.");
 const assets = { receiverApk: apk.toString("base64") },
   tags = {};

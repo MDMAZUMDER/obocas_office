@@ -1,3 +1,4 @@
+import { History } from "../payments";
 import { useState, useEffect } from "react";
 import { useLocale } from "next-intl";
 import { useCopy } from "../shop";
@@ -118,11 +119,7 @@ export default function Customers({
             </svg>
             <input
               type="search"
-              placeholder={w(
-                "Search accounts…",
-                "গ্রাহক খুঁজুন…",
-                "ابحث عن حساب…",
-              )}
+              placeholder={w("Search accounts…", "গ্রাহক খুঁজুন…", "ابحث عن حساب…")}
               value={query}
               maxLength={320}
               onChange={(e) => {
@@ -145,9 +142,7 @@ export default function Customers({
               {w("All accounts", "সব অ্যাকাউন্ট", "كل الحسابات")}
             </option>
             <option value="active">{w("Active", "সক্রিয়", "نشط")}</option>
-            <option value="suspended">
-              {w("Suspended", "স্থগিত", "معلّق")}
-            </option>
+            <option value="suspended">{w("Suspended", "স্থগিত", "معلّق")}</option>
           </select>
         </label>
       </div>
@@ -318,6 +313,7 @@ export default function Customers({
                   )}
                 </div>
               )}
+              <History secret={secret} customer={c.ref} />{" "}
             </details>
           </article>
         ))

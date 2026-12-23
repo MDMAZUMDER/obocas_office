@@ -19,8 +19,18 @@ export function validPay(p) {
     (amount(p.price) || (!p.enabled && p.price === 0)) &&
     (!p.enabled || !!(p.bkash || p.nagad)) &&
     Object.keys(p).every((k) =>
-      ["enabled", "price", "bkash", "nagad", "prices"].includes(k),
+      ["enabled", "price", "bkash", "nagad", "prices", "accounts"].includes(k),
     ) &&
+    (p.accounts === undefined ||
+      (Array.isArray(p.accounts) &&
+        p.accounts.length <= 40 &&
+        p.accounts.every(
+          (a) =>
+            a &&
+            wallet(a.provider) &&
+            phone(a.number) &&
+            Object.keys(a).length === 2,
+        ))) &&
     (p.prices === undefined ||
       (p.prices &&
         typeof p.prices === "object" &&
@@ -56,15 +66,28 @@ export async function receipt(req, db) {
     Number(req.headers.get("content-length") ?? Infinity) > 2048
   )
     return reply({}, 403);
-  if (
-    !(await sql(
-      db,
-      "SELECT id FROM payment_device WHERE id=1 AND digest=?",
-      await digest(key.slice(7)),
-    ).first())
-  )
-    return reply({}, 403);
+  const device = await db
+    .prepare("SELECT digest FROM payment_device WHERE id=1")
+    .first();
+  const [hash, bkash, nagad] = (device?.digest || "").split(":");
+  if (hash !== (await digest(key.slice(7)))) return reply({}, 403);
   const r = await req.json().catch(() => null);
+  if (wallet(r?.provider)) {
+    const row = await db
+      .prepare("SELECT value FROM shop_settings WHERE id=1")
+      .first();
+    const payment = row && JSON.parse(row.value).payment;
+    const bound = r.provider === "bkash" ? bkash : nagad;
+    if (!payment?.enabled || !phone(payment[r.provider]))
+      return reply({ accepted: false });
+    if (bound !== undefined) {
+      if (!bound || bound !== payment[r.provider])
+        return reply({ accepted: false });
+      if (r.direction === "check") return reply({ active: true });
+      if (r.receiver === undefined) r.receiver = bound;
+    }
+    if (r.receiver !== payment[r.provider]) return reply({ accepted: false });
+  }
   if (
     !r ||
     !wallet(r.provider) ||
@@ -147,7 +170,7 @@ export async function checkout(req, db, owner, settings) {
     const { provider } = body;
     await sql(
       db,
-      "DELETE FROM payment_orders WHERE paid IS NULL AND created<?",
+      "DELETE FROM payment_orders WHERE paid IS NULL AND tx IS NULL AND created<?",
       now() - 604800,
     ).run();
     await sql(
@@ -215,12 +238,17 @@ export async function staffPay(db, body, actor) {
       crypto.randomUUID().replaceAll("-", "");
     if (body.disable)
       await sql(db, "DELETE FROM payment_device WHERE id=?", 1).run();
-    else
+    else {
+      const row = await db
+        .prepare("SELECT value FROM shop_settings WHERE id=1")
+        .first();
+      const p = row && JSON.parse(row.value).payment;
       await sql(
         db,
         "INSERT OR REPLACE INTO payment_device(id,digest) VALUES(1,?)",
-        await digest(key),
+        [await digest(key), p?.bkash || "", p?.nagad || ""].join(":"),
       ).run();
+    }
     return reply({ key: body.disable ? "" : key });
   }
   if (body.action === "verify") {
@@ -243,13 +271,22 @@ export async function staffPay(db, body, actor) {
     ).run();
     return reply({}, result.meta.changes ? 200 : 409);
   }
+  const ref = body.ref ?? "";
+  if (typeof ref !== "string" || (ref && !/^[a-f0-9]{12}$/.test(ref)))
+    return reply({}, 400);
+  const page = body.page ?? 0;
+  if (!Number.isSafeInteger(page) || page < 0 || page > 1000000)
+    return reply({}, 400);
   const rows = (
     await sql(
       db,
-      `SELECT id,item,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
+      `SELECT substr(owner,1,12) AS ref,id,item,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
  CASE WHEN source='app' THEN 'app' ELSE 'manual' END AS method,owner=? AS self
- FROM payment_orders WHERE tx IS NOT NULL ORDER BY (paid IS NULL AND created>=unixepoch()-86400) DESC,created DESC LIMIT 100`,
+ FROM payment_orders WHERE ((?='' AND tx IS NOT NULL) OR substr(owner,1,12)=?) ORDER BY (paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400) DESC,created DESC,id LIMIT 100 OFFSET ?`,
       actor,
+      ref,
+      ref,
+      page * 100,
     ).all()
   ).results;
   const totals = await db

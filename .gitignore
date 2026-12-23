@@ -46,3 +46,11 @@ AD_Port
 
 /test-results/
 /playwright-report/
+
+.wrangler/
+.dev.vars*
+wrangler.production.json
+.obocas-*.json
+*.keystore
+*.jks
+!.env.cloudflare.example

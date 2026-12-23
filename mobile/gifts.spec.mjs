@@ -631,8 +631,10 @@ test("customer controls", async ({ page }, info) => {
     page
       .locator(".customers article")
       .filter({ hasText: "Mira" })
-      .locator("button"),
+      .locator(".customer-tools button"),
   ).toHaveCount(0);
+  await customer.getByText("লেনদেনের ইতিহাস").tap();
+  await expect(customer.getByText("লেনদেন নেই")).toBeVisible();
   await fit(page);
   await page.screenshot({
     path: info.outputPath("controls.png"),
@@ -1057,7 +1059,7 @@ test("wallet checkout waits for trusted confirmation", async ({
   await expect(payment).toBeVisible();
   await page
     .locator(".gift-checkout")
-    .screenshot({ path: info.outputPath("step.png"), scale: "css" });
+    .screenshot({ timeout: 20000, animations: "disabled", path: info.outputPath("step.png"), scale: "css" });
   await payment.getByText(nagad ? "Nagad" : "bKash", { exact: true }).tap();
   await expect(payment).toContainText(nagad ? "01800000000" : "01700000000");
   await expect(payment.locator(".pay-clock")).toBeVisible();
@@ -1076,7 +1078,7 @@ test("wallet checkout waits for trusted confirmation", async ({
   const submit = page.locator("form.panel > button:last-child");
   await expect(submit).toBeDisabled();
   await fit(page);
-  await payment.screenshot({
+  await payment.screenshot({timeout:20000, animations:"disabled",
     path: info.outputPath("checkout.png"),
     scale: "css",
   });

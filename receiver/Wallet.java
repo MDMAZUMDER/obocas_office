@@ -16,8 +16,8 @@ public class Wallet extends NotificationListenerService {
         String provider=pkg.equals("com.bKash.customerapp")?"bkash":pkg.equals("com.konasl.nagad")?"nagad":null;
         if(provider==null||!pkg.equals(n.getOpPkg()))return;
         SharedPreferences settings=getSharedPreferences("wallet",0);
-        String receiver=settings.getString(provider,""), key=settings.getString("key","");
-        if(receiver.isEmpty()||key.isEmpty())return;
+        String key=settings.getString("key","");
+        if(key.isEmpty())return;
         try{
             if(!"com.android.vending".equals(getPackageManager().getInstallSourceInfo(pkg).getInstallingPackageName()))return;
         }catch(Exception e){return;}
@@ -29,21 +29,31 @@ public class Wallet extends NotificationListenerService {
         long received=n.getPostTime()/1000;
         worker.execute(()->{
             if(!key.equals(settings.getString("key","")))return;
-            HttpsURLConnection c=null;
             String status="যাচাই হয়নি · ওয়ালেট দেখুন";
             try{
-                byte[] body=new JSONObject().put("direction","credit").put("provider",provider)
-                    .put("receiver",receiver).put("sender",credit.sender).put("tx",credit.tx)
-                    .put("amount",credit.amount).put("received",received).toString().getBytes(StandardCharsets.UTF_8);
-                c=(HttpsURLConnection)new URL("https://obocas-office.md-masum-2324.chatgpt.site/api/payments/receipt").openConnection();
-                c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setInstanceFollowRedirects(false);
-                c.setDoOutput(true);c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
-                c.setRequestProperty("Authorization","Bearer "+key);c.setFixedLengthStreamingMode(body.length);
-                try(java.io.OutputStream out=c.getOutputStream()){out.write(body);}
-                if(c.getResponseCode()==200)status="সার্ভারে পাঠানো হয়েছে · অ্যাডমিনে মিলিয়ে নিন";
-            }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+                JSONObject check=new JSONObject().put("direction","check").put("provider",provider);
+                if(!send(check,key).optBoolean("active")||!key.equals(settings.getString("key","")))return;
+                JSONObject data=new JSONObject().put("direction","credit").put("provider",provider)
+                    .put("sender",credit.sender).put("tx",credit.tx)
+                    .put("amount",credit.amount).put("received",received);
+                if(send(data,key).optBoolean("accepted"))status="সার্ভারে পাঠানো হয়েছে · অ্যাডমিনে মিলিয়ে নিন";
+            }catch(Exception ignored){}
             if(key.equals(settings.getString("key","")))settings.edit().putString("result",status).apply();
         });
+    }
+    private JSONObject send(JSONObject data,String key)throws Exception{
+        byte[] body=data.toString().getBytes(StandardCharsets.UTF_8);
+        HttpsURLConnection c=(HttpsURLConnection)new URL("https://obocas-office.md-masum-2324.chatgpt.site/api/payments/receipt").openConnection();
+        try{
+            c.setConnectTimeout(6000);c.setReadTimeout(6000);c.setInstanceFollowRedirects(false);
+            c.setDoOutput(true);c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+            c.setRequestProperty("Authorization","Bearer "+key);c.setFixedLengthStreamingMode(body.length);
+            try(java.io.OutputStream out=c.getOutputStream()){out.write(body);}
+            if(c.getResponseCode()!=200)throw new java.io.IOException();
+            try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
+                return new JSONObject(in.readLine());
+            }
+        }finally{c.disconnect();}
     }
     public void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

@@ -1,6 +1,8 @@
 # OBocas Office
 
-Free multilingual digital gifts. Use Node 24 and run npm ci, npm test, npm run build, then npm run dev to serve the compiled Worker locally. Rebuild after edits. The preview uses temporary in-memory storage, so its links expire when preview stops. Use npm run dev:next only for UI work.
+[Cloudflare + Supabase বাংলা সেটআপ গাইড](docs/cloudflare-supabase-bn.md)
+
+Multilingual digital gifts with optional payment verification. Use Node 24 and run npm ci, npm test, npm run build, then npm run dev to serve the compiled Worker locally. Rebuild after edits. The preview uses temporary in-memory storage, so its links expire when preview stops. Use npm run dev:next only for UI work.
 
 Publish dist/server/index.js as a Worker with D1 binding DB and R2 binding BUCKET. Apply the ordered SQL files in drizzle before first use. The Worker contains the exported pages. A static host alone cannot handle gift links.
 
@@ -12,7 +14,7 @@ The language menus open a new page. Finish a draft before switching languages. T
 
 Open My account, create an account and keep the generated code private. The code is the credential for signing in on a second device. There is no email reset. Save up to 200 gift links per account. Removing a bookmark does not revoke its gift. The optional 90-day limit stops retrieval without deleting stored content. Support uses email and WhatsApp. Legacy tickets remain archived without application access.
 
-For independent hosting apply migrations 0000 through 0006 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ after signing in with Google to enter the key. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
+For independent hosting apply migrations 0000 through 0010 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ after signing in with Google to enter the key. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
 
 ## Google sign-in
 

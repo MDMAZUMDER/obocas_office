@@ -39,6 +39,7 @@ export const defaults = {
   designs: {} as Record<string, Look>,
   templates: [] as Template[],
   payment: {
+    accounts: [] as { provider: "bkash" | "nagad"; number: string }[],
     prices: {} as Record<string, number>,
     enabled: false,
     price: 0,
