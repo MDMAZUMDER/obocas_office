@@ -11,7 +11,7 @@ export default {
     const response=new Response(result.body,result);
     const h=response.headers;
     h.set("X-Content-Type-Options","nosniff");
-    h.set("Referrer-Policy","no-referrer");
+    if(!h.has("Referrer-Policy"))h.set("Referrer-Policy","no-referrer");
     h.set("X-Frame-Options","DENY");
     h.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
     if(!h.has("Content-Security-Policy"))h.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");

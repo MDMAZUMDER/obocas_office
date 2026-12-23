@@ -1107,6 +1107,10 @@ test("wallet checkout waits for trusted confirmation", async ({
       const { key } = await (
         await post("/api/shop", { action: "device" }, { "X-Obocas": staff })
       ).json();
+      const check = await post("/api/payments/receipt",
+        { provider: nagad ? "nagad" : "bkash", direction: "check" },
+        { Authorization: "Bearer " + key });
+      if (!(await check.json()).active) throw Error("Receiver not paired");
       return (
         await post(
           "/api/payments/receipt",
@@ -1114,7 +1118,7 @@ test("wallet checkout waits for trusted confirmation", async ({
             provider: nagad ? "nagad" : "bkash",
             direction: "credit",
             sender: "01900000000",
-            receiver: nagad ? "01800000000" : "01700000000",
+
             amount,
             tx: "ABCD123456",
             received: Math.floor(Date.now() / 1000),
