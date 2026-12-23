@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, createHmac, pbkdf2Sync } from "node:crypto";
 import {adminLogin,staffSession} from "../worker/admin.mjs";
 
 test("setup requires recovery key, password login, CSRF, expiry and logout",async t=>{
@@ -16,7 +16,15 @@ test("setup requires recovery key, password login, CSRF, expiry and logout",asyn
  const env={GOOGLE_VAULT_SECRET:"b".repeat(64),SUPPORT_DIGEST:createHash("sha256").update(key).digest("hex"),
  DB:{prepare(sql){const q=db.prepare(sql);return {bind:(...a)=>({run:()=>q.run(...a),first:()=>q.get(...a)})}}}};
  const login=(data,cookie="",site=origin)=>adminLogin(new Request(origin+"/api/admin/login",{method:"POST",body:JSON.stringify(data),headers:{cookie,origin:site,"content-length":"512","content-type":"application/json"}}),env);
- const user={id:"owner",password:"A test password!"};
+ const legacy="A test password!";
+ const raw=createHmac("sha256",env.GOOGLE_VAULT_SECRET).update("admin-v1:"+env.SUPPORT_DIGEST+":"+legacy).digest();
+ db.prepare("INSERT INTO admin_login VALUES(1,?,?,?)").run("owner","old-salt",pbkdf2Sync(raw,"old-salt",100000,32,"sha256").toString("hex"));
+ assert.equal((await login({id:"owner",password:legacy})).status,200);
+ const user={id:"owner",password:"Test#842"};
+ for(const length of [7,8,12,13]){
+   const r=await login({...user,action:"setup",key,password:"x".repeat(length)});
+   assert.equal(r.status,[8,12].includes(length)?200:403);
+ }
  assert.equal((await login({...user,action:"setup"})).status,403);
  assert.equal((await login({...user,action:"setup",key},"","https://example.org")).status,403);
  assert.equal((await login({...user,action:"setup",key})).status,200);
@@ -46,7 +54,11 @@ test("team permissions are enforced server-side and revocable",async t=>{
  const req=(path,data,cookie="",key="e".repeat(64))=>new Request(origin+path,{method:"POST",headers:{cookie,origin,"content-type":"application/json","content-length":"512","x-obocas":key},body:JSON.stringify(data)});
  const password="Sample Only!",id="sample";
  const op=(action,value=false,permissions=[])=>manage(req("/api/shop",{team:true,id,password,value,action,permissions}),env,"store-admin",true);
+ const setPass=(action,password)=>manage(req("/api/shop",{team:true,id,password,action}),env,"store-admin",true);
+ for(const n of [7,13]) assert.equal((await setPass("create","x".repeat(n))).status,400);
  assert.equal((await op("create")).status,200);
+ for(const n of [7,8,12,13]) assert.equal((await setPass("reset","x".repeat(n))).status,[8,12].includes(n)?200:400);
+ await op("reset");
  const login=()=>adminLogin(req("/api/admin/login",{id,password}),env);
  const session=async()=>{
    const res=await login();

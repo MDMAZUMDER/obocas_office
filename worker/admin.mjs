@@ -8,6 +8,7 @@ function equal(a,b) {
   for(let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i);
   return diff===0;
 }
+const validNewPassword = value => typeof value==="string" && /^.{8,12}$/u.test(value);
 async function verifier(password,salt,env) {
   const pepper=await crypto.subtle.importKey("raw",bytes(env.GOOGLE_VAULT_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const raw=await crypto.subtle.sign("HMAC",pepper,bytes("admin-v1:"+env.SUPPORT_DIGEST+":"+password));
@@ -35,7 +36,7 @@ export async function adminLogin(req,env) {
   const id=body.id.toLowerCase();
   let principal="";
   if(body.action==="setup"){
-    if(body.password.length<12 || !/^[a-f0-9]{64}$/.test(body.key??"") ||
+    if(!validNewPassword(body.password) || !/^[a-f0-9]{64}$/.test(body.key??"") ||
        !equal(await hash(body.key),env.SUPPORT_DIGEST)) return fail();
     if(await sql("SELECT username FROM admin_team WHERE username=?",id).first()) return fail();
     const salt=random();
@@ -86,7 +87,7 @@ export async function team(body,env){
     switch(body.action){
       case "create":
       case "reset":{
-        if(typeof body.password!=="string"||body.password.length<12||body.password.length>128)return fail();
+        if(!validNewPassword(body.password))return fail();
         const salt=random(), v=await verifier(body.password,salt,env);
         const result=body.action==="create"?
           await sql("INSERT OR IGNORE INTO admin_team(username,salt,verifier,permissions) VALUES(?,?,?,?)",id,salt,v,permissions).run():

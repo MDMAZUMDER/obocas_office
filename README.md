@@ -14,7 +14,7 @@ The language menus open a new page. Finish a draft before switching languages. T
 
 Open My account, create an account and keep the generated code private. The code is the credential for signing in on a second device. There is no email reset. Save up to 200 gift links per account. Removing a bookmark does not revoke its gift. The optional 90-day limit stops retrieval without deleting stored content. Support uses email and WhatsApp. Legacy tickets remain archived without application access.
 
-For independent hosting apply migrations 0000 through 0017 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (12–128 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
+For independent hosting apply migrations 0000 through 0017 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (8–12 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
 
 ## Google sign-in
 
@@ -36,7 +36,7 @@ Age is optional and entered manually on the profile. Google sign-in does not req
 
 ### Staff roles
 
-The original account remains the only super admin. In Admin team, assign individual IDs and unique 12–128 character passwords. New admins have no permissions until you check their tasks. Existing admins keep their prior access. Expand Permissions on an account, select tasks and save. The server checks grants on each request. Refresh the panel to update visible tabs.
+The original account remains the only super admin. In Admin team, assign individual IDs and unique 8–12 character passwords. New admins have no permissions until you check their tasks. Existing admins keep their prior access. Expand Permissions on an account, select tasks and save. The server checks grants on each request. Refresh the panel to update visible tabs.
 
 | Permission | Scope |
 | --- | --- |

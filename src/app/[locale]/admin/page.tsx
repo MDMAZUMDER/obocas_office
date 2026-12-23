@@ -333,11 +333,11 @@ export default function Admin() {
               <input name="recovery" type="password" required autoComplete="off" />
             </label>}
             <label>
-              {setup?w("New password · 12+ characters","নতুন পাসওয়ার্ড · অন্তত ১২ অক্ষর","كلمة مرور جديدة · ١٢ حرفًا على الأقل"):w("Password","পাসওয়ার্ড","كلمة المرور")}
-              <input type="password" autoComplete={setup?"new-password":"current-password"} required name="password" minLength={setup?12:1} maxLength={128}/>
+              {setup?w("New password · 8–12 characters","নতুন পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة مرور جديدة · ٨–١٢ حرفًا"):w("Password","পাসওয়ার্ড","كلمة المرور")}
+              <input type="password" autoComplete={setup?"new-password":"current-password"} required name="password" pattern={setup?".{8,12}":undefined} maxLength={setup?undefined:128}/>
             </label>
             {setup && <label>{w("Confirm password","পাসওয়ার্ড আবার লিখুন","تأكيد كلمة المرور")}
-              <input type="password" name="confirm" autoComplete="new-password" required/>
+              <input type="password" name="confirm" pattern=".{8,12}" autoComplete="new-password" required/>
             </label>}
             <button disabled={busy}>
               {setup?w("Save and sign in","সেভ করে লগইন করুন","حفظ ودخول"):w("Sign in","লগইন","دخول")}
