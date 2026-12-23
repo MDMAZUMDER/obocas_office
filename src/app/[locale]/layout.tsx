@@ -7,6 +7,7 @@ import { routing } from "@/i18n/routing";
 import "../globals.css";
 import "../collection.css";
 import "../blue.css";
+import "../cinema.css";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

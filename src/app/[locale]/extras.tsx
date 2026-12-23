@@ -1,4 +1,6 @@
 "use client";
+import { Cover, Film } from "./cinema";
+import { editions, lines } from "./editions";
 import { TemplateShelf } from "./templates";
 import { paperStyle, useShop, type Template } from "./shop";
 import { useLocale } from "next-intl";
@@ -13,7 +15,7 @@ export function useWords() {
 import { Opening, useScene, useSample } from "./opening";
 import { Hero, Steps, jump } from "./home";
 import { Drawing } from "./illustrations";
-export function useTitles() {
+export function useLegacyTitles() {
   const { copy } = useShop(),
     lang = useLocale();
   const w = useWords();
@@ -24,6 +26,13 @@ export function useTitles() {
   )
     .split("|")
     .map((title, index) => copy[lang + "-theme-" + index] || title);
+}
+export function useTitles() {
+  const { copy } = useShop(),
+    lang = useLocale();
+  return editions.map(
+    (_, i) => copy[lang + "-theme-" + i] || lines(i, lang)[0],
+  );
 }
 export function Library({ select }: { select: (n: number) => void }) {
   const w = useWords(),
@@ -607,7 +616,10 @@ export function Story({ card }: { card: Card }) {
             ),
         )}
       </div>
-      {[1, 8, 10, 11, 12, 16, 18].includes(card.theme) && (
+      {(card.edition === 2
+        ? [3, 4, 5, 6, 7, 8]
+        : [1, 8, 10, 11, 12, 16, 18]
+      ).includes(card.theme) && (
         <button
           className="heart"
           onClick={() => fill(Math.min(100, meter + 20))}
@@ -616,7 +628,7 @@ export function Story({ card }: { card: Card }) {
           <progress value={meter} max="100" />
         </button>
       )}
-      {[16, 17, 18].includes(card.theme) && (
+      {!card.edition && [16, 17, 18].includes(card.theme) && (
         <article>
           <h2>{card.to}</h2>
           {w(
@@ -751,9 +763,7 @@ export function PinkLibrary({
   const w = useWords(),
     titles = useTitles();
   const looks = useShop().designs;
-  const sample = useSample();
-  const scene = useScene(),
-    [revealed, reveal] = useState(false);
+  const locale = useLocale();
   const [group, filter] = useState(0),
     [demo, show] = useState(-1),
     [links, keep] = useState<string[]>([]);
@@ -765,10 +775,7 @@ export function PinkLibrary({
   const [query, search] = useState("");
   const groups = [
     titles.map((_, i) => i),
-    [0, 9, 14],
-    [1, 8, 10, 11, 12, 13, 16, 18, 19],
-    [3, 4, 6, 15, 17],
-    [2, 5, 7],
+    ...Array.from({ length: 7 }, (_, n) => [n * 3, n * 3 + 1, n * 3 + 2]),
   ];
   const presets = store.templates.filter(
     (t) =>
@@ -835,9 +842,9 @@ export function PinkLibrary({
       <div className="collection-nav">
         <div className="filters">
           {w(
-            "All|Birthday|Love|Festivals|Memories",
-            "সব|জন্মদিন|ভালোবাসা|উৎসব|স্মৃতি",
-            "الكل|ميلاد|حب|أعياد|ذكريات",
+            "All|Birthday|Love|Anniversary|Friends|Family|Achievement|Creators",
+            "সব|জন্মদিন|ভালোবাসা|বার্ষিকী|বন্ধুত্ব|পরিবার|সাফল্য|সোশ্যাল মিডিয়া",
+            "الكل|ميلاد|حب|ذكرى|أصدقاء|عائلة|نجاح|صناع المحتوى",
           )
             .split("|")
             .map((x, i) => (
@@ -903,7 +910,6 @@ export function PinkLibrary({
         >
           {matches.map((i) => {
             const preview = () => {
-              reveal(false);
               show(i);
             };
             return (
@@ -920,8 +926,7 @@ export function PinkLibrary({
                       ♥ {w("Featured", "বিশেষ পছন্দ", "مختار")}
                     </b>
                   )}
-                  <GiftBackdrop id={i} />
-                  <Drawing id={i} />
+                  <Cover id={i} />
                 </button>
                 <div className="product-heading">
                   <h3>{titles[i]}</h3>
@@ -931,7 +936,9 @@ export function PinkLibrary({
                       : w("Free", "ফ্রি", "مجاناً")}
                   </strong>
                 </div>
-                <p className="product-note">{scene(i).phrase}</p>
+                <p className="product-note">
+                  {looks[i]?.intro || lines(i, locale)[1]}
+                </p>
                 <div className="product-buttons">
                   <button className="plain" onClick={preview}>
                     <svg
@@ -1028,34 +1035,32 @@ export function PinkLibrary({
       <HomeSections />
       {demo >= 0 && (
         <dialog
-          className="sample"
+          className="sample film-modal"
           ref={(el) => {
             if (el && !el.open) el.showModal();
           }}
           onClose={() => show(-1)}
         >
-          <div style={paperStyle(looks[demo])} className={"art theme" + demo}>
+          <div className="film-dialog">
             <button
-              className="plain"
+              type="button"
+              className="plain dismiss-film"
               aria-label={w("Close", "বন্ধ করুন", "إغلاق")}
               onClick={() => show(-1)}
             >
               ×
             </button>
-            {!revealed ? (
-              <Opening id={demo} onReveal={() => reveal(true)} />
-            ) : (
-              <>
-                <Drawing id={demo} />
-                <article>
-                  <h2>{titles[demo]}</h2>
-                  <p>{sample(demo)}</p>
-                </article>
-                <button className="plain repeat" onClick={() => reveal(false)}>
-                  {w("Play again", "আবার দেখুন", "إعادة العرض")}
-                </button>
-              </>
-            )}
+            <Film
+              key={demo}
+              title={titles[demo]}
+              card={{
+                theme: demo,
+                edition: 2,
+                to: "",
+                from: "Obocas",
+                note: looks[demo]?.note || lines(demo, locale)[3],
+              }}
+            />
             <button
               onClick={() => {
                 select(demo);

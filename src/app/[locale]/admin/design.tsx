@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Opening, useSample } from "../opening";
-import { Drawing } from "../illustrations";
-import { useShop, useCopy, paperStyle, type Look } from "../shop";
+import { Film } from "../cinema";
+
+import { useShop, useCopy, type Look } from "../shop";
 async function encode(file: File) {
   if (
     file.size > 10000000 ||
@@ -41,39 +41,28 @@ export default function Editor({
   children: ReactNode;
 }) {
   const d = useShop().designs[id] || {},
-    w = useCopy(),
-    sample = useSample();
-  const [opened, show] = useState(false),
-    [error, fail] = useState(false),
+    w = useCopy();
+  const [error, fail] = useState(false),
     [busy, wait] = useState(false);
   function patch(p: Look) {
     change({ ...d, ...p });
-    show(false);
   }
   return (
     <div className="look-editor">
       <aside>
         <strong>{w("Live preview", "লাইভ প্রিভিউ", "معاينة مباشرة")}</strong>
-        <div className={"look-phone art theme" + id} style={paperStyle(d)}>
-          {opened ? (
-            <div>
-              <Drawing id={id} />
-              <h3 style={{ color: d.ink }}>{title}</h3>
-              <p style={{ color: d.ink }}>{sample(id)}</p>
-            </div>
-          ) : (
-            <Opening
-              key={String(d.animation) + ":" + d.art + ":" + !!d.image}
-              id={id}
-              onReveal={() => show(true)}
-            />
-          )}
+        <div className="control-screen">
+          <Film
+            title={title}
+            card={{
+              edition: 2,
+              theme: id,
+              to: "",
+              from: "Obocas",
+              note: d.note || "",
+            }}
+          />
         </div>
-        <button type="button" className="plain" onClick={() => show(!opened)}>
-          {opened
-            ? w("Replay", "আবার খুলুন", "إعادة")
-            : w("See card", "কার্ড দেখুন", "عرض البطاقة")}
-        </button>
       </aside>
       <div className="look-fields">
         <label>
@@ -184,10 +173,9 @@ export default function Editor({
           <textarea
             maxLength={240}
             value={d.note ?? ""}
-            placeholder={sample(id)}
+            placeholder={title}
             onChange={(e) => {
               change({ ...d, note: e.target.value });
-              show(true);
             }}
           />
         </label>
@@ -196,7 +184,6 @@ export default function Editor({
           className="plain"
           onClick={() => {
             change();
-            show(false);
           }}
         >
           {w("Restore original design", "মূল ডিজাইন ফেরান", "استعادة التصميم")}

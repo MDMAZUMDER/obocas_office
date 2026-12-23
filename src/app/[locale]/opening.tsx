@@ -66,7 +66,7 @@ export function useScene() {
   const { designs } = useShop();
   return (original: number) => {
     const d = designs[original],
-      id = d?.animation ?? original;
+      id = (d?.animation ?? original)%20;
     return {
       action: captions[id][n],
       phrase: d?.intro || phrases[id][n],
@@ -267,5 +267,5 @@ export function useSample() {
   return (id: number) => designs[id]?.note || sampleFor(lang, id);
 }
 export function sampleFor(lang: string, id: number) {
-  return messages[id][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];
+  return messages[id%20][lang === "bn" ? 1 : lang === "ar" ? 2 : 0];
 }

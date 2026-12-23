@@ -11,7 +11,7 @@ const amount = (v) => Number.isSafeInteger(v) && v >= 1 && v <= 25000;
 const now = () => Math.floor(Date.now() / 1000);
 const sql = (db, s, ...args) => db.prepare(s).bind(...args);
 const validItem = (k) =>
-  typeof k === "string" && /^(?:[0-9]|1[0-9]|t[a-f0-9]{16})$/.test(k);
+  typeof k === "string" && /^(?:[0-9]|1[0-9]|20|t[a-f0-9]{16})$/.test(k);
 export function validPay(p) {
   return (
     p &&
@@ -36,7 +36,7 @@ export function validPay(p) {
       (p.prices &&
         typeof p.prices === "object" &&
         !Array.isArray(p.prices) &&
-        Object.keys(p.prices).length <= 52 &&
+        Object.keys(p.prices).length <= 53 &&
         Object.entries(p.prices).every(([k, v]) => validItem(k) && amount(v))))
   );
 }

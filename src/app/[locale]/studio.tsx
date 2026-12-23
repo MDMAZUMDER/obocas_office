@@ -4,7 +4,9 @@ import { paperStyle, Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
 import { Banner, jump } from "./home";
-import { Birthday, Bear } from "./birthday";
+import { Premiere, Film, Cover } from "./cinema";
+import { Art } from "./atelier";
+import { Bear } from "./birthday";
 import { Account } from "./account";
 import { useEffect, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,6 +17,7 @@ import {
   Library,
   PinkLibrary,
   useTitles,
+  useLegacyTitles,
   useWords,
   historyLinks,
 } from "./extras";
@@ -107,9 +110,12 @@ export default function Studio({
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+  const legacyTitles = useLegacyTitles();
   const titles = useTitles(),
     w = useWords();
-  const title = card.design?.title || titles[card.theme];
+  const title =
+    card.design?.title ||
+    (card.edition === 2 ? titles[card.theme] : legacyTitles[card.theme]);
   const paper = card.design
     ? {
         background:
@@ -170,6 +176,8 @@ export default function Studio({
     set((prev) => ({
       ...prev,
       theme,
+      edition: 2,
+      audience: theme >= 18 ? prev.audience : undefined,
       design: template
         ? {
             title: template.title,
@@ -206,7 +214,11 @@ export default function Studio({
       if (preset && !shop.paused) editTheme(preset.theme, preset);
       history.replaceState(null, "", location.pathname);
     }
-    if (!location.hash && theme !== null && /^(?:[0-9]|1[0-9])$/.test(theme)) {
+    if (
+      !location.hash &&
+      theme !== null &&
+      /^(?:[0-9]|1[0-9]|20)$/.test(theme)
+    ) {
       if (!shop.hidden.includes(Number(theme)) && !shop.paused)
         editTheme(Number(theme));
       history.replaceState(null, "", location.pathname);
@@ -316,26 +328,34 @@ export default function Studio({
   const gift =
     browse && !fragment ? null : (fragment && unlocked && !opened) ||
       testing ? (
-      <section
-        style={paper}
-        key="opening"
-        className={"art experience theme" + card.theme}
-      >
-        <Opening
-          id={card.theme}
-          intro={card.design?.intro}
-          recipient={card.to}
-          onReveal={() => {
-            if (testing) preview(false);
-            else open(true);
-          }}
+      card.edition === 2 ? (
+        <Film
+          card={card}
+          title={title}
+          finish={() => (testing ? preview(false) : open(true))}
         />
-        {testing && !editing && (
-          <button className="plain repeat" onClick={() => preview(false)}>
-            {w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")}
-          </button>
-        )}
-      </section>
+      ) : (
+        <section
+          style={paper}
+          key="opening"
+          className={"art experience theme" + card.theme}
+        >
+          <Opening
+            id={card.theme}
+            intro={card.design?.intro}
+            recipient={card.to}
+            onReveal={() => {
+              if (testing) preview(false);
+              else open(true);
+            }}
+          />
+          {testing && !editing && (
+            <button className="plain repeat" onClick={() => preview(false)}>
+              {w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")}
+            </button>
+          )}
+        </section>
+      )
     ) : (
       <section
         style={paper}
@@ -344,6 +364,8 @@ export default function Studio({
       >
         {fragment && !opened ? (
           <Parcel />
+        ) : card.edition === 2 ? (
+          <Cover id={card.theme} />
         ) : card.theme === 0 && !shop.designs[0] ? (
           <Bear party={opened} />
         ) : (
@@ -357,6 +379,16 @@ export default function Studio({
             key={"message-" + card.theme}
           >
             <small>{card.to || t("to")}</small>
+            {card.edition === 2 && card.theme >= 18 && card.audience && (
+              <div>
+                <b>
+                  {card.audience.toLocaleString(locale)}{" "}
+                  {card.theme === 19
+                    ? w("Subscribers", "সাবস্ক্রাইবার", "مشترك")
+                    : w("Followers", "অনুসারী", "متابع")}
+                </b>
+              </div>
+            )}
             <h2
               style={{
                 color: card.design ? undefined : shop.designs[card.theme]?.ink,
@@ -428,7 +460,7 @@ export default function Studio({
       )}
       {!fragment && browse ? (
         <>
-          {pink && <Birthday choose={chooseTheme} />}
+          {pink && <Premiere choose={chooseTheme} titles={titles} />}
           <Gallery select={chooseTheme} />
         </>
       ) : (
@@ -660,7 +692,11 @@ export default function Studio({
               <h1>{w("Your gift is ready", "গিফট প্রস্তুত", "هديتك جاهزة")}</h1>
               <div className="checkout-summary">
                 <span aria-hidden="true">
-                  <Drawing id={card.theme} />
+                  {card.edition === 2 ? (
+                    <Art id={card.theme} />
+                  ) : (
+                    <Drawing id={card.theme} />
+                  )}
                 </span>
                 <div>
                   <strong dir="auto">{title}</strong>
@@ -730,10 +766,38 @@ export default function Studio({
                   >
                     {w("Change theme", "থিম বদলান", "تغيير القالب")}
                   </button>
+                  {card.edition === 2 && card.theme >= 18 && (
+                    <label>
+                      {card.theme === 19
+                        ? w("Subscribers", "সাবস্ক্রাইবার সংখ্যা", "عدد المشتركين")
+                        : w("Followers", "ফলোয়ার সংখ্যা", "عدد المتابعين")}
+                      <input
+                        type="number"
+                        name="audience"
+                        required
+                        min={1}
+                        max={10000000000}
+                        value={card.audience || ""}
+                        placeholder="1000000"
+                        onChange={(e) =>
+                          set({
+                            ...card,
+                            audience: Number(e.target.value) || undefined,
+                          })
+                        }
+                      />
+                    </label>
+                  )}
                   <div className="names">
                     {(["to", "from"] as const).map((k) => (
                       <label key={k}>
-                        {t(k)}
+                        {k === "to" && card.theme >= 18
+                          ? w(
+                              "Creator or page name",
+                              "ক্রিয়েটর বা পেজের নাম",
+                              "اسم الصفحة",
+                            )
+                          : t(k)}
                         <input
                           required
                           pattern=".*\S.*"

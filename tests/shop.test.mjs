@@ -112,7 +112,7 @@ test("admin requires both session and staff access, settings validate and confli
   for (const change of [
     { templates: [preset, preset] },
     { templates: [{ ...preset, color: "url(example)" }] },
-    { templates: [{ ...preset, theme: 20 }] },
+    { templates: [{ ...preset, theme: 21 }] },
     { hidden: [5] },
     { phone: "tel:1" },
     { email: "broken" },
@@ -462,7 +462,7 @@ test("template prices, defaults and invalid overrides", async t => {
   const item="t1234567890abcdef";
   const payment={enabled:true,bkash:"01700000000",nagad:"",price:600,prices:{[item]:350}};
   assert.ok(validPay(payment));
-  for(const prices of [{"1":0},{"20":90},{"1":12.5},{"2":"500"}])assert.equal(validPay({...payment,prices}),false);
+  for(const prices of [{"1":0},{"21":90},{"1":12.5},{"2":"500"}])assert.equal(validPay({...payment,prices}),false);
   db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment,templates:[{id:item,theme:1,live:true}]}));
   const start=id=>call("/api/payments",{action:"start",provider:"bkash",item:id});
   assert.equal((await (await start(item)).json()).order.amount,350);

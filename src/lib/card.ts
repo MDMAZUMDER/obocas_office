@@ -1,5 +1,7 @@
 export type Card = {
   theme: number;
+  edition?:2;
+  audience?:number;
   design?: { title: string; intro: string; color: string };
   to: string;
   from: string;
@@ -78,8 +80,10 @@ export async function readCard(
     );
   else throw Error();
   const card = JSON.parse(new TextDecoder().decode(bytes));
-  if (!Number.isInteger(card.theme) || card.theme < 0 || card.theme > 19)
+  if (!Number.isInteger(card.theme) || card.theme < 0 || card.theme > (card.edition===2?20:19))
     throw Error();
+  if(card.edition!==undefined&&card.edition!==2)throw Error();
+  if(card.audience!==undefined&&(!Number.isSafeInteger(card.audience)||card.audience<1||card.audience>10000000000))throw Error();
   if (card.design !== undefined) {
     const d = card.design;
     if (

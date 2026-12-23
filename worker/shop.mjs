@@ -8,7 +8,7 @@ const reply = (data, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-const theme = (n) => Number.isInteger(n) && n >= 0 && n < 20;
+const theme = (n) => Number.isInteger(n) && n >= 0 && n < 21;
 const str = (s, max) =>
   typeof s === "string" && s.length <= max && !/[\x00-\x1f]/.test(s);
 const safe = (req, max = 65536) =>
@@ -138,7 +138,7 @@ export async function manage(req, env, actor) {
       Array.isArray(designs) ||
       Object.entries(designs).some(
         ([key, d]) =>
-          !/^(?:[0-9]|1[0-9])$/.test(key) ||
+          !/^(?:[0-9]|1[0-9]|20)$/.test(key) ||
           !d ||
           typeof d !== "object" ||
           Array.isArray(d) ||
@@ -168,7 +168,7 @@ export async function manage(req, env, actor) {
       Array.isArray(copy) ||
       Object.entries(copy).some(
         ([k, v]) =>
-          !/^(en|ar|bn)-(theme-([0-9]|1[0-9])|policy-[1-4])$/.test(k) ||
+          !/^(en|ar|bn)-(theme-([0-9]|1[0-9]|20)|policy-[1-4])$/.test(k) ||
           !str(v, k.includes("-theme-") ? 42 : 900),
       )
     )
@@ -201,7 +201,7 @@ export async function manage(req, env, actor) {
       !/^\d{8,15}$/.test(phone) ||
       !theme(featured) ||
       !Array.isArray(hidden) ||
-      hidden.length > 19 ||
+      hidden.length > 20 ||
       !hidden.every(theme) ||
       hidden.includes(featured) ||
       typeof paused !== "boolean"
@@ -327,7 +327,7 @@ export async function profile(req, db, owner, name) {
     avatar < 0 ||
     avatar > 5 ||
     !Array.isArray(favorites) ||
-    favorites.length > 20 ||
+    favorites.length > 21 ||
     !favorites.every(theme)
   )
     return reply({}, 400);

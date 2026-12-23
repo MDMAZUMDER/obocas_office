@@ -20,3 +20,20 @@ test('reject malformed and oversized gifts', async () => {
     await assert.rejects(readCard(fragment,''))
   }
 })
+
+test("all 21 film envelopes roundtrip with unique localized titles and valid durations",async ()=>{
+  const {editions,lines,duration}=await import("../src/app/[locale]/editions.ts");
+  assert.equal(editions.length,21);
+  for(const lang of ["bn","ar","en"]){
+    const titles=editions.map((_,id)=>lines(id,lang)[0]);
+    assert.equal(new Set(titles).size,21);
+    for(const id of editions.keys())assert.ok(lines(id,lang).length===4&&lines(id,lang).every(Boolean))
+  }
+  for(const theme of editions.keys()){
+    const data={...card,theme,edition:2,...(theme>=18?{audience:2350000}:{})}
+    assert.ok(duration(theme)>=90&&duration(theme)<=180)
+    assert.deepEqual(await readCard(await seal(data,""),""),data)
+  }
+  for(const fields of [{theme:21},{audience:-1},{audience:0.25},{audience:"1000"}])
+    await assert.rejects(readCard(await seal({...card,edition:2,...fields},""),""))
+})

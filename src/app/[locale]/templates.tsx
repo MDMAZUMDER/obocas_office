@@ -1,36 +1,22 @@
 import { useState } from "react";
 import { type Template, useCopy, useShop } from "./shop";
+import { Film, Cover } from "./cinema";
 import { Opening } from "./opening";
 import { Drawing } from "./illustrations";
 
 function Sample({ item }: { item: Template }) {
-  const w = useCopy();
-  const [open, reveal] = useState(false);
   return (
-    <div
-      className="pattern-demo"
-      style={{
-        background: "linear-gradient(145deg," + item.color + "44,#fff 78%)",
-        borderColor: item.color,
+    <Film
+      title={item.title}
+      card={{
+        theme: item.theme,
+        edition: 2,
+        from: "Obocas",
+        to: "",
+        note: item.note,
+        design: item,
       }}
-    >
-      {open ? (
-        <>
-          <Drawing id={item.theme} />
-          <h3 dir="auto">{item.title}</h3>
-          <p dir="auto">{item.note}</p>
-          <button type="button" className="plain" onClick={() => reveal(false)}>
-            {w("Replay", "আবার দেখুন", "إعادة العرض")}
-          </button>
-        </>
-      ) : (
-        <Opening
-          id={item.theme}
-          intro={item.intro}
-          onReveal={() => reveal(true)}
-        />
-      )}
-    </div>
+    />
   );
 }
 export function TemplateShelf({
@@ -58,7 +44,7 @@ export function TemplateShelf({
                   background: "linear-gradient(145deg," + t.color + "44,#fff)",
                 }}
               >
-                <Drawing id={t.theme} />
+                <Cover id={t.theme} />
                 <strong dir="auto">{t.title}</strong>
               </div>
             )}

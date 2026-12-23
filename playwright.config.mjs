@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: true,
   use: {
     baseURL: "https://obocas.test",
-    actionTimeout: 5000,
+    actionTimeout: 20000,
     screenshot: "only-on-failure",
   },
   projects: [

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocale } from "next-intl";
 import Editor from "./design";
 import { Context } from "../shop";
+import { Cover } from "../cinema";
 import { Drawing } from "../illustrations";
 import { TemplateBuilder } from "../templates";
 import { useCopy, type Settings } from "../shop";
@@ -190,7 +191,7 @@ export default function Catalog({
                   }}
                 >
                   <Context.Provider value={{ ...config, loaded: true }}>
-                    <Drawing id={g.theme} />
+                    <Cover id={g.theme} />
                   </Context.Provider>
                 </span>
                 <strong dir="auto">{g.title}</strong>

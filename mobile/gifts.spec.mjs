@@ -141,19 +141,19 @@ for (const lang of locales)
       await fit(page);
       await q.tap();
     }
-    await expect(page.locator(".tile")).toHaveCount(20);
+    await expect(page.locator(".tile")).toHaveCount(21);
     for (const selector of [
       ".drawer-toggle",
 
-      ".birthday-hero .make",
-      ".issue-nav button",
+      ".premiere .make",
+      ".filmnav button",
       ".filters button",
     ])
       for (const b of await page.locator(selector).all()) await checkTouch(b);
     await page.locator(".tile").nth(1).tap();
-    await page.locator("dialog.sample .reveal-control").tap();
-    await expect(page.locator("dialog.sample article")).toBeVisible();
-    await page.locator("dialog.sample .art>button:last-child").tap();
+    await page.locator("dialog.sample .screen-play").tap();
+    await expect(page.locator("dialog.sample .projection")).toBeVisible();
+    await page.locator("dialog.sample .film-dialog>button:last-child").tap();
     await expect(page.locator(".names")).toBeVisible();
     await fit(page);
   });
@@ -215,12 +215,11 @@ test("hero preview works with an empty search result", async ({ page }) => {
   const mounted = page.waitForRequest("**/api/session");
   await page.goto("/bn/");
   await mounted;
-  await expect(page.locator(".tile")).toHaveCount(20);
+  await expect(page.locator(".tile")).toHaveCount(21);
   await page.locator(".search").fill("zzzzzzzz");
   await expect(page.locator(".tile")).toHaveCount(0);
-  await page.locator(".issue-nav button").last().tap();
-  await page.locator(".featured-paper .reveal-control").tap();
-  await expect(page.locator(".featured-paper article")).toBeVisible();
+  await page.locator(".filmnav button").last().tap();
+  await expect(page.locator(".premiere")).toHaveClass(/theme1/);
 });
 for (const lang of locales)
   test("support " + lang, async ({ page }, info) => {
@@ -294,12 +293,12 @@ test("Public browsing and gift reading, Google required to create", async ({
 }) => {
   const token = await routes(page, 1, true);
   await page.goto("/bn/pink/");
-  await expect(page.locator(".birthday-hero")).toBeVisible();
-  await page.locator(".birthday-hero .make").tap();
+  await expect(page.locator(".premiere")).toBeVisible();
+  await page.locator(".premiere .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/");
-  await expect(page.locator(".birthday-hero")).toBeVisible();
-  await page.locator(".birthday-hero .make").tap();
+  await expect(page.locator(".premiere")).toBeVisible();
+  await page.locator(".premiere .make").tap();
   await expect(page.locator("#signin")).toBeAttached();
   await page.goto("/bn/support/");
   await page.locator(".review-link").tap();
@@ -501,8 +500,8 @@ test("shop admin publishing", async ({ page }, info) => {
     "id",
     "faq",
   );
-  await expect(page.locator(".tile")).toHaveCount(19);
-  await expect(page.locator(".birthday-hero")).toHaveClass(/theme2/);
+  await expect(page.locator(".tile")).toHaveCount(20);
+  await expect(page.locator(".premiere")).toHaveClass(/theme2/);
   await page.setViewportSize({ width: 1366, height: 940 });
   await fit(page);
   await page.screenshot({
@@ -693,7 +692,7 @@ test("gift cards navigation and personalization", async ({ page }, info) => {
     .poll(() => page.locator(".gift-track").evaluate((e) => e.scrollLeft))
     .toBeGreaterThan(100);
   await page.locator(".view-gifts").tap();
-  await expect(page.locator(".gift-track.expanded article")).toHaveCount(20);
+  await expect(page.locator(".gift-track.expanded article")).toHaveCount(21);
   await page.locator(".view-gifts").tap();
   await page.setViewportSize({ width: 1366, height: 900 });
   await fit(page);
@@ -740,7 +739,7 @@ test("live phone editor", async ({ page }, info) => {
     animations: "disabled",
   });
   await page.locator(".try-opening").tap();
-  await expect(page.locator(".device-screen .reveal-control")).toBeVisible();
+  await expect(page.locator(".device-screen .screen-play")).toBeVisible();
   await page.locator(".try-opening").tap();
   await page.locator(".preview-switch button").first().tap();
   await expect(page.locator(".names input").first()).toHaveValue("নীলা");
@@ -838,10 +837,11 @@ test("five digit gift PIN", async ({ page }, info) => {
   });
   await field.fill("٠١٢٣٤");
   await submit.tap();
-  await expect(page.locator(".experience .reveal-control")).toBeVisible({
+  await expect(page.locator(".screen-play")).toBeVisible({
     timeout: 10000,
   });
-  await page.locator(".experience .reveal-control").tap();
+  await page.locator(".screen-play").tap();
+  await page.locator(".projection button").last().tap();
   await expect(page.locator(".letter")).toHaveText("গোপন বার্তা");
   await giftOnly(page);
   await expect(page.locator(".recipient .story")).toHaveCount(1);
@@ -884,7 +884,8 @@ test("gift QR roundtrip", async ({ page }, info) => {
   await expect(qr).toBeVisible();
   await page.emulateMedia({ media: "screen" });
   await page.goto(decoded);
-  await page.locator(".experience .reveal-control").tap();
+  await page.locator(".screen-play").tap();
+  await page.locator(".projection button").last().tap();
   await expect(page.locator(".letter")).toHaveText("For you");
 });
 
@@ -966,8 +967,8 @@ test("template builder publishes a reusable gift", async ({ page }, info) => {
     scale: "css",
     fullPage: true,
   });
-  await editor.locator(".reveal-control").tap();
-  await expect(editor.locator(".pattern-demo p")).toBeVisible();
+  await editor.locator(".screen-play").tap();
+  await expect(editor.locator(".projection")).toBeVisible();
   await save.tap();
   await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
   await page.setViewportSize({ width: 360, height: 780 });
@@ -975,7 +976,9 @@ test("template builder publishes a reusable gift", async ({ page }, info) => {
   const tile = page.locator(".pattern-card");
   await expect(tile).toContainText("একটু ভালোবাসা");
   await tile.locator(".pattern-actions button").first().tap();
-  await expect(tile.locator(".opening h2")).toHaveText("তোমার জন্য ছোট্ট চমক");
+  await expect(tile.locator(".film-frame small")).toHaveText(
+    "তোমার জন্য ছোট্ট চমক",
+  );
   await fit(page);
   await tile.locator(".pattern-actions button").last().tap();
   await page.locator(".names input").first().fill("রিয়া");
@@ -993,8 +996,11 @@ test("template builder publishes a reusable gift", async ({ page }, info) => {
   await save.tap();
   await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
   await page.goto("/bn/open/" + new URL(link).hash);
-  await expect(page.locator(".opening h2")).toHaveText("তোমার জন্য ছোট্ট চমক");
-  await page.locator(".reveal-control").tap();
+  await expect(page.locator(".film-frame small")).toHaveText(
+    "তোমার জন্য ছোট্ট চমক",
+  );
+  await page.locator(".screen-play").tap();
+  await page.locator(".projection button").last().tap();
   await expect(page.locator(".recipient article h2")).toHaveText(
     "একটু ভালোবাসা",
   );
@@ -1060,7 +1066,12 @@ test("wallet checkout waits for trusted confirmation", async ({
   await expect(payment).toBeVisible();
   await page
     .locator(".gift-checkout")
-    .screenshot({ timeout: 20000, animations: "disabled", path: info.outputPath("step.png"), scale: "css" });
+    .screenshot({
+      timeout: 20000,
+      animations: "disabled",
+      path: info.outputPath("step.png"),
+      scale: "css",
+    });
   await payment.getByText(nagad ? "Nagad" : "bKash", { exact: true }).tap();
   await expect(payment).toContainText(nagad ? "01800000000" : "01700000000");
   await expect(payment.locator(".pay-clock")).toBeVisible();
@@ -1079,7 +1090,9 @@ test("wallet checkout waits for trusted confirmation", async ({
   const submit = page.locator("form.panel > button:last-child");
   await expect(submit).toBeDisabled();
   await fit(page);
-  await payment.screenshot({timeout:20000, animations:"disabled",
+  await payment.screenshot({
+    timeout: 20000,
+    animations: "disabled",
     path: info.outputPath("checkout.png"),
     scale: "css",
   });
@@ -1127,7 +1140,7 @@ test("digital gift catalog edits prices and creates a design", async ({
   await page.locator(".unlock button").tap();
   await page.locator(".sections button").nth(9).tap();
   const cards = page.locator(".gift-grid button");
-  await expect(cards).toHaveCount(20);
+  await expect(cards).toHaveCount(21);
   await fit(page);
   await cards.nth(1).tap();
   await page.locator('[name="bn-theme-1"]').fill("গোলাপ");
@@ -1151,24 +1164,22 @@ test("direct design editor for every original gift", async ({ page }) => {
   await page.locator(".unlock input").fill(staff);
   await page.locator(".unlock button").tap();
   await page.locator(".sections button").nth(9).tap();
-  const phone = page.locator(".look-phone");
-  for (let i = 0; i < 20; i++) {
+  const phone = page.locator(".control-screen");
+  for (let i = 0; i < 21; i++) {
     await page.locator(".gift-grid button").nth(i).click();
     await page.locator("[name=originalIntro]").fill("Hello " + i);
-    await expect(phone.locator("h2")).toHaveText("Hello " + i);
+    await expect(phone.locator(".film-frame small")).toHaveText("Hello " + i);
     await page.locator("[name=animation]").selectOption("1");
-    await expect(phone.locator(".image1")).toHaveCount(1);
+    await expect(phone.locator(".reel")).toHaveAttribute("data-animation", "1");
     if (i === 0) {
-      await page
-        .locator(".look-fields input[type=file]")
-        .setInputFiles({
-          name: "card.png",
-          mimeType: "image/png",
-          buffer: await phone.screenshot(),
-        });
-      await expect(phone.locator("img")).toBeVisible();
-      await phone.locator(".reveal-control").tap();
-      await expect(phone.locator("h3")).toBeVisible();
+      await page.locator(".look-fields input[type=file]").setInputFiles({
+        name: "card.png",
+        mimeType: "image/png",
+        buffer: await phone.screenshot(),
+      });
+      await expect(phone.locator("image")).toBeVisible();
+      await phone.locator(".screen-play").tap();
+      await expect(phone.locator(".projection")).toBeVisible();
       await fit(page);
     }
     await page.getByText("সব গিফট", { exact: true }).click();
@@ -1178,6 +1189,132 @@ test("direct design editor for every original gift", async ({ page }) => {
   const looks = await page.evaluate(
     async () => (await (await fetch("/api/shop")).json()).designs,
   );
-  expect(Object.keys(looks)).toHaveLength(20);
+  expect(Object.keys(looks)).toHaveLength(21);
   expect(looks[0].image).toMatch(/^data:image\/jpeg/);
 });
+
+test("cinema covers and all nine chapters of 21 films", async ({
+  page,
+}, info) => {
+  test.setTimeout(360000);
+  page.setDefaultTimeout(18000);
+  const issues = [];
+  page.on("pageerror", (e) => issues.push(e.message));
+  await signed(page);
+  await page.goto("/bn/");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".gift-product")).toHaveCount(21);
+  await fit(page);
+  await page.screenshot({ path: info.outputPath("hero.png"), timeout: 30000 });
+  const film = page.locator(".film-modal .reel");
+  for (let n = 0; n < 21; n++) {
+    await page
+      .locator(".gift-product .tile")
+      .nth(n)
+      .evaluate((el) => el.click());
+    await expect(film).toBeVisible();
+    const secs = Number(await film.getAttribute("data-seconds"));
+    expect(secs).toBeGreaterThanOrEqual(90);
+    expect(secs).toBeLessThanOrEqual(180);
+    if (n === 20)
+      await page.screenshot({
+        path: info.outputPath("tt.png"),
+        timeout: 30000,
+      });
+    await film.locator(".screen-play").evaluate((el) => el.click());
+    const stages = await film.evaluate(async (el) => {
+      const seek = el.querySelector("input"),
+        set = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set;
+      const stages = [];
+      for (let j = 0; j < 9; j++) {
+        set.call(seek, String(((j + 0.1) * Number(seek.max)) / 9));
+        seek.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise((r) => queueMicrotask(r));
+        stages.push([
+          Number(el.dataset.scene),
+          !!el.querySelector(".film-frame h2")?.textContent,
+          !!el.querySelector(".atelier"),
+        ]);
+      }
+      return stages;
+    });
+    expect(stages).toEqual(
+      Array.from({ length: 9 }, (_, i) => [i, true, true]),
+    );
+    await page.locator(".dismiss-film").evaluate((el) => el.click());
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await fit(page);
+  await page.screenshot({ path: info.outputPath("wide.png"), timeout: 30000 });
+  expect(issues).toEqual([]);
+});
+
+test("creator film signed-in link delivery and replay", async ({
+  page,
+}, info) => {
+  test.setTimeout(120000);
+  page.setDefaultTimeout(15000);
+  await signed(page);
+  await page.goto("/bn/?create=20");
+  await page.locator("[name=audience]").fill("2350000");
+  await page.locator(".names input").first().fill("Nila Studio");
+  await page.locator(".names input").last().fill("Nadia");
+  await page.locator(".panel textarea").first().fill("Two million stories");
+  await page.locator("form.panel > button:last-child").tap();
+  const link = await page.locator(".ready textarea").inputValue();
+  await page.goto("/bn/open/" + new URL(link).hash);
+  await expect(page.locator(".reel h2")).toHaveText("Nila Studio");
+  await page.locator(".screen-play").tap();
+  await expect(page.locator(".projection")).toBeVisible();
+  await page.locator(".projection button").nth(1).tap();
+  await page.locator(".projection input").evaluate((el) => {
+    const change = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set;
+    change.call(el, String(Number(el.max) * 0.73));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator(".audience")).toContainText(
+    (2350000).toLocaleString("bn"),
+  );
+  await fit(page);
+  await page.locator(".projection button").nth(1).tap();
+  await page.screenshot({
+    path: info.outputPath("creator.png"),
+    scale: "css",
+    timeout: 20000,
+  });
+  await page.locator(".projection input").evaluate((el) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set.call(el, String(Number(el.max) - 0.5));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator(".letter")).toHaveText("Two million stories", {
+    timeout: 10000,
+  });
+  await page.locator(".recipient .repeat").tap();
+  await expect(page.locator(".screen-play")).toBeVisible();
+});
+
+test("film runs to the end in real time",async({page})=>{
+  test.setTimeout(180000)
+  await signed(page)
+  await page.goto("/en/?create=0")
+  await page.locator(".names input").first().fill("Mira")
+  await page.locator(".names input").last().fill("Rumi")
+  await page.locator(".panel textarea").first().fill("Make a wish.")
+  await page.locator("form.panel > button:last-child").tap()
+  const url=await page.locator(".ready textarea").inputValue()
+  await page.goto("/en/open/"+new URL(url).hash)
+  await page.locator(".screen-play").tap()
+  const t=Date.now()
+  await expect(page.locator(".letter")).toHaveText("Make a wish.",{timeout:123000})
+  expect(Date.now()-t).toBeGreaterThan(95000)
+  await giftOnly(page)
+})

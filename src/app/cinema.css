@@ -1,0 +1,837 @@
+.premiere {
+  width: min(1120px, 93%);
+  margin: 28px auto 68px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  color: #362039;
+  text-align: start;
+}
+.premiere small,
+.film-index,
+.reel > small,
+.poster > span {
+  font: 700 12px/1.6 system-ui;
+  letter-spacing: 0.14em;
+}
+.premiere small {
+  color: #ab225c;
+}
+.studio .premiere h1 {
+  color: #362039;
+  font:
+    700 clamp(40px, 5.4vw, 78px)/1.17 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 22px 0;
+}
+.studio .premiere h1:lang(bn),
+.studio .premiere h1:lang(ar) {
+  letter-spacing: 0;
+  font-family: inherit;
+  line-height: 1.33;
+}
+.premiere h1 em {
+  color: #d72d72;
+  font-weight: 500;
+}
+.premiere h1 em:lang(bn) {
+  font-style: normal;
+  font-weight: 700;
+}
+.premiere p {
+  font-size: 18px;
+  line-height: 1.7;
+  max-width: 32em;
+  margin: 0 0 26px;
+}
+.premiere a {
+  display: inline-block;
+  color: #941851;
+  margin: 12px 18px;
+  font-weight: 600;
+}
+.premiere-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.premiere-stage:before,
+.premiere-stage:after {
+  content: "";
+  position: absolute;
+  inset: 8% 13%;
+  background: linear-gradient(115deg, #cd6285, #ffd9c6);
+  border-radius: 28px;
+  transform: rotate(-12deg);
+  z-index: -1;
+}
+.premiere-stage:after {
+  transform: rotate(12deg);
+  background: linear-gradient(145deg, #ffbf94, #8b3e71);
+  z-index: -2;
+}
+.theatre,
+.poster,
+.reel {
+  background:
+    radial-gradient(
+      ellipse at 48% 28%,
+      color-mix(in srgb, var(--night) 70%, var(--shine)),
+      transparent 70%
+    ),
+    linear-gradient(
+      150deg,
+      var(--night),
+      color-mix(in srgb, var(--night) 50%, #070520)
+    );
+  color: var(--script);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: center;
+}
+.theatre {
+  width: min(82%, 360px);
+  padding: 24px 20px 28px;
+  border-radius: 32px;
+  box-shadow: 0 24px 58px #43122c38;
+  animation: arrive 0.7s both;
+  outline: 1px solid #ffddaa70;
+  outline-offset: -10px;
+}
+.theatre small,
+.theatre p {
+  color: var(--shine);
+  margin: 0;
+}
+.studio .theatre h2 {
+  color: var(--script);
+  font:
+    700 26px/1.4 Georgia,
+    serif;
+  margin: 9px 0;
+}
+.theatre h2:lang(bn) {
+  font-family: inherit;
+}
+.filmnav {
+  position: absolute;
+  inset: 50% 0 auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.studio .filmnav button.plain {
+  pointer-events: auto;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  background: #fff;
+  box-shadow: 0 4px 22px #58204120;
+  padding: 0;
+}
+.studio .gift-product button.tile:has(.poster) {
+  aspect-ratio: 1/1.08;
+}
+.poster {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 6%;
+  gap: 4px;
+  border-radius: inherit;
+}
+.poster > span {
+  color: var(--shine);
+  font-size: 11px;
+}
+.art > .poster {
+  width: min(100%, 275px);
+  height: auto;
+  border-radius: 16px;
+  margin: 12px auto;
+}
+.admin .gift-art .poster {
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.admin .gift-art .poster > span {
+  display: none;
+}
+.admin .gift-art .poster .atelier {
+  height: 108px;
+}
+.studio svg.atelier,
+.admin svg.atelier {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 300px;
+  margin: auto;
+  overflow: visible;
+  animation: none;
+  filter: drop-shadow(0 7px 12px #0002);
+}
+.atelier .wheel,
+.atelier .subject,
+.beat,
+.flame,
+.sparks {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.atelier .wheel {
+  animation: turn 36s linear infinite;
+}
+.artno8 .wheel {
+  animation-duration: 4s;
+}
+.atelier .subject {
+  animation: lift var(--cadence) ease-in-out infinite;
+}
+.atelier .beat {
+  animation: beat 0.83s ease-in-out infinite alternate;
+}
+.atelier .flame {
+  animation: flicker 1.2s ease-in-out infinite alternate;
+}
+.atelier .sparks {
+  animation: filmBloom 3.1s -1.4s ease-out infinite;
+}
+.atelier .tide {
+  animation: sway 3.5s infinite alternate ease-in-out;
+}
+.studio dialog.film-modal {
+  padding: 0;
+  background: none;
+  border: none;
+  overflow: visible;
+  width: min(94vw, 420px);
+  max-height: 96dvh;
+  margin: auto;
+}
+.film-dialog {
+  display: grid;
+  gap: 8px;
+  position: relative;
+  max-height: 95dvh;
+  overflow: auto;
+  border-radius: 25px;
+  background: #fff;
+}
+.film-dialog .dismiss-film.plain {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 8px;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  z-index: 5;
+  padding: 0;
+  background: white;
+  font-size: 24px;
+}
+.film-dialog > .reel .film-index {
+  padding-inline-end: 36px;
+}
+.film-dialog > button:last-child {
+  margin: 0 10px 10px;
+}
+.studio .reel,
+.admin .reel {
+  width: min(100%, 465px);
+  height: min(735px, 84svh);
+  box-sizing: border-box;
+  align-self: center;
+  justify-self: center;
+  margin: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  container-type: inline-size;
+  border-radius: 28px;
+  box-shadow: 0 16px 62px #35082e26;
+  min-width: 0;
+  overflow: auto;
+}
+.reel:before,
+.reel:after {
+  content: "";
+  position: absolute;
+  left: -25%;
+  width: 160%;
+  height: 70%;
+  border: 1px solid color-mix(in srgb, var(--shine) 40%, transparent);
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  transform: rotate(-17deg);
+  top: 68%;
+}
+.reel:after {
+  top: 70%;
+  transform: rotate(-22deg);
+}
+.studio .film-dialog .reel {
+  height: min(705px, 78svh);
+}
+.device-screen .reel,
+.admin .control-screen .reel {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  box-shadow: none;
+}
+.admin .control-screen {
+  width: min(100%, 302px);
+  height: min(620px, 74svh);
+  border: 5px solid #28172a;
+  border-radius: 32px;
+  overflow: hidden;
+}
+.film-index,
+.projection > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--shine);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.reel .film-frame {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.reel .film-frame .atelier,
+.reel .film-photo {
+  height: min(34svh, 80cqw);
+  min-height: 65px;
+  flex: 1 1 auto;
+  max-height: 290px;
+  width: 100%;
+  margin: 0;
+}
+.reel .film-frame h2,
+.reel .film-frame p,
+.reel .film-frame small,
+.reel .film-frame b {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--script);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  max-width: 100%;
+  overflow: auto;
+}
+.reel .film-frame h2 {
+  font-size: clamp(19px, 7.9cqw, 34px);
+  max-height: 26%;
+  letter-spacing: 0;
+}
+.reel .film-frame p {
+  font-size: clamp(15px, 5cqw, 19px);
+  max-height: 30%;
+  opacity: 0.93;
+}
+.reel .film-frame small {
+  color: var(--shine);
+  font-size: 15px;
+}
+.film-photo img {
+  border: 7px solid ivory;
+  box-shadow: 0 13px 22px #0004;
+  border-bottom-width: 21px;
+  height: 98%;
+  max-width: 90%;
+  object-fit: contain;
+  background: ivory;
+  transform: rotate(-3deg);
+  animation: focus 14s ease both;
+}
+.reel .audience {
+  font: 750 clamp(22px, 10cqw, 40px)/1.15 system-ui;
+  font-variant-numeric: tabular-nums;
+  color: var(--shine);
+  letter-spacing: -0.035em;
+}
+.reel .audience small {
+  display: block;
+  letter-spacing: 0.02em;
+}
+.reel .projection > div {
+  justify-content: center;
+  gap: 7px;
+  font: 12px system-ui;
+}
+.reel .projection input[type="range"] {
+  accent-color: var(--shine);
+  width: 65%;
+  border: none;
+  height: 32px;
+  padding: 0;
+  background: none;
+  margin: 0;
+}
+.studio .reel button,
+.admin .reel button {
+  color: white;
+  background: #ffffff17;
+  min-height: 44px;
+  border-radius: 28px;
+  min-width: 41px;
+  box-shadow: none;
+  padding: 6px 12px;
+  border: 1px solid #fff4;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.studio .reel .screen-play,
+.admin .reel .screen-play,
+.reel .projection > div button:nth-child(2) {
+  background: var(--shine);
+  color: #201327;
+  border: none;
+}
+.reel .screen-play {
+  align-self: center;
+  min-width: 65% !important;
+}
+.film-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.film-grain i {
+  position: absolute;
+  bottom: -20px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--shine);
+  animation: dust linear infinite;
+}
+.film-grain i:nth-child(4n) {
+  width: 8px;
+  height: 8px;
+  clip-path: polygon(
+    50% 0,
+    63% 36%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    38% 63%,
+    0 50%,
+    38% 36%
+  );
+}
+.reel.mood1 .subject,
+.artno11 .subject {
+  animation-name: rock;
+}
+.reel.mood2 .subject,
+.artno15 .subject {
+  animation-name: yieldStar;
+}
+.reel.mood3 .subject,
+.artno7 .subject {
+  animation-name: sway;
+}
+.reel.mood4 .subject,
+.artno1 .subject {
+  animation-name: drift;
+}
+.reel.mood5 .subject {
+  animation-name: beatSoft;
+}
+.reel.mood6 .subject {
+  animation-name: spinGift;
+}
+.reel .film-frame {
+  animation: arrive 0.9s ease both;
+}
+.reel .cut1 {
+  animation-name: unfold;
+}
+.reel .cut2 {
+  animation-name: slideIn;
+}
+.reel .cut3 {
+  animation-name: rise;
+}
+.reel .cut4 {
+  animation-name: iris;
+}
+.reel .film-frame h2 {
+  animation: rise 0.95s 0.24s both;
+}
+.reel .film-frame p {
+  animation: rise 1.2s 0.68s both;
+}
+.reel.motion-float .subject {
+  animation-name: lift;
+}
+.reel.motion-swing .subject {
+  animation-name: rock;
+}
+.reel.motion-pulse .subject {
+  animation-name: beatSoft;
+}
+.reel.paused *,
+.reel.motion-still .atelier * {
+  animation-play-state: paused !important;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lift {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes sway {
+  50% {
+    transform: translateX(8px);
+  }
+}
+@keyframes rock {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes yieldStar {
+  50% {
+    transform: translateY(-8px) rotate(6deg) scale(1.06);
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translate(-7px, -9px) rotate(-4deg);
+  }
+}
+@keyframes spinGift {
+  50% {
+    transform: rotateY(27deg);
+  }
+}
+@keyframes beatSoft {
+  50% {
+    transform: scale(0.91);
+  }
+}
+@keyframes beat {
+  from {
+    transform: scaleY(0.19);
+  }
+  to {
+    transform: scaleY(1.44);
+  }
+}
+@keyframes flicker {
+  to {
+    opacity: 0.57;
+    transform: scale(0.86, 1.07);
+  }
+}
+@keyframes filmBloom {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes dust {
+  0% {
+    opacity: 0;
+  }
+  22%,
+  74% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(24px, -800px);
+  }
+}
+@keyframes focus {
+  to {
+    transform: rotate(3deg) scale(1.04);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.89);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(450px) rotateY(-50deg);
+  }
+}
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes iris {
+  from {
+    clip-path: circle(0%);
+  }
+  to {
+    clip-path: circle(75%);
+  }
+}
+@media (max-width: 800px) {
+  .premiere {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin: 18px auto 38px;
+    text-align: center;
+  }
+  .studio .premiere h1 {
+    margin: 10px 0;
+    font-size: clamp(32px, 9vw, 48px);
+  }
+  .premiere p {
+    font-size: 16px;
+    margin: 0 auto 14px;
+  }
+  .theatre {
+    width: 75%;
+    padding: 19px;
+  }
+  .theatre svg.atelier {
+    height: 164px;
+  }
+  .filmnav {
+    inset-inline: 0;
+  }
+  .premiere a {
+    margin: 10px;
+    font-size: 14px;
+  }
+  .admin .control-screen {
+    height: 43svh;
+  }
+  .admin .control-screen .reel {
+    gap: 3px;
+  }
+  .admin .control-screen .film-frame {
+    gap: 3px;
+  }
+  .admin .control-screen .film-frame h2 {
+    font-size: 16px;
+  }
+  .admin .control-screen .film-frame small {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel *,
+  .theatre,
+  .atelier * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.filmnav button.plain,
+.dismiss-film.plain {
+  text-decoration: none !important;
+}
+.score {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  top: 8px;
+  left: 8%;
+  right: 8%;
+  direction: ltr;
+}
+.score i {
+  height: 2px;
+  flex: 1;
+  background: var(--shine);
+  transform-origin: left;
+  transition: transform 0.12s linear;
+}
+.applause {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+}
+.applause i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+}
+.applause b {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  opacity: 0;
+  background: var(--shine);
+  animation: shower 1.65s ease-out both;
+}
+.applause i:nth-child(odd) b {
+  background: #ffcc64;
+  width: 5px;
+}
+.applause i:nth-child(3n) b {
+  background: #fb5983;
+  border-radius: 50%;
+}
+@keyframes shower {
+  0% {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-240px) rotate(480deg);
+  }
+}
+.gift-product .poster *,
+.admin .gift-grid .poster * {
+  animation-play-state: paused !important;
+}
+.gift-product .poster:hover *,
+.gift-product .tile:focus .poster * {
+  animation-play-state: running !important;
+}
+.studio:has(dialog[open]) .premiere * {
+  animation-play-state: paused;
+}
+.reel .film-frame .atelier {
+  animation: linger 11s ease-in-out both;
+}
+@keyframes linger {
+  from {
+    scale: 0.76;
+    opacity: 0.35;
+  }
+  24%,
+  83% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    scale: 0.91;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel .film-frame .atelier {
+    animation: none !important;
+  }
+}
+.reel.paused .film-frame,
+.reel.paused .film-frame h2,
+.reel.paused .film-frame p,
+.reel.paused .film-frame .atelier {
+  animation: none !important;
+}
+.reel .projection button {
+  text-decoration: none;
+}
+.studio .reel .projection button:last-child {
+  white-space: nowrap;
+}
+.studio .reel .projection button,
+.admin .reel .projection button {
+  padding-inline: 9px;
+}
+.studio .gift-product .poster .atelier,
+.admin .gift-grid .poster .atelier {
+  filter: none;
+}
+@media (max-width: 450px) {
+  .reel .projection > div {
+    gap: 4px;
+  }
+  .studio .reel .projection button,
+  .admin .reel .projection button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+}
+@media (hover: none) {
+  .gift-product .poster *,
+  .admin .gift-grid .poster * {
+    animation: none !important;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .studio .reel {
+    height: auto;
+    min-height: 340px;
+  }
+  .reel .film-frame {
+    flex: auto;
+    gap: 5px;
+  }
+  .reel .film-frame .atelier {
+    max-height: 125px;
+  }
+  .reel .film-frame h2 {
+    font-size: 19px;
+  }
+  .reel .film-frame p {
+    font-size: 14px;
+    max-height: 55px;
+  }
+}
+.studio .premiere{background:transparent}
+.studio .premiere button.make{background:linear-gradient(125deg,#d62469,#ab1754);color:white;border-radius:30px;padding:15px 25px;box-shadow:0 8px 22px #b40e5129}
+.studio .gift-product .poster .sparks,.admin .gift-grid .poster .sparks{animation:none!important;opacity:1}
+.theatre .sparks{animation-delay:-1.45s}
+.theatre .subject>g:first-child .sparks{animation-delay:-2.2s}
+.theatre .subject>g:last-child .sparks{animation-delay:-.7s}
+.studio .gift-product .tile .poster,.studio .gift-product .tile .poster>span{transform:none;filter:none}
+.studio .gift-product .tile .poster{display:grid;align-content:center;padding:6%}
+.studio .gift-product .tile .poster>span{font:650 12px/1.6 system-ui;letter-spacing:.12em}
