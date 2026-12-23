@@ -3,7 +3,6 @@ import { useShop } from "./shop";
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { editions, lines } from "./editions";
-import { Art } from "./atelier";
 import { useWords, useTitles } from "./extras";
 
 export function Bear({ party = false }: { party?: boolean }) {
@@ -169,7 +168,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
           ✧　{w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　<span>→</span>
         </button>
       </div>
-      <div className="showcase" key={id}>
+      <div className="showcase">
           <div className="sprinkles" aria-hidden="true">
             {["♥", "✦", "♥", "★", "★", "♥", "♥", "♥", "✦", "✦", "♥"].map(
               (v, i) => (
@@ -184,7 +183,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
               <Dots />
             </div>
             <div className="moment" key={step} aria-live="polite">
-              {classic ? <Bear party={step !== 0} /> : <Art id={look?.art ?? id} photo={look?.image} phase={step} />}
+              <Bear party={step !== 0} />
               <small>
                 {
                   [

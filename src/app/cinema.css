@@ -841,6 +841,5 @@
 .studio .gift-product .tile .poster{background:transparent;color:#683158;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .studio .gift-product .tile .poster .atelier{height:100%;width:90%;max-height:100%}
 .studio .gift-product .tile .poster>span{position:absolute;bottom:7px;inset-inline-end:8px;border-radius:20px;background:#fffdf5eb;padding:2px 8px;color:#632f54;letter-spacing:.03em}
-.showcase .moment .atelier{width:30cqw;height:24cqw}
 .showcase .moment h2,.showcase .moment small{overflow-wrap:anywhere;max-width:100%}
 .showcase .demo-actions button{min-height:44px}

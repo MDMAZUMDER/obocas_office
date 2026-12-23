@@ -1433,7 +1433,9 @@ test("classic pink birthday showcase and all current gifts", async ({page},info)
   await expect(hero.locator(".moment h2")).toHaveText("খুলে দেখবে?");
   await hero.locator(".issue-nav button").first().tap();
   await expect(hero.locator("output")).toHaveText("21 / 21");
-  await expect(hero.locator(".moment .atelier")).toBeVisible();
+  await expect(hero.locator(".moment .bear")).toBeVisible();
+  await expect(hero.locator(".mini .bear")).toBeVisible();
+  await expect(hero.locator("h1")).toContainText("TikTok");
   await fit(page);
   await hero.locator(".issue-nav button").last().tap();
   await page.setViewportSize({width:1158,height:901});
