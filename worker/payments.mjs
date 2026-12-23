@@ -280,16 +280,28 @@ export async function staffPay(db, body, actor) {
   const page = body.page ?? 0;
   if (!Number.isSafeInteger(page) || page < 0 || page > 1000000)
     return reply({}, 400);
+  const {provider="",state="",day="",query=""}=body;
+  if ((provider!==""&&!wallet(provider)) || typeof day!=="string" ||
+      (day!=="" && !/^\d{4}-\d{2}-\d{2}$/.test(day)) ||
+      typeof query!=="string" || query.length>64 ||
+      !["","pending","expired","automatic","manual","paid"].includes(state)) return reply({},400);
+  const conditions=["((?='' AND tx IS NOT NULL) OR substr(owner,1,12)=?)"];
+  const params=[actor,ref,ref];
+  if(provider){conditions.push("provider=?");params.push(provider)}
+  if(day){conditions.push("date(created,'unixepoch','+6 hours')=?");params.push(day)}
+  if(query.trim()){conditions.push("instr(upper(tx),upper(?))>0");params.push(query.trim())}
+  if(state==="pending")conditions.push("paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400");
+  if(state==="expired")conditions.push("paid IS NULL AND created<unixepoch()-86400");
+  if(["automatic","manual","paid"].includes(state))conditions.push("paid IS NOT NULL");
+  if(state==="automatic")conditions.push("source='app'");
+  if(state==="manual")conditions.push("source<>'app'");
+  const size=ref?100:20;
   const rows = (
-    await sql(
-      db,
+    await sql(db,
       `SELECT substr(owner,1,12) AS ref,id,item,provider,receiver,amount,tx,sender,created,paid,used IS NOT NULL AS used,
  CASE WHEN source='app' THEN 'app' ELSE 'manual' END AS method,owner=? AS self
- FROM payment_orders WHERE ((?='' AND tx IS NOT NULL) OR substr(owner,1,12)=?) ORDER BY (paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400) DESC,created DESC,id LIMIT 100 OFFSET ?`,
-      actor,
-      ref,
-      ref,
-      page * 100,
+ FROM payment_orders WHERE ${conditions.join(" AND ")} ORDER BY created DESC,id LIMIT ? OFFSET ?`,
+      ...params,size+1,page*size,
     ).all()
   ).results;
   const totals = await db
@@ -298,7 +310,8 @@ export async function staffPay(db, body, actor) {
     )
     .first();
   return reply({
-    rows,
+    rows:rows.slice(0,size),
+    more:rows.length>size,
     totals,
     paired: !!(await db
       .prepare("SELECT id FROM payment_device WHERE id=1")

@@ -1020,6 +1020,11 @@ test("wallet checkout waits for trusted confirmation", async ({
   await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(8).tap();
   const receiver = page.locator(".receiver-download a");
+  await page.locator(".ledger-filters select").first().selectOption("bkash");
+  await page.locator(".ledger-filters select").last().selectOption("automatic");
+  await page.locator(".ledger-filters input[type=search]").fill("TEST");
+  await expect(page.locator(".ledger")).toContainText("কোনো লেনদেন পাওয়া যায়নি");
+  await fit(page);
   const expected = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
   await expect(receiver).toBeVisible();
   if (info.project.name === "Android") {

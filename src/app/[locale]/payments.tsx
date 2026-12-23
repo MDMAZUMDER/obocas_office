@@ -341,29 +341,51 @@ export function PaymentAdmin({owner,confirmPayments,
     [key, show] = useState(""),
     [error, fail] = useState(false),
     [busy, wait] = useState(false);
+  const initial = {provider:"",state:"",day:"",query:"",page:0};
+  const [filters,filter]=useState(initial);
+  const [stamp,updated]=useState("");
+  const serial=useRef(0);
   const [data, set] = useState<{
     rows: Order[];
     totals: { count: number; total: number };
     paired: boolean;
+    more: boolean;
   }>();
-  async function load(action = "payments", extra = {}) {
-    wait(true);
+  async function load(action = "payments", extra = {}, silent=false) {
+    const request=++serial.current;
+    if(!silent)wait(true);
     fail(false);
     try {
       if (action !== "payments") {
         const r = await post({ action, ...extra }, secret);
         if (action === "device") show(r.key);
       }
-      set(await post({ action: "payments" }, secret));
+      const result=await post({ action: "payments",...filters }, secret);
+      if(request===serial.current){
+        set(result);
+        updated(new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"}));
+      }
     } catch {
-      fail(true);
+      if(request===serial.current){fail(true);set(undefined)}
     } finally {
-      wait(false);
+      if(request===serial.current)wait(false);
     }
   }
   useEffect(() => {
-    void load();
-  }, [revision]);
+    const timer=setTimeout(()=>void load(),filters.query?350:0);
+    return ()=>{clearTimeout(timer);serial.current++};
+  }, [revision,filters]);
+  useEffect(()=>{
+    if(busy||error||!data)return;
+    const timer=setTimeout(()=>{if(!document.hidden)void load("payments",{},true)},15000);
+    const refresh=()=>{if(!document.hidden)void load("payments",{},true)};
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",refresh)};
+  },[data,busy,error,filters]);
+  const changeFilter=(key:string,value:string)=>{
+    filter(old=>({...old,page:0,[key]:value}));
+    set(undefined);
+  };
   return (
     <>
       {owner && <>
@@ -597,22 +619,43 @@ export function PaymentAdmin({owner,confirmPayments,
         )}
       </details>
       </>}
-      <div className="pay-block">
+      <div className="pay-block ledger">
         <div className="pay-top">
-          <strong>
-            {w("Verified payments", "যাচাই করা পেমেন্ট", "مدفوعات مؤكدة")} ·{" "}
-            {data?.totals.count ?? "—"}
-          </strong>
-          <b>৳{data?.totals.total ?? "—"}</b>
+          <strong>{w("Payment history","পেমেন্টের ইতিহাস","سجل المدفوعات")}</strong>
+          <button type="button" className="plain" disabled={busy} onClick={()=>load()}>↻ {w("Refresh","রিফ্রেশ","تحديث")}</button>
         </div>
-        <button
-          className="plain"
-          disabled={busy}
-          type="button"
-          onClick={() => load()}
-        >
-          {w("Refresh payments", "লেনদেন দেখুন", "تحديث المعاملات")}
-        </button>
+        <div className="ledger-total">
+          <span>{w("All verified payments","মোট যাচাইকৃত পেমেন্ট","المدفوعات المؤكدة")} · {data?.totals.count??"—"}</span>
+          <b>৳{data?.totals.total.toLocaleString("en-IN")??"—"}</b>
+        </div>
+        <div className="ledger-filters">
+          <label>{w("Wallet","মাধ্যম","المحفظة")}
+            <select value={filters.provider} onChange={e=>changeFilter("provider",e.target.value)}>
+              <option value="">{w("All wallets","সব মাধ্যম","كل المحافظ")}</option>
+              {wallets.map(v=><option key={v} value={v}>{names[v]}</option>)}
+            </select>
+          </label>
+          <label>{w("Status","অবস্থা","الحالة")}
+            <select value={filters.state} onChange={e=>changeFilter("state",e.target.value)}>
+              <option value="">{w("All","সব","الكل")}</option>
+              <option value="pending">{w("Pending","অপেক্ষমাণ","معلق")}</option>
+              <option value="automatic">{w("Receiver verified","রিসিভারে যাচাই","تأكيد التطبيق")}</option>
+              <option value="manual">{w("Admin verified","অ্যাডমিন যাচাই","تأكيد المشرف")}</option>
+              <option value="expired">{w("Expired","মেয়াদ শেষ","منتهي")}</option>
+            </select>
+          </label>
+          <label>{w("Order date · Dhaka","অর্ডারের তারিখ · ঢাকা","تاريخ الطلب · دكا")}
+            <input type="date" value={filters.day} onChange={e=>changeFilter("day",e.target.value)}/>
+          </label>
+          <label>{w("Transaction ID","ট্রানজেকশন আইডি","رقم العملية")}
+            <input type="search" maxLength={64} dir="ltr" placeholder="TrxID" value={filters.query} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}} onChange={e=>changeFilter("query",e.target.value)}/>
+          </label>
+        </div>
+        <div className="pay-top">
+          <small>{w("Updated","আপডেট","آخر تحديث")} · {stamp||"—"} (Dhaka)</small>
+          <button className="plain" type="button" onClick={()=>{filter(initial);set(undefined);if(filters===initial)void load()}}>{w("Reset filters","ফিল্টার মুছুন","مسح الفلاتر")}</button>
+        </div>
+        {data?.rows.length===0&&<small>{w("No matching payments","কোনো লেনদেন পাওয়া যায়নি","لا توجد نتائج")}</small>}
         {error && (
           <p role="alert">
             {w(
@@ -628,6 +671,11 @@ export function PaymentAdmin({owner,confirmPayments,
           items={items}
           verify={confirmPayments?(v) => load("verify", v):undefined}
         />
+        {(filters.page>0||data?.more)&&<div className="pay-top">
+          <button disabled={busy||!filters.page} type="button" className="plain" onClick={()=>filter({...filters,page:filters.page-1})}>{w("Previous","আগের","السابق")}</button>
+          <span>{filters.page+1}</span>
+          <button disabled={busy||!data?.more} type="button" className="plain" onClick={()=>filter({...filters,page:filters.page+1})}>{w("Next","পরের","التالي")}</button>
+        </div>}
       </div>
     </>
   );
@@ -649,7 +697,7 @@ function Transactions({
     <>
       {" "}
       {rows.map((o) => (
-        <details key={o.id}>
+        <details key={o.id} className={o.paid?"settled":"waiting"}>
           <summary>
             {names[o.provider]} · ৳{o.amount} · {o.tx} ·{" "}
             {o.paid
@@ -675,7 +723,7 @@ function Transactions({
           </small>
           {o.paid ? (
             <p>
-              {o.method} ·{" "}
+              {o.method==="app"?w("Receiver verified","রিসিভারে যাচাই","تأكيد التطبيق"):w("Admin verified","অ্যাডমিন যাচাই","تأكيد المشرف")} ·{" "}
               {o.used
                 ? w("Used", "ব্যবহৃত", "مستخدم")
                 : w("Paid", "পরিশোধিত", "مدفوع")}

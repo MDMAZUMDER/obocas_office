@@ -795,3 +795,12 @@
 .admin .staff-secret input::-ms-reveal{display:none}
 .admin .staff-secret button.eye-toggle{position:absolute;inset-inline-end:3px;top:50%;transform:translateY(-50%);margin:0;padding:0;display:grid;place-items:center;min-width:44px;width:44px;height:44px;min-height:44px;border:none;border-radius:12px;background:transparent;box-shadow:none;color:#993458}
 .admin .staff-secret button.eye-toggle:is(:hover,:focus-visible){background:#ffe8f1;color:#79113c}
+.admin .ledger .pay-top,.admin .ledger-total{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.admin .ledger-total{background:#fff;border-radius:14px;padding:16px;color:#61304f}
+.admin .ledger-total b{font-size:23px;color:#a91659}
+.admin .ledger-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin .ledger-filters :is(input,select){width:100%;box-sizing:border-box;min-width:0;min-height:44px;background:white;border:1px solid #ebdbe4;border-radius:12px;padding:9px;color:inherit}
+.admin .ledger details{padding:12px;background:white;border-radius:14px;border-inline-start:4px solid #e6ab47}
+.admin .ledger details.settled{border-inline-start-color:#22977d}
+.admin .ledger summary{cursor:pointer;padding-block:10px;font-weight:600}
+@media(max-width:580px){.admin .ledger-filters{grid-template-columns:minmax(0,1fr)}}

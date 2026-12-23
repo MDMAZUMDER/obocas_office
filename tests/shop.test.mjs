@@ -504,3 +504,19 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  assert.equal((await memberEndpoint(request({action:"inbox"}),env,"store-admin",[0])).status,403);
  assert.equal((await memberEndpoint(request({action:"inbox"}),env,"store-admin",[3])).status,200);
 });
+
+test("ledger filters by wallet, confirmation source, Dhaka day and ID across pages",async t=>{
+  const {db,call}=setup(t);
+  const put=db.prepare("INSERT INTO payment_orders(id,owner,provider,amount,receiver,created,tx,paid,source) VALUES(?,?,?,?,?,?,?,?,?)");
+  const created=Date.parse("2026-01-02T18:01:00Z")/1000;
+  for(let i=0;i<23;i++)put.run("demo"+i,"demo","bkash",200,"01700000000",created+i,"BKTEST"+i,created+i,"app");
+  put.run("manual","demo","nagad",300,"01800000000",created-120,"NAGDEMO",created,"admin");
+  const list=async filters=>(await call("/api/shop",{action:"payments",...filters})).json();
+  const first=await list({provider:"bkash",day:"2026-01-03",state:"automatic"});
+  assert.equal(first.more,true);
+  assert.equal(first.rows.length,20);
+  assert.equal((await list({provider:"bkash",page:1})).rows.length,3);
+  assert.equal((await list({day:"2026-01-02",query:"nag",state:"manual"})).rows[0].id,"manual");
+  assert.equal((await list({provider:"nagad",state:"automatic"})).rows.length,0);
+  assert.equal((await call("/api/shop",{action:"payments",state:"unknown"})).status,400);
+});
