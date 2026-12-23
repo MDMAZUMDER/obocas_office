@@ -772,3 +772,7 @@
   }
 }
 .wallet-entry{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-block:8px}.wallet-entry button:disabled{opacity:1;background:#e4f7ed;color:#235f45}.person .pay-block{overflow-wrap:anywhere}
+.admin .team-list{display:grid;gap:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.admin .team-list .team-check,.admin .team-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.admin .team-list .team-check input{width:20px;height:20px;accent-color:#c01d67}
+.admin .team-list .team-buttons button{width:auto;min-height:44px}

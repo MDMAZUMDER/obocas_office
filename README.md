@@ -14,7 +14,7 @@ The language menus open a new page. Finish a draft before switching languages. T
 
 Open My account, create an account and keep the generated code private. The code is the credential for signing in on a second device. There is no email reset. Save up to 200 gift links per account. Removing a bookmark does not revoke its gift. The optional 90-day limit stops retrieval without deleting stored content. Support uses email and WhatsApp. Legacy tickets remain archived without application access.
 
-For independent hosting apply migrations 0000 through 0014 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (12–128 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
+For independent hosting apply migrations 0000 through 0015 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (12–128 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
 
 ## Google sign-in
 
@@ -33,3 +33,7 @@ Use Business to replace the demo placeholders with confirmed Bangladesh registra
 In Customers, sign out everywhere invalidates all Google sessions of one account. Suspend also prevents future sign-ins. Reactivation requires a fresh sign-in. Old session entries remain listed until their next request or expiry. Public gift links and saved data are unaffected. Changes require staff access and cannot target your own account.
 
 Age is optional and entered manually on the profile. Google sign-in does not request birthdays. Business reports use Dhaka dates and count retained records only.
+
+### Staff roles
+
+The original account remains the only super admin. In Admin team, add an individual ID and a unique 12–128 character password for each operator. Admins can moderate reviews. Manage customers additionally grants access to customer contact details, suspension, restoration and sign-out. Only the super admin can change settings, manage staff, view reports or handle payments. Disable, reset or remove an account to revoke its existing sessions. Keep the recovery key private.

@@ -4,6 +4,7 @@ import { TemplateBuilder } from "../templates";
 import { PaymentAdmin } from "../payments";
 import Catalog from "./catalog";
 import Business from "./business";
+import Team from "./team";
 import Customers from "./customers";
 import GuideEditor from "./guide-editor";
 import { useState, useEffect } from "react";
@@ -24,6 +25,7 @@ function Icon({ index }: { index: number }) {
     "M5 3h14v18l-7-5-7 5z",
     "M2 5h20v14H2zM2 10h20M6 15h4",
     "M2 7h20v5H2zM4 12v9h16v-9M12 7v14M12 7C1 7 6 -4 12 7C18 -4 23 7 12 7",
+    "M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6",
   ];
   return (
     <svg
@@ -45,6 +47,7 @@ export default function Admin() {
   const w = useCopy(),
     lang = useLocale(),
     titles = useTitles();
+  const [role,setRole] = useState("");
   const [setup, setSetup] = useState(false);
   const [key, unlock] = useState(""),
     [config, set] = useState(defaults),
@@ -115,6 +118,7 @@ export default function Admin() {
     w("Templates", "টেমপ্লেট", "تصاميم"),
     w("Payments", "পেমেন্ট", "المدفوعات"),
     w("Digital gifts", "ডিজিটাল গিফট", "الهدايا الرقمية"),
+    w("Admin team","অ্যাডমিন টিম","فريق الإدارة"),
   ];
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
@@ -193,6 +197,8 @@ export default function Admin() {
       }
       if (!res.ok) throw Error();
       const result = await res.json();
+      setRole(result.role || "super");
+      if(result.role && !(result.role==="customers" && tab===6))select(3);
       count(result.stats);
       list(result.sessions || []);
       if (!moderate && action !== "revoke") {
@@ -248,7 +254,7 @@ export default function Admin() {
       <Bar route="admin/" />
       <div className="room admin">
         <div className="panel-heading">
-          <h1>{w("Store manager", "সাইট পরিচালনা", "إدارة المتجر")}</h1>
+          <h1>{!key?w("Store manager","সাইট পরিচালনা","إدارة المتجر"):role==="super"?w("Super Admin","সুপার অ্যাডমিন","المشرف الرئيسي"):w("Admin","অ্যাডমিন","المشرف")}</h1>
           {key && (
             <div className="actions">
               <button
@@ -358,7 +364,7 @@ export default function Admin() {
             <div className="panel-body">
               {" "}
               <div className="sections">
-                {tabs.map((label, i) => (
+                {tabs.map((label, i) => (role==="super" || i===3 || (role==="customers" && i===6)) && (
                   <button
                     className="plain"
                     key={i}
@@ -565,7 +571,9 @@ export default function Admin() {
                     </fieldset>
                   </form>
                 ) : tab === 6 ? (
-                  <Customers secret={key} revision={revision} />
+                  <Customers secret={key} revision={revision} finance={role==="super"} />
+                ) : tab===10 && role==="super" ? (
+                  <Team secret={key} />
                 ) : tab === 4 ? (
                   sessions.length ? (
                     sessions.map((s) => (

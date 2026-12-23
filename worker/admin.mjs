@@ -33,22 +33,27 @@ export async function adminLogin(req,env) {
      typeof body.password!=="string" || body.password.length>128) return fail();
   if(new URL(req.url).pathname!=="/api/admin/login")return fail();
   const id=body.id.toLowerCase();
+  let principal="";
   if(body.action==="setup"){
     if(body.password.length<12 || !/^[a-f0-9]{64}$/.test(body.key??"") ||
        !equal(await hash(body.key),env.SUPPORT_DIGEST)) return fail();
+    if(await sql("SELECT username FROM admin_team WHERE username=?",id).first()) return fail();
     const salt=random();
     await sql("INSERT OR REPLACE INTO admin_login VALUES(1,?,?,?)",id,salt,await verifier(body.password,salt,env)).run();
     await sql("DELETE FROM admin_sessions WHERE deadline>?",0).run();
   }else{
-    const row=await sql("SELECT * FROM admin_login WHERE id=?",1).first();
+    const root=await sql("SELECT * FROM admin_login WHERE id=?",1).first();
+    const row=root?.username===id || (!root && id==="admin") ? root :
+      await sql("SELECT * FROM admin_team WHERE username=? AND enabled=1",id).first();
+    if(row && row!==root) principal=row.salt;
     if(row){
       const check=await verifier(body.password,row.salt,env);
       if(!equal(check,row.verifier)||id!==row.username)return fail();
-    }else if(id!=="admin" || !equal(await hash(body.password),env.SUPPORT_DIGEST)) return fail();
+    }else if(root || id!=="admin" || !equal(await hash(body.password),env.SUPPORT_DIGEST)) return fail();
   }
   const token=random();
   await sql("DELETE FROM admin_sessions WHERE expires<=unixepoch() OR deadline<=unixepoch() OR token=?",await tokenHash(env,sid(req)||"")).run();
-  await sql("INSERT INTO admin_sessions VALUES(?,unixepoch()+900,unixepoch()+28800)",await tokenHash(env,token)).run();
+  await sql("INSERT INTO admin_sessions(token,expires,deadline,principal) VALUES(?,unixepoch()+900,unixepoch()+28800,?)",await tokenHash(env,token),principal).run();
   return Response.json({key:await hash("csrf:"+token)},{headers:{"Set-Cookie":cookie(token)}});
 }
 export async function staffSession(req,env,path){
@@ -58,5 +63,45 @@ export async function staffSession(req,env,path){
   if(!apk && !(req.method==="POST" && ["/api/shop","/api/member"].includes(path)
     && req.headers.get("origin")===new URL(req.url).origin
     && equal(req.headers.get("x-obocas"),await hash("csrf:"+token)))) return false;
-  return !!await env.DB.prepare("UPDATE admin_sessions SET expires=unixepoch()+900 WHERE token=? AND expires>unixepoch() AND deadline>unixepoch() RETURNING expires").bind(await tokenHash(env,token)).first();
+  const session=await env.DB.prepare("UPDATE admin_sessions SET expires=unixepoch()+900 WHERE token=? AND expires>unixepoch() AND deadline>unixepoch() RETURNING principal").bind(await tokenHash(env,token)).first();
+  if(!session)return false;
+  if(!session.principal)return true;
+  const user=await env.DB.prepare("SELECT customers FROM admin_team WHERE salt=? AND enabled=1").bind(session.principal).first();
+  return user ? (user.customers ? "customers":"reviews") : false;
+}
+
+export async function team(body,env){
+  const fail=(status=400)=>Response.json({},{status});
+  const sql=(q,...args)=>env.DB.prepare(q).bind(...args);
+  const id=typeof body?.id==="string"?body.id.trim().toLowerCase():"";
+  if(body?.action!=="list"){
+    if(!/^[a-z0-9_.@-]{3,80}$/.test(id)||id==="admin"||
+      await sql("SELECT username FROM admin_login WHERE username=?",id).first())return fail();
+    const flag=body.value===true?1:0;
+    switch(body.action){
+      case "create":
+      case "reset":{
+        if(typeof body.password!=="string"||body.password.length<12||body.password.length>128)return fail();
+        const salt=random(), v=await verifier(body.password,salt,env);
+        const result=body.action==="create"?
+          await sql("INSERT OR IGNORE INTO admin_team(username,salt,verifier,customers) VALUES(?,?,?,?)",id,salt,v,flag).run():
+          await sql("UPDATE admin_team SET salt=?,verifier=? WHERE username=?",salt,v,id).run();
+        if(!result.meta.changes)return fail(409);
+        break;
+      }
+      case "access":
+        await sql("UPDATE admin_team SET customers=? WHERE username=?",flag,id).run();
+        break;
+      case "enabled":
+        await sql("UPDATE admin_team SET enabled=? WHERE username=?",flag,id).run();
+        if(!flag)await sql("DELETE FROM admin_sessions WHERE principal=(SELECT salt FROM admin_team WHERE username=?)",id).run();
+        break;
+      case "remove":
+        await sql("DELETE FROM admin_team WHERE username=?",id).run();
+        break;
+      default:return fail();
+    }
+  }
+  const {results}=await env.DB.prepare("SELECT username,customers,enabled FROM admin_team ORDER BY username").all();
+  return Response.json({users:results});
 }

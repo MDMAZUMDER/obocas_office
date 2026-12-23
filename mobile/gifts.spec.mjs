@@ -353,6 +353,7 @@ async function signed(page, customer = false, google = true) {
     "0010_payment_item",
     "0011_abuse_limits",
     "0014_admin",
+    "0015_team",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -1342,4 +1343,39 @@ test("admin password setup and sign-in without Google", async ({page})=>{
   await form.locator("button").first().tap();
   await expect(page.locator(".summary")).toBeVisible();
   await fit(page);
+});
+
+test("super admin creates restricted admin and grants customer access",async ({page})=>{
+ const key=await signed(page,false,false);
+ await page.goto("/en/admin/");
+ const login=async(id,password)=>{
+   await page.locator(".unlock [name=id]").fill(id);
+   await page.locator(".unlock [name=password]").fill(password);
+   await page.locator(".unlock button").first().tap();
+   await expect(page.locator(".summary")).toBeVisible();
+ };
+ const lock=()=>page.locator(".panel-heading .actions button").first().tap();
+ await login("admin",key);
+ await page.getByText("Admin team",{exact:true}).tap();
+ const form=page.locator(".team-list form");
+ await form.locator("[name=username]").fill("helper");
+ await form.locator("[name=pass]").fill("testing only 33");
+ await form.locator("button").tap();
+ await expect(page.locator(".team-list")).toContainText("helper");
+ await fit(page);
+ await lock();
+ await login("helper","testing only 33");
+ await expect(page.locator(".sections button")).toHaveCount(1);
+ await expect(page.locator(".sections")).toContainText("Reviews");
+ await lock();
+ await login("admin",key);
+ await page.getByText("Admin team",{exact:true}).tap();
+ await page.locator(".team-list div.sheet input").tap();
+ await expect(page.locator(".team-list div.sheet input")).toBeChecked();
+ await expect(page.locator(".team-list [role=status]")).toHaveText("Saved");
+ await lock();
+ await login("helper","testing only 33");
+ await expect(page.locator(".sections button")).toHaveCount(2);
+ await page.getByText("Customers",{exact:true}).tap();
+ await fit(page);
 });

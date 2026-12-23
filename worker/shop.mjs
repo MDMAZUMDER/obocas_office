@@ -1,3 +1,4 @@
+import {team} from "./admin.mjs";
 import {staffGate} from "./limits.mjs";
 import { validPay, staffPay } from "./payments.mjs";
 const reply = (data, status = 200) =>
@@ -54,6 +55,14 @@ export async function manage(req, env, actor, staff=false) {
   if(blocked)return blocked;
   if (!staff && hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   const input = await req.json().catch(() => null);
+  if(input?.team===true)return staff===true?team(input,env):reply({},403);
+  if(staff && staff!==true){
+    if(input?.action==="overview"){
+      const stats=await db.prepare("SELECT count(*) AS reviews FROM reviews WHERE approved=0").first();
+      return reply({role:staff,stats,settings:{},sessions:[]});
+    }
+    if(staff!=="customers"||!["customers","suspend","restore","signout"].includes(input?.action))return reply({},403);
+  }
   if (["payments", "device", "verify"].includes(input?.action))
     return staffPay(db, input, actor);
   if (["suspend", "restore", "signout"].includes(input?.action)) {

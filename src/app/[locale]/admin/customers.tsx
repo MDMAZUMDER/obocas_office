@@ -16,10 +16,10 @@ type Customer = {
 };
 export default function Customers({
   secret,
-  revision,
+  revision, finance,
 }: {
   secret: string;
-  revision: number;
+  revision: number; finance:boolean;
 }) {
   const w = useCopy(),
     lang = useLocale();
@@ -313,7 +313,7 @@ export default function Customers({
                   )}
                 </div>
               )}
-              <History secret={secret} customer={c.ref} />{" "}
+              {finance && <History secret={secret} customer={c.ref} />}{" "}
             </details>
           </article>
         ))

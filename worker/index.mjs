@@ -26,6 +26,7 @@ async function handle(request,env){
     const pathName=new URL(request.url).pathname;
     if(["/api/admin/login","/api/admin/logout"].includes(pathName))return adminLogin(request,env);
     const staff=await staffSession(request,env,pathName);
+    if(staff && staff!==true && pathName.startsWith("/api/receiver/"))return Response.json({},{status:403});
     const panel=request.method==="GET" && /^\/(bn|ar|en)\/admin\/?$/.test(pathName);
     const auth = staff ? {owner:"store-admin"} : {};
     const gated = !staff && !panel && await googleGate(request, env, auth);

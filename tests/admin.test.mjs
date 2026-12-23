@@ -9,6 +9,7 @@ test("setup requires recovery key, password login, CSRF, expiry and logout",asyn
  const db=new DatabaseSync(":memory:");
  t.after(()=>db.close());
  db.exec(readFileSync("drizzle/0014_admin.sql","utf8"));
+ db.exec(readFileSync("drizzle/0015_team.sql","utf8"));
  const key="a".repeat(64), origin="https://obocas.test";
  const env={GOOGLE_VAULT_SECRET:"b".repeat(64),SUPPORT_DIGEST:createHash("sha256").update(key).digest("hex"),
  DB:{prepare(sql){const q=db.prepare(sql);return {bind:(...a)=>({run:()=>q.run(...a),first:()=>q.get(...a)})}}}};
@@ -30,4 +31,45 @@ test("setup requires recovery key, password login, CSRF, expiry and logout",asyn
  else db.exec("UPDATE admin_sessions SET expires=0");
  assert.equal(await check(csrf),false);
  }
+});
+
+test("team permissions are enforced server-side and revocable",async t=>{
+ const {manage}=await import("../worker/shop.mjs");
+ const db=new DatabaseSync(":memory:");
+ t.after(()=>db.close());
+ for(const name of ["0011_abuse_limits","0014_admin","0015_team"])db.exec(readFileSync("drizzle/"+name+".sql","utf8"));
+ const origin="https://obocas.test";
+ const env={GOOGLE_VAULT_SECRET:"a".repeat(64),SUPPORT_DIGEST:"b".repeat(64),
+ DB:{prepare(sql){const q=db.prepare(sql);return {all:()=>({results:q.all()}),bind:(...a)=>({run:()=>({meta:q.run(...a)}),first:()=>q.get(...a)})}}}};
+ const req=(path,data,cookie="",key="e".repeat(64))=>new Request(origin+path,{method:"POST",headers:{cookie,origin,"content-type":"application/json","content-length":"512","x-obocas":key},body:JSON.stringify(data)});
+ const password="Sample Only!",id="sample";
+ const op=(action,value=false)=>manage(req("/api/shop",{team:true,id,password,value,action}),env,"store-admin",true);
+ assert.equal((await op("create")).status,200);
+ const login=()=>adminLogin(req("/api/admin/login",{id,password}),env);
+ const session=async()=>{
+   const res=await login();
+   const cookie=res.headers.get("set-cookie").split(";")[0];
+   const {key}=await res.json();
+   return ()=>staffSession(req("/api/shop",{},cookie,key),env,"/api/shop");
+ };
+ const role=await session();
+ assert.equal(await role(),"reviews");
+ for(const action of ["customers","report","device","payments","verify","save","revoke","suspend","create"]){
+   const res=await manage(req("/api/shop",{action,team:action==="create"}),env,"store-admin",await role());
+   assert.equal(res.status,403);
+ }
+ await op("access",true);
+ assert.equal(await role(),"customers");
+ assert.equal((await manage(req("/api/shop",{action:"device"}),env,"store-admin",await role())).status,403);
+ await op("enabled",false);
+ assert.equal(await role(),false);
+ assert.equal((await login()).status,403);
+ await op("enabled",true);
+ assert.equal(await role(),false);
+ const again=await session();
+ await op("reset");
+ assert.equal(await again(),false);
+ const last=await session();
+ await op("remove");
+ assert.equal(await last(),false);
 });
