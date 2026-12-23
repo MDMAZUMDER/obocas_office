@@ -47,7 +47,9 @@ export default function Admin() {
   const w = useCopy(),
     lang = useLocale(),
     titles = useTitles();
+  const [rights,grant]=useState<number[]>([]);
   const [role,setRole] = useState("");
+  const can=(i:number)=>role==="super"||rights.includes(i);
   const [setup, setSetup] = useState(false);
   const [key, unlock] = useState(""),
     [config, set] = useState(defaults),
@@ -171,7 +173,7 @@ export default function Admin() {
     say("");
     try {
       const moderate = ["approve", "reject"].includes(action);
-      if (moderate || action === "overview")
+      if (moderate)
         inbox(await member(secret, moderate ? action : "inbox", item));
       const res = await fetch("/api/shop", {
         method: "POST",
@@ -198,7 +200,12 @@ export default function Admin() {
       if (!res.ok) throw Error();
       const result = await res.json();
       setRole(result.role || "super");
-      if(result.role && !(result.role==="customers" && tab===6))select(3);
+      const allowed:number[]=result.permissions??[];
+      grant(allowed);
+      if(result.role && !allowed.includes(tab))select(allowed.find(i=>i<10)??-1);
+      if(!result.role || allowed.includes(3)){
+        if(action==="overview")inbox(await member(secret,"inbox"));
+      }else inbox({gifts:[]});
       count(result.stats);
       list(result.sessions || []);
       if (!moderate && action !== "revoke") {
@@ -364,7 +371,7 @@ export default function Admin() {
             <div className="panel-body">
               {" "}
               <div className="sections">
-                {tabs.map((label, i) => (role==="super" || i===3 || (role==="customers" && i===6)) && (
+                {tabs.map((label, i) => can(i) && (
                   <button
                     className="plain"
                     key={i}
@@ -380,16 +387,16 @@ export default function Admin() {
                 ))}
               </div>
               <div className="panel-content">
-                <h2>{tabs[tab]}</h2>
+                <h2>{tab<0?w("No tasks assigned","এখনও কোনো কাজ দেওয়া হয়নি","لم يتم تعيين مهام"):tabs[tab]}</h2>
                 {tab === 2 && (
                   <Business
                     secret={key}
                     revision={revision}
-                    tabs={tabs}
+                    tabs={tabs.map((t,i)=>can(i)?t:"")}
                     select={select}
                   />
                 )}
-                {tab < 3 || tab === 5 || tab === 7 || tab === 8 || tab === 9 ? (
+                {tab<0 || (tab===2 && role!=="super") ? null : tab < 3 || tab === 5 || tab === 7 || tab === 8 || tab === 9 ? (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -398,10 +405,10 @@ export default function Admin() {
                   >
                     <fieldset className="sheet" disabled={busy}>
                       {tab === 9 && (
-                        <Catalog config={config} edit={edit} titles={titles} />
+                        <Catalog canPrice={can(13)} config={config} edit={edit} titles={titles} />
                       )}
                       {tab === 8 && (
-                        <PaymentAdmin
+                        <PaymentAdmin owner={role==="super"} confirmPayments={can(12)}
                           secret={key}
                           config={config.payment}
                           items={[
@@ -554,7 +561,7 @@ export default function Admin() {
                           {translations(true)}
                         </>
                       )}
-                      <button
+                      <button hidden={tab===8 && role!=="super"}
                         disabled={
                           !dirty ||
                           config.templates.some((t) => !t.title.trim())
@@ -571,9 +578,9 @@ export default function Admin() {
                     </fieldset>
                   </form>
                 ) : tab === 6 ? (
-                  <Customers secret={key} revision={revision} finance={role==="super"} />
+                  <Customers controlAllowed={can(11)} secret={key} revision={revision} finance={role==="super"} />
                 ) : tab===10 && role==="super" ? (
-                  <Team secret={key} />
+                  <Team secret={key} tabs={tabs} />
                 ) : tab === 4 ? (
                   sessions.length ? (
                     sessions.map((s) => (

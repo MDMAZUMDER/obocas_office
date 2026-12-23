@@ -227,7 +227,7 @@ export default function Business({
         )}
       </section>
       <div className="business-shortcuts">
-        {[6, 1, 3, 5, 0, 4].map((i) => (
+        {[6, 1, 3, 5, 0, 4].filter(i=>tabs[i]).map((i) => (
           <button className="plain" key={i} onClick={() => select(i)}>
             {tabs[i]} ↗
           </button>

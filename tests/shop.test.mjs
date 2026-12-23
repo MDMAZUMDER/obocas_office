@@ -469,3 +469,38 @@ test("template prices, defaults and invalid overrides", async t => {
   assert.equal((await (await start("1")).json()).order.amount,600);
   assert.equal((await start("t1234567890abcdee")).status,400);
 });
+
+test("delegated saves preserve other sections and sensitive settings",async t=>{
+ const {env,db}=setup(t);
+ const {manage,shop}=await import("../worker/shop.mjs");
+ const {memberEndpoint}=await import("../worker/members.mjs");
+ const request=body=>new Request(origin+"/api/shop",{method:"POST",headers:{origin,"Content-Type":"application/json","Content-Length":"1024","X-Obocas":secret()},body:JSON.stringify(body)});
+ const send=(rights,body)=>manage(request(body),env,"store-admin",rights);
+ const original={action:"save",version:0,brand:"Owner",address:"",registration:"",phone:"8801700000000",email:"help@example.org",en:"Start",bn:"",ar:"",aboutEn:"",aboutBn:"",aboutAr:"",paused:false,featured:0,hidden:[],payment:{enabled:true,bkash:"01700000000",nagad:"",price:600},copy:{"bn-policy-1":"Private"}};
+ assert.equal((await send(true,original)).status,200);
+ const forged={...original,version:1,brand:"Other",en:"New",hidden:[1],payment:{...original.payment,bkash:"01800000000",prices:{"2":222}}};
+ const res=await send([0],forged);
+ assert.equal(res.status,200);
+ const overview=await res.json();
+ assert.deepEqual(overview.permissions,[0]);
+ assert.equal(overview.settings.payment,undefined);
+ assert.deepEqual(overview.sessions,[]);
+ const updated=await shop(env.DB);
+ assert.equal(updated.en,"New");
+ assert.equal(updated.brand,"Owner");
+ assert.deepEqual(updated.hidden,[]);
+ assert.deepEqual(updated.payment,original.payment);
+ assert.equal((await send([0],forged)).status,409);
+ assert.equal((await send([9],{...forged,version:2,copy:{"bn-policy-1":"Other","en-theme-1":"Gift"}})).status,200);
+ const after=await shop(env.DB);
+ assert.equal(after.payment.bkash,original.payment.bkash);
+ assert.equal(after.payment.prices,undefined);
+ assert.equal((await send([9,13],{...forged,version:3})).status,200);
+ const priced=await shop(env.DB);
+ assert.equal(priced.payment.prices["2"],222);
+ assert.equal(priced.payment.bkash,original.payment.bkash);
+ assert.equal(after.copy["bn-policy-1"],"Private");
+ assert.equal(after.copy["en-theme-1"],"Gift");
+ assert.equal((await memberEndpoint(request({action:"inbox"}),env,"store-admin",[0])).status,403);
+ assert.equal((await memberEndpoint(request({action:"inbox"}),env,"store-admin",[3])).status,200);
+});

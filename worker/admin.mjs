@@ -66,8 +66,8 @@ export async function staffSession(req,env,path){
   const session=await env.DB.prepare("UPDATE admin_sessions SET expires=unixepoch()+900 WHERE token=? AND expires>unixepoch() AND deadline>unixepoch() RETURNING principal").bind(await tokenHash(env,token)).first();
   if(!session)return false;
   if(!session.principal)return true;
-  const user=await env.DB.prepare("SELECT customers FROM admin_team WHERE salt=? AND enabled=1").bind(session.principal).first();
-  return user ? (user.customers ? "customers":"reviews") : false;
+  const user=await env.DB.prepare("SELECT permissions FROM admin_team WHERE salt=? AND enabled=1").bind(session.principal).first();
+  return user ? JSON.parse(user.permissions) : false;
 }
 
 export async function team(body,env){
@@ -78,19 +78,24 @@ export async function team(body,env){
     if(!/^[a-z0-9_.@-]{3,80}$/.test(id)||id==="admin"||
       await sql("SELECT username FROM admin_login WHERE username=?",id).first())return fail();
     const flag=body.value===true?1:0;
+    const rights=body.permissions??[];
+    if(!Array.isArray(rights)||rights.length>13||rights.some(n=>!Number.isInteger(n)||n<0||n>13||n===10)
+      ||(rights.includes(13)&&!rights.includes(9))||(rights.includes(11)&&!rights.includes(6))||(rights.includes(12)&&!rights.includes(8)))return fail();
+    const permissions=JSON.stringify([...new Set(rights)]);
     switch(body.action){
       case "create":
       case "reset":{
         if(typeof body.password!=="string"||body.password.length<12||body.password.length>128)return fail();
         const salt=random(), v=await verifier(body.password,salt,env);
         const result=body.action==="create"?
-          await sql("INSERT OR IGNORE INTO admin_team(username,salt,verifier,customers) VALUES(?,?,?,?)",id,salt,v,flag).run():
+          await sql("INSERT OR IGNORE INTO admin_team(username,salt,verifier,permissions) VALUES(?,?,?,?)",id,salt,v,permissions).run():
           await sql("UPDATE admin_team SET salt=?,verifier=? WHERE username=?",salt,v,id).run();
         if(!result.meta.changes)return fail(409);
         break;
       }
       case "access":
-        await sql("UPDATE admin_team SET customers=? WHERE username=?",flag,id).run();
+        if(!Array.isArray(body.permissions))return fail();
+        await sql("UPDATE admin_team SET permissions=? WHERE username=?",permissions,id).run();
         break;
       case "enabled":
         await sql("UPDATE admin_team SET enabled=? WHERE username=?",flag,id).run();
@@ -102,6 +107,6 @@ export async function team(body,env){
       default:return fail();
     }
   }
-  const {results}=await env.DB.prepare("SELECT username,customers,enabled FROM admin_team ORDER BY username").all();
-  return Response.json({users:results});
+  const {results}=await env.DB.prepare("SELECT username,permissions,enabled FROM admin_team ORDER BY username").all();
+  return Response.json({users:results.map(u=>({...u,permissions:JSON.parse(u.permissions)}))});
 }

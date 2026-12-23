@@ -40,6 +40,7 @@ export async function memberEndpoint(req, env, actor, staff=false) {
   const { action, item, payload } = input;
   const sql = (s, ...args) =>
     args.length ? env.DB.prepare(s).bind(...args) : env.DB.prepare(s);
+  if(Array.isArray(staff)&&!staff.includes(3))return denied();
   if(staff && !["inbox","approve","reject"].includes(action))return denied();
   const validText =
     typeof payload === "string" &&

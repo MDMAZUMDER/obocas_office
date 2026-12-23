@@ -54,14 +54,36 @@ export async function manage(req, env, actor, staff=false) {
   const blocked=await staffGate(db,actor,staff||hash===env.SUPPORT_DIGEST);
   if(blocked)return blocked;
   if (!staff && hash !== env.SUPPORT_DIGEST) return reply({}, 403);
-  const input = await req.json().catch(() => null);
+  let input = await req.json().catch(() => null);
   if(input?.team===true)return staff===true?team(input,env):reply({},403);
-  if(staff && staff!==true){
-    if(input?.action==="overview"){
-      const stats=await db.prepare("SELECT count(*) AS reviews FROM reviews WHERE approved=0").first();
-      return reply({role:staff,stats,settings:{},sessions:[]});
-    }
-    if(staff!=="customers"||!["customers","suspend","restore","signout"].includes(input?.action))return reply({},403);
+  const limited=Array.isArray(staff);
+  const can=n=>!limited||staff.includes(n);
+  if(limited){
+    const action=input?.action;
+    const rights=new Map([["report",2],["customers",6],["suspend",11],["restore",11],["signout",11],
+      ["revoke",4],["payments",8],["verify",12]]);
+    if(action==="save"){
+      if(![0,1,5,7,9].some(can))return reply({},403);
+      const old=await shop(db);
+      if(input.version!==old.version)return reply({},409);
+      const next={...old,action};
+      const copyFields=(fields)=>{for(const k of fields)if(Object.hasOwn(input,k))next[k]=input[k]};
+      if(can(0))copyFields(["paused","en","bn","ar"]);
+      if(can(1))copyFields(["featured"]);
+      if(can(1)||can(9)){
+        copyFields(["hidden"]);
+        next.copy={...old.copy};
+        for(const [key,value] of Object.entries(input.copy??{}))
+          if(/^(bn|en|ar)-theme-/.test(key))next.copy[key]=value;
+      }
+      if(can(5))copyFields(["guides"]);
+      if(can(7)||can(9))copyFields(["templates"]);
+      if(can(9)){
+        copyFields(["designs"]);
+        if(can(13) && old.payment && input.payment?.prices)next.payment={...old.payment,prices:input.payment.prices};
+      }
+      input=next;
+    }else if(action!=="overview" && (!rights.has(action)||!can(rights.get(action))))return reply({},403);
   }
   if (["payments", "device", "verify"].includes(input?.action))
     return staffPay(db, input, actor);
@@ -297,7 +319,7 @@ export async function manage(req, env, actor, staff=false) {
         (b) => b.toString(16).padStart(2, "0"),
       ).join("")
     : "";
-  const sessions = (
+  const sessions = !can(4)?[]:(
     await db
       .prepare(
         "SELECT token AS id, display_name AS name, expires FROM google_sessions WHERE expires>unixepoch() AND token<>? ORDER BY expires DESC LIMIT 100",
@@ -305,7 +327,25 @@ export async function manage(req, env, actor, staff=false) {
       .bind(own)
       .all()
   ).results;
-  return reply({ stats, sessions, settings: await shop(db) });
+  const settings=await shop(db);
+  if(limited){
+    const visible={version:settings.version};
+    if(can(0))for(const k of ["paused","en","bn","ar"])visible[k]=settings[k];
+    if(can(1)||can(7)||can(9)){
+      visible.hidden=settings.hidden;
+      visible.featured=settings.featured;
+      visible.copy=Object.fromEntries(Object.entries(settings.copy||{}).filter(([k])=>k.includes("-theme-")));
+    }
+    if(can(5))visible.guides=settings.guides;
+    if(can(7)||can(8)||can(9))visible.templates=settings.templates??[];
+    if(can(9)){
+      visible.designs=settings.designs??{};
+      if(settings.payment)visible.payment={price:settings.payment.price,prices:settings.payment.prices??{}};
+    }
+    for(const [k,n] of Object.entries({members:6,saved:2,reviews:3,sessions:4}))if(!can(n))delete stats[k];
+    return reply({role:"admin",permissions:staff,settings:visible,stats,sessions});
+  }
+  return reply({ stats, sessions, settings });
 }
 export async function profile(req, db, owner, name) {
   const dates = await db

@@ -323,7 +323,7 @@ export function Checkout({
   );
 }
 type Config = Settings["payment"];
-export function PaymentAdmin({
+export function PaymentAdmin({owner,confirmPayments,
   items,
   config,
   change,
@@ -331,6 +331,7 @@ export function PaymentAdmin({
   secret,
 }: {
   items: { id: string; title: string }[];
+  owner:boolean;confirmPayments:boolean;
   config: Config;
   change: (v: Config) => void;
   revision: number;
@@ -365,6 +366,7 @@ export function PaymentAdmin({
   }, [revision]);
   return (
     <>
+      {owner && <>
       <label>
         <input
           type="checkbox"
@@ -594,6 +596,7 @@ export function PaymentAdmin({
           </button>
         )}
       </details>
+      </>}
       <div className="pay-block">
         <div className="pay-top">
           <strong>
@@ -623,7 +626,7 @@ export function PaymentAdmin({
           rows={data?.rows || []}
           busy={busy}
           items={items}
-          verify={(v) => load("verify", v)}
+          verify={confirmPayments?(v) => load("verify", v):undefined}
         />
       </div>
     </>
@@ -639,7 +642,7 @@ function Transactions({
   rows: Order[];
   busy: boolean;
   items: { id: string; title: string }[];
-  verify: (v: object) => void;
+  verify?: (v: object) => void;
 }) {
   const w = useCopy();
   return (
@@ -680,7 +683,7 @@ function Transactions({
           ) : (
             !!o.tx &&
             Date.now() / 1000 <= o.created + 86400 &&
-            !o.self && (
+            verify && !o.self && (
               <button
                 type="button"
                 disabled={busy}

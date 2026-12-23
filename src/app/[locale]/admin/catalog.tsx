@@ -7,11 +7,12 @@ import { Drawing } from "../illustrations";
 import { TemplateBuilder } from "../templates";
 import { useCopy, type Settings } from "../shop";
 
-export default function Catalog({
+export default function Catalog({canPrice,
   config,
   edit,
   titles,
 }: {
+  canPrice:boolean;
   config: Settings;
   edit: (patch: Partial<Settings>) => void;
   titles: string[];
@@ -55,7 +56,7 @@ export default function Catalog({
           <label>
             {w("Price (৳)", "মূল্য (৳)", "السعر (৳)")}
             <input
-              name="giftPrice"
+              name="giftPrice" disabled={!canPrice}
               type="number"
               min={1}
               max={25000}

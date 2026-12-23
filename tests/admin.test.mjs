@@ -10,6 +10,7 @@ test("setup requires recovery key, password login, CSRF, expiry and logout",asyn
  t.after(()=>db.close());
  db.exec(readFileSync("drizzle/0014_admin.sql","utf8"));
  db.exec(readFileSync("drizzle/0015_team.sql","utf8"));
+ db.exec(readFileSync("drizzle/0016_permissions.sql","utf8"));
  const key="a".repeat(64), origin="https://obocas.test";
  const env={GOOGLE_VAULT_SECRET:"b".repeat(64),SUPPORT_DIGEST:createHash("sha256").update(key).digest("hex"),
  DB:{prepare(sql){const q=db.prepare(sql);return {bind:(...a)=>({run:()=>q.run(...a),first:()=>q.get(...a)})}}}};
@@ -37,13 +38,13 @@ test("team permissions are enforced server-side and revocable",async t=>{
  const {manage}=await import("../worker/shop.mjs");
  const db=new DatabaseSync(":memory:");
  t.after(()=>db.close());
- for(const name of ["0011_abuse_limits","0014_admin","0015_team"])db.exec(readFileSync("drizzle/"+name+".sql","utf8"));
+ for(const name of ["0011_abuse_limits","0014_admin","0015_team","0016_permissions"])db.exec(readFileSync("drizzle/"+name+".sql","utf8"));
  const origin="https://obocas.test";
  const env={GOOGLE_VAULT_SECRET:"a".repeat(64),SUPPORT_DIGEST:"b".repeat(64),
  DB:{prepare(sql){const q=db.prepare(sql);return {all:()=>({results:q.all()}),bind:(...a)=>({run:()=>({meta:q.run(...a)}),first:()=>q.get(...a)})}}}};
  const req=(path,data,cookie="",key="e".repeat(64))=>new Request(origin+path,{method:"POST",headers:{cookie,origin,"content-type":"application/json","content-length":"512","x-obocas":key},body:JSON.stringify(data)});
  const password="Sample Only!",id="sample";
- const op=(action,value=false)=>manage(req("/api/shop",{team:true,id,password,value,action}),env,"store-admin",true);
+ const op=(action,value=false,permissions=[])=>manage(req("/api/shop",{team:true,id,password,value,action,permissions}),env,"store-admin",true);
  assert.equal((await op("create")).status,200);
  const login=()=>adminLogin(req("/api/admin/login",{id,password}),env);
  const session=async()=>{
@@ -53,13 +54,22 @@ test("team permissions are enforced server-side and revocable",async t=>{
    return ()=>staffSession(req("/api/shop",{},cookie,key),env,"/api/shop");
  };
  const role=await session();
- assert.equal(await role(),"reviews");
+ assert.deepEqual(await role(),[]);
+ assert.equal((await op("access",false,[10])).status,400);
+ assert.equal((await op("access",false,[12])).status,400);
+ await op("access",false,[3]);
+ assert.deepEqual(await role(),[3]);
  for(const action of ["customers","report","device","payments","verify","save","revoke","suspend","create"]){
    const res=await manage(req("/api/shop",{action,team:action==="create"}),env,"store-admin",await role());
    assert.equal(res.status,403);
  }
- await op("access",true);
- assert.equal(await role(),"customers");
+ await op("access",false,[6,8]);
+ assert.deepEqual(await role(),[6,8]);
+ for(const action of ["suspend","signout","restore","verify","device","save","revoke"]){
+  assert.equal((await manage(req("/api/shop",{action}),env,"store-admin",await role())).status,403);
+ }
+ await op("access",false,[3,6,11]);
+ assert.deepEqual(await role(),[3,6,11]);
  assert.equal((await manage(req("/api/shop",{action:"device"}),env,"store-admin",await role())).status,403);
  await op("enabled",false);
  assert.equal(await role(),false);

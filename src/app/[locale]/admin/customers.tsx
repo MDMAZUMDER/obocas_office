@@ -16,10 +16,10 @@ type Customer = {
 };
 export default function Customers({
   secret,
-  revision, finance,
+  revision, finance, controlAllowed,
 }: {
   secret: string;
-  revision: number; finance:boolean;
+  revision: number; finance:boolean; controlAllowed:boolean;
 }) {
   const w = useCopy(),
     lang = useLocale();
@@ -285,7 +285,7 @@ export default function Customers({
                   </p>
                 )}
               </div>
-              {!c.self && (
+              {controlAllowed && !c.self && (
                 <div className="customer-tools">
                   {c.suspended ? (
                     <button
