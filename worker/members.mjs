@@ -1,5 +1,5 @@
 import {staffGate} from "./limits.mjs";
-export async function memberEndpoint(req, env, actor) {
+export async function memberEndpoint(req, env, actor, staff=false) {
   const reply = (obj, status = 200) =>
     Response.json(obj, {
       status,
@@ -40,13 +40,14 @@ export async function memberEndpoint(req, env, actor) {
   const { action, item, payload } = input;
   const sql = (s, ...args) =>
     args.length ? env.DB.prepare(s).bind(...args) : env.DB.prepare(s);
+  if(staff && !["inbox","approve","reject"].includes(action))return denied();
   const validText =
     typeof payload === "string" &&
     payload.trim().length > 0 &&
     payload.length <= 1000;
   const idOK = typeof item === "string" && /^[0-9a-f-]{36}$/.test(item);
   if (["inbox", "approve", "reject"].includes(action)) {
-    const valid=!!env.SUPPORT_DIGEST && owner===env.SUPPORT_DIGEST;
+    const valid=staff || !!env.SUPPORT_DIGEST && owner===env.SUPPORT_DIGEST;
     const blocked=await staffGate(env.DB,actor,valid);
     if(blocked)return blocked;
     if(!valid)return denied();

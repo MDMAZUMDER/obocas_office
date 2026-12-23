@@ -183,7 +183,7 @@ test("personalization is isolated by signed-in account", async (t) => {
       .signature,
     "",
   );
-  for (const path of ["/bn/profile/", "/en/admin/"])
+  for (const path of ["/bn/profile/", "/en/gifts/"])
     assert.match(
       await (await call(path, undefined, "", secret())).text(),
       /id="signin"/,

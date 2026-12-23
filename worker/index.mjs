@@ -1,3 +1,4 @@
+import {adminLogin,staffSession} from "./admin.mjs";
 import { receipt, checkout, publish } from "./payments.mjs";
 import { shop, manage } from "./shop.mjs";
 import { googleGate } from "./google.mjs";
@@ -22,8 +23,12 @@ export default {
 async function handle(request,env){
     if (new URL(request.url).pathname === "/api/payments/receipt")
       return receipt(request, env.DB);
-    const auth = {};
-    const gated = await googleGate(request, env, auth);
+    const pathName=new URL(request.url).pathname;
+    if(["/api/admin/login","/api/admin/logout"].includes(pathName))return adminLogin(request,env);
+    const staff=await staffSession(request,env,pathName);
+    const panel=request.method==="GET" && /^\/(bn|ar|en)\/admin\/?$/.test(pathName);
+    const auth = staff ? {owner:"store-admin"} : {};
+    const gated = !staff && !panel && await googleGate(request, env, auth);
     if (gated) return gated;
     const { pathname: path, origin } = new URL(request.url);
     if (
@@ -52,7 +57,7 @@ async function handle(request,env){
         if(blocked)return blocked;
       }
     }
-    if (path === "/api/shop") return manage(request, env, auth.owner);
+    if (path === "/api/shop") return manage(request, env, auth.owner,staff);
     if (path === "/api/profile") return Response.json({}, { status: 401 });
     if (path === "/api/payments")
       return checkout(request, env.DB, auth.owner, await shop(env.DB));
@@ -74,7 +79,7 @@ async function handle(request,env){
         throw error;
       }
     }
-    if (path === "/api/member") return memberEndpoint(request, env, auth.owner);
+    if (path === "/api/member") return memberEndpoint(request, env, auth.owner,staff);
     const respond = (body, status = 200, type = "text/plain") =>
       new Response(request.method === "HEAD" ? null : body, {
         status,

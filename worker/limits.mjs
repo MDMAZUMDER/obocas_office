@@ -2,6 +2,7 @@
 // Each rule is [allowed requests, window seconds, extra attempts before ban].
 const rules = {
   staffErrors: [5, 300, 3],
+  adminLogin: [5, 300, 3],
   login: [10, 300, 5],
   admin: [90, 60, 10],
   receipt: [240, 60, 30],
@@ -20,6 +21,7 @@ const rules = {
 const penalty = 900;
 function group(path, method) {
   const write = method !== "GET" && method !== "HEAD";
+  if (path === "/api/admin/login") return "adminLogin";
   if (path === "/api/google") return "login";
   if (path === "/api/payments/receipt") return "receipt";
   if (path === "/api/payments") return "payment";

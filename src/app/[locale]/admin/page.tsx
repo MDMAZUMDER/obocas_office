@@ -45,6 +45,7 @@ export default function Admin() {
   const w = useCopy(),
     lang = useLocale(),
     titles = useTitles();
+  const [setup, setSetup] = useState(false);
   const [key, unlock] = useState(""),
     [config, set] = useState(defaults),
     [counts, count] = useState<Record<string, number>>({}),
@@ -126,7 +127,7 @@ export default function Admin() {
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => location.reload(), 15 * 60 * 1000);
+      timer = setTimeout(() => lock(), 15 * 60 * 1000);
     };
     reset();
     window.addEventListener("pointerdown", reset);
@@ -143,6 +144,7 @@ export default function Admin() {
     "تحقق من الصلاحية وأعد المحاولة.",
   );
   function lock() {
+    void fetch("/api/admin/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{});
     unlock("");
     list([]);
     inbox({ gifts: [] });
@@ -283,25 +285,52 @@ export default function Admin() {
         {!key ? (
           <form
             className="sheet unlock"
-            onSubmit={(e) => {
+            key={String(setup)}
+            onSubmit={async e => {
               e.preventDefault();
-              const form = e.currentTarget;
-              const secret = String(new FormData(form).get("secret")).trim();
-              form.reset();
-              manage(secret);
+              const form=e.currentTarget;
+              const data=Object.fromEntries(new FormData(form));
+              if(setup && data.password!==data.confirm){
+                say(w("Passwords do not match","পাসওয়ার্ড মেলেনি","كلمتا المرور غير متطابقتين"));
+                return;
+              }
+              wait(true);
+              say("");
+              try{
+                const res=await fetch("/api/admin/login",{
+                  method:"POST",headers:{"Content-Type":"application/json"},
+                  body:JSON.stringify({action:setup?"setup":"login",id:data.id,password:data.password,key:data.recovery})
+                });
+                if(res.status===429){
+                  say(w("Try again in","আবার চেষ্টা করুন","حاول بعد")+" "+Math.ceil(Number(res.headers.get("Retry-After"))/60)+w(" min"," মিনিট পরে"," دقيقة"));
+                  return;
+                }
+                if(!res.ok)throw Error();
+                const {key:session}=await res.json();
+                form.reset();
+                setSetup(false);
+                await manage(session);
+              }catch{say(failed)}finally{wait(false)}
             }}
           >
-            <label>
-              {w("Admin key", "অ্যাডমিন কী", "مفتاح الإدارة")}
-              <input
-                type="password"
-                autoComplete="off"
-                required
-                name="secret"
-              />
+            <label>{w("Admin ID","অ্যাডমিন আইডি","معرف المسؤول")}
+              <input name="id" autoComplete="username" dir="ltr" defaultValue="admin" required pattern="[A-Za-z0-9_.@\-]{3,80}" />
             </label>
+            {setup && <label>{w("Original admin key","আগের অ্যাডমিন কী","مفتاح الإدارة الأصلي")}
+              <input name="recovery" type="password" required autoComplete="off" />
+            </label>}
+            <label>
+              {setup?w("New password · 12+ characters","নতুন পাসওয়ার্ড · অন্তত ১২ অক্ষর","كلمة مرور جديدة · ١٢ حرفًا على الأقل"):w("Password","পাসওয়ার্ড","كلمة المرور")}
+              <input type="password" autoComplete={setup?"new-password":"current-password"} required name="password" minLength={setup?12:1} maxLength={128}/>
+            </label>
+            {setup && <label>{w("Confirm password","পাসওয়ার্ড আবার লিখুন","تأكيد كلمة المرور")}
+              <input type="password" name="confirm" autoComplete="new-password" required/>
+            </label>}
             <button disabled={busy}>
-              {w("Open panel", "প্যানেল খুলুন", "فتح اللوحة")}
+              {setup?w("Save and sign in","সেভ করে লগইন করুন","حفظ ودخول"):w("Sign in","লগইন","دخول")}
+            </button>
+            <button type="button" className="plain" disabled={busy} onClick={()=>{setSetup(!setup);say("")}}>
+              {setup?w("Back to login","লগইনে ফিরুন","رجوع"):w("Set or reset password","পাসওয়ার্ড সেট বা পরিবর্তন","تعيين أو تغيير كلمة المرور")}
             </button>
           </form>
         ) : (
