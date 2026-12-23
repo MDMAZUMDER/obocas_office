@@ -178,6 +178,7 @@ export default function Admin() {
               : { action: "overview" },
         ),
       });
+      if(res.status===429)throw Error("429");
       if (res.status === 409) {
         say(
           w(
@@ -199,8 +200,8 @@ export default function Admin() {
       refresh((n) => n + 1);
       unlock(secret);
       if (action !== "overview") say(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
-    } catch {
-      say(failed);
+    } catch(e) {
+      say(e instanceof Error&&e.message==="429"?w("Too many attempts. Wait before retrying.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।","محاولات كثيرة، انتظر قليلاً."):failed);
     } finally {
       wait(false);
     }

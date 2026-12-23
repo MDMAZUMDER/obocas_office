@@ -352,6 +352,7 @@ async function signed(page, customer = false) {
     "0006_google_identity",
     "0007_payments",
     "0010_payment_item",
+    "0011_abuse_limits",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {

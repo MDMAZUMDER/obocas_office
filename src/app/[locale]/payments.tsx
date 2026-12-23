@@ -27,6 +27,7 @@ async function post(data: object, secret?: string) {
     },
     body: JSON.stringify(data),
   });
+  if (r.status===429) throw new Error("429:"+r.headers.get("Retry-After"));
   if (!r.ok) throw Error();
   return r.json();
 }
@@ -47,8 +48,15 @@ export function Checkout({
     [error, fail] = useState(false);
   const [copied, copy] = useState("");
   const [stamp, tick] = useState(Date.now);
+  const [resume,delay]=useState(0);
+  useEffect(()=>{
+    if(!resume)return;
+    const timer=setTimeout(()=>delay(0),Math.max(0,resume-Date.now()));
+    return ()=>clearTimeout(timer)
+  },[resume])
   const seq = useRef(0);
   async function run(action: string, provider?: Wallet) {
+    if(resume>Date.now())return;
     const current = ++seq.current;
     if (action !== "status") wait(true);
     try {
@@ -70,7 +78,10 @@ export function Checkout({
         code(o?.tx || "");
         phone(o?.sender || "");
       }
-    } catch {
+    } catch(e) {
+      if(current===seq.current && e instanceof Error && e.message.startsWith("429:")){
+        delay(Date.now()+1000*(Number(e.message.slice(4))||60));
+      }
       if (current === seq.current) fail(true);
     } finally {
       if (current === seq.current) wait(false);
@@ -85,10 +96,10 @@ export function Checkout({
     };
   }, []);
   useEffect(() => {
-    if (!order?.tx || order.paid || busy) return;
+    if (!order?.tx || order.paid || busy || resume) return;
     const timer = setTimeout(() => void run("status"), 6000);
     return () => clearTimeout(timer);
-  }, [order, busy, error]);
+  }, [order, busy, error,resume]);
   useEffect(() => {
     if (!order || order.paid || order.tx) return;
     const timer = setInterval(() => tick(Date.now()), 1000);
@@ -298,7 +309,8 @@ export function Checkout({
           )}
         </>
       )}
-      {error && (
+      {resume>0 && <p role="alert">{w("Retry after","আবার চেষ্টা করুন এই সময়ের পরে","حاول بعد")} {new Date(resume).toLocaleTimeString()} · {w("Do not pay again","আবার টাকা পাঠাবেন না","لا تدفع مرة أخرى")}</p>}
+      {!resume && error && (
         <button type="button" className="plain" onClick={() => run("status")}>
           {w(
             "Could not verify. Retry",

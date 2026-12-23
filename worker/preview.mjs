@@ -12,6 +12,7 @@ db.exec(readFileSync("drizzle/0005_login.sql", "utf8"));
 db.exec(readFileSync("drizzle/0006_google_identity.sql", "utf8"));
 db.exec(readFileSync("drizzle/0007_payments.sql", "utf8"));
 db.exec(readFileSync("drizzle/0010_payment_item.sql", "utf8"));
+db.exec(readFileSync("drizzle/0011_abuse_limits.sql","utf8"));
 const objects = new Map();
 const env = {
   DB: {
@@ -50,7 +51,7 @@ createServer(async (req, res) => {
     const response = await worker.fetch(
       new Request("http://" + req.headers.host + req.url, {
         method: req.method,
-        headers: req.headers,
+        headers: {...req.headers,"cf-connecting-ip":req.socket.remoteAddress},
         body: data.length ? Buffer.concat(data) : undefined,
       }),
       env,

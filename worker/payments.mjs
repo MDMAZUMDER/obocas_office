@@ -1,3 +1,4 @@
+import {limit} from "./limits.mjs";
 const reply = (body = {}, status = 200) =>
   Response.json(body, {
     status,
@@ -151,6 +152,8 @@ export async function checkout(req, db, owner, settings) {
   const body = await req.json().catch(() => null);
   if (!body || !["start", "status", "claim"].includes(body.action))
     return reply({}, 400);
+  const blocked=await limit(db,body.action,"user:"+owner);
+  if(blocked)return blocked;
   const item = body.item ?? "";
   if (item !== "" && !validItem(item)) return reply({}, 400);
   const price = config?.prices?.[item] ?? config?.price ?? 0;

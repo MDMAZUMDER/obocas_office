@@ -2,8 +2,24 @@ import { receipt, checkout, publish } from "./payments.mjs";
 import { shop, manage } from "./shop.mjs";
 import { googleGate } from "./google.mjs";
 import { memberEndpoint } from "./members.mjs";
+import {edgeLimit,limit} from "./limits.mjs";
 export default {
   async fetch(request, env) {
+    const limited=await edgeLimit(request,env);
+    if(limited)return limited;
+    const result=await handle(request,env);
+    const response=new Response(result.body,result);
+    const h=response.headers;
+    h.set("X-Content-Type-Options","nosniff");
+    h.set("Referrer-Policy","no-referrer");
+    h.set("X-Frame-Options","DENY");
+    h.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+    if(!h.has("Content-Security-Policy"))h.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
+    if(new URL(request.url).pathname.startsWith("/api/"))h.set("Cache-Control","private, no-store");
+    return response;
+  }
+};
+async function handle(request,env){
     if (new URL(request.url).pathname === "/api/payments/receipt")
       return receipt(request, env.DB);
     const auth = {};
@@ -29,6 +45,13 @@ export default {
         },
       });
     }
+    if(auth.owner && request.method==="POST"){
+      const scope=path==="/api/shop"?"staff":/^\/api\/(cards|boxes)\//.test(path)?"publish":null;
+      if(scope){
+        const blocked=await limit(env.DB,scope,"user:"+auth.owner);
+        if(blocked)return blocked;
+      }
+    }
     if (path === "/api/shop") return manage(request, env, auth.owner);
     if (path === "/api/profile") return Response.json({}, { status: 401 });
     if (path === "/api/payments")
@@ -51,7 +74,7 @@ export default {
         throw error;
       }
     }
-    if (path === "/api/member") return memberEndpoint(request, env);
+    if (path === "/api/member") return memberEndpoint(request, env, auth.owner);
     const respond = (body, status = 200, type = "text/plain") =>
       new Response(request.method === "HEAD" ? null : body, {
         status,
@@ -179,5 +202,4 @@ export default {
       }
     }
     return response;
-  },
-};
+}

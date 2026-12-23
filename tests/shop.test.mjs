@@ -20,6 +20,7 @@ function setup(t) {
     "0006_google_identity",
     "0007_payments",
     "0010_payment_item",
+    "0011_abuse_limits",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -325,6 +326,8 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     );
   };
   for (const provider of ["bkash", "nagad"]) {
+    // Simulate separate checkout windows for the two full abuse scenarios.
+    db.exec("UPDATE abuse_limits SET expires=0");
     const item = provider === "bkash" ? "1" : "2",
       amount = payment.prices[item];
     const { order } = await wallet({

@@ -1,3 +1,4 @@
+import {staffGate} from "./limits.mjs";
 import { validPay, staffPay } from "./payments.mjs";
 const reply = (data, status = 200) =>
   Response.json(data, {
@@ -49,6 +50,8 @@ export async function manage(req, env, actor) {
     ),
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
+  const blocked=await staffGate(db,actor,hash===env.SUPPORT_DIGEST);
+  if(blocked)return blocked;
   if (hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   const input = await req.json().catch(() => null);
   if (["payments", "device", "verify"].includes(input?.action))
