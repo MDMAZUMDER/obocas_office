@@ -1,3 +1,4 @@
+import PasswordField from "./password";
 import {useState,useEffect,useRef} from "react";
 import {useCopy} from "../shop";
 
@@ -65,7 +66,7 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
     }}>
       <strong>{actions[mode]} {reset&&" · "+reset}</strong>
       {mode!=="reset"&&<label>{w("Admin ID","অ্যাডমিন আইডি","معرف المشرف")}<input required name="username" autoComplete="off" pattern="[A-Za-z0-9_.@\-]{3,80}" dir="ltr" minLength={3} maxLength={80} defaultValue={reset}/></label>}
-      {mode!=="rename"&&<label>{w("Password · 8–12 characters","পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة المرور · ٨–١٢ حرفًا")}<input type="password" name="pass" required pattern=".{8,12}" autoComplete="new-password"/></label>}
+      {mode!=="rename"&&<PasswordField label={w("Password · 8–12 characters","পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة المرور · ٨–١٢ حرفًا")} name="pass" pattern=".{8,12}" autoComplete="new-password"/>}
       {mode==="create"&&fields()}
       <button disabled={busy}>{actions[mode]}</button>
       <button type="button" className="plain" disabled={busy} onClick={()=>open("")}>{w("Cancel","বাতিল","إلغاء")}</button>

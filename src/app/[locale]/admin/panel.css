@@ -789,3 +789,9 @@
 .admin .team-history>div{padding:14px 0;border-top:1px solid #f1dfe7}
 .admin .team-history small,.admin .team-list small{display:block;line-height:1.8}
 .admin .team-list [role=status]:empty{display:none}
+.admin .staff-secret{display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.admin .staff-secret>div{position:relative}
+.admin .staff-secret>div>input{box-sizing:border-box;width:100%;min-height:48px;padding-inline-end:52px}
+.admin .staff-secret input::-ms-reveal{display:none}
+.admin .staff-secret button.eye-toggle{position:absolute;inset-inline-end:3px;top:50%;transform:translateY(-50%);margin:0;padding:0;display:grid;place-items:center;min-width:44px;width:44px;height:44px;min-height:44px;border:none;border-radius:12px;background:transparent;box-shadow:none;color:#993458}
+.admin .staff-secret button.eye-toggle:is(:hover,:focus-visible){background:#ffe8f1;color:#79113c}

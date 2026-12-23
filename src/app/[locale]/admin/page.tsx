@@ -1,5 +1,6 @@
 "use client";
 import "./panel.css";
+import PasswordField from "./password";
 import { TemplateBuilder } from "../templates";
 import { PaymentAdmin } from "../payments";
 import Catalog from "./catalog";
@@ -329,16 +330,10 @@ export default function Admin() {
             <label>{w("Admin ID","অ্যাডমিন আইডি","معرف المسؤول")}
               <input name="id" autoComplete="username" dir="ltr" defaultValue="admin" required pattern="[A-Za-z0-9_.@\-]{3,80}" />
             </label>
-            {setup && <label>{w("Original admin key","আগের অ্যাডমিন কী","مفتاح الإدارة الأصلي")}
-              <input name="recovery" type="password" required autoComplete="off" />
-            </label>}
-            <label>
-              {setup?w("New password · 8–12 characters","নতুন পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة مرور جديدة · ٨–١٢ حرفًا"):w("Password","পাসওয়ার্ড","كلمة المرور")}
-              <input type="password" autoComplete={setup?"new-password":"current-password"} required name="password" pattern={setup?".{8,12}":undefined} maxLength={setup?undefined:128}/>
-            </label>
-            {setup && <label>{w("Confirm password","পাসওয়ার্ড আবার লিখুন","تأكيد كلمة المرور")}
-              <input type="password" name="confirm" pattern=".{8,12}" autoComplete="new-password" required/>
-            </label>}
+            {setup && <PasswordField label={w("Original admin key","আগের অ্যাডমিন কী","مفتاح الإدارة الأصلي")} name="recovery" autoComplete="off"/>}
+            <PasswordField label={setup?w("New password · 8–12 characters","নতুন পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة مرور جديدة · ٨–١٢ حرفًا"):w("Password","পাসওয়ার্ড","كلمة المرور")}
+              autoComplete={setup?"new-password":"current-password"} name="password" pattern={setup?".{8,12}":undefined} maxLength={setup?undefined:128}/>
+            {setup && <PasswordField label={w("Confirm password","পাসওয়ার্ড আবার লিখুন","تأكيد كلمة المرور")} name="confirm" pattern=".{8,12}" autoComplete="new-password"/>}
             <button disabled={busy}>
               {setup?w("Save and sign in","সেভ করে লগইন করুন","حفظ ودخول"):w("Sign in","লগইন","دخول")}
             </button>

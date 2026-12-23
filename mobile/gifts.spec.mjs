@@ -465,7 +465,7 @@ test("shop admin publishing", async ({ page }, info) => {
   const staff = await signed(page);
   await page.goto("/en/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await expect(page.locator(".summary")).toBeVisible();
   await fit(page);
   await page.screenshot({
@@ -528,7 +528,7 @@ test("shop desktop and narrow layouts", async ({ page }, info) => {
   });
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await expect(page.locator(".summary")).toBeVisible();
   await page.locator(".sections button").nth(1).tap();
   await fit(page);
@@ -554,7 +554,7 @@ test("shop localized guide controls", async ({ page }, info) => {
   const staff = await signed(page);
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(5).tap();
   const editor = page.locator(".guide-editor");
   const how = editor.locator("[data-kind=how]");
@@ -595,7 +595,7 @@ test("customer directory", async ({ page }, info) => {
   await expect(page.locator("input").first()).toHaveValue("Mira");
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.getByRole("button", { name: "গ্রাহক", exact: true }).tap();
   await expect(page.locator(".customers article")).toContainText("Mira");
   await fit(page);
@@ -618,7 +618,7 @@ test("customer controls", async ({ page }, info) => {
   await expect(page.locator("input[name=name]")).toHaveValue("Mira");
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.getByRole("button", { name: "গ্রাহক", exact: true }).tap();
   const customer = page
     .locator(".customers article")
@@ -775,7 +775,7 @@ test("business report and in-place refresh", async ({ page }, info) => {
   await expect(page.locator("input[name=name]")).toHaveValue("Mira");
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(2).tap();
   const panel = page.locator(".business-report");
   await expect(panel.locator(".report-stats strong").first()).toHaveText("২");
@@ -938,7 +938,7 @@ test("template builder publishes a reusable gift", async ({ page }, info) => {
   async function admin() {
     await page.goto("/bn/admin/");
     await page.locator(".unlock input[name=password]").fill(staff);
-    await page.locator(".unlock button:first-of-type").tap();
+    await page.locator(".unlock > button:first-of-type").tap();
     await page.locator(".sections button").nth(7).tap();
   }
   await admin();
@@ -1017,7 +1017,7 @@ test("wallet checkout waits for trusted confirmation", async ({
   const staff = await signed(page);
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(8).tap();
   const receiver = page.locator(".receiver-download a");
   const expected = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
@@ -1145,7 +1145,7 @@ test("digital gift catalog edits prices and creates a design", async ({
   const staff = await signed(page);
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(9).tap();
   const cards = page.locator(".gift-grid button");
   await expect(cards).toHaveCount(21);
@@ -1170,7 +1170,7 @@ test("direct design editor for every original gift", async ({ page }) => {
   const staff = await signed(page);
   await page.goto("/bn/admin/");
   await page.locator(".unlock input[name=password]").fill(staff);
-  await page.locator(".unlock button:first-of-type").tap();
+  await page.locator(".unlock > button:first-of-type").tap();
   await page.locator(".sections button").nth(9).tap();
   const phone = page.locator(".control-screen");
   for (let i = 0; i < 21; i++) {
@@ -1327,6 +1327,19 @@ test("film runs to the end in real time",async({page})=>{
   await giftOnly(page)
 })
 
+async function checkEye(form,name){
+  const input=form.locator("input[name="+name+"]");
+  const eye=input.locator("..").locator(".eye-toggle");
+  const value=await input.inputValue();
+  await checkTouch(eye);
+  await expect(input).toHaveAttribute("type","password");
+  await eye.tap();
+  await expect(input).toHaveAttribute("type","text");
+  await expect(input).toHaveValue(value);
+  await eye.tap();
+  await expect(input).toHaveAttribute("type","password");
+  await expect(input).toHaveValue(value);
+}
 test("admin password setup and sign-in without Google", async ({page})=>{
   const key=await signed(page,false,false);
   await page.goto("/bn/admin/");
@@ -1336,13 +1349,17 @@ test("admin password setup and sign-in without Google", async ({page})=>{
   await form.locator("[name=id]").fill("owner");
   await form.locator("[name=recovery]").fill(key);
   await form.locator("[name=password]").fill("Test#842");
+  await checkEye(form,"password");
   await form.locator("[name=confirm]").fill("Test#842");
-  await form.locator("button").first().tap();
+  await checkEye(form,"confirm");
+  await checkEye(form,"recovery");
+  await form.locator(":scope > button").first().tap();
   await expect(page.locator(".summary")).toBeVisible();
   await page.locator(".panel-heading .actions button").first().tap();
   await form.locator("[name=id]").fill("owner");
   await form.locator("[name=password]").fill("Test#842");
-  await form.locator("button").first().tap();
+  await checkEye(form,"password");
+  await form.locator(":scope > button").first().tap();
   await expect(page.locator(".summary")).toBeVisible();
   await fit(page);
 });
@@ -1353,7 +1370,7 @@ test("super admin creates restricted admin and grants customer access",async ({p
  const login=async(id,password)=>{
    await page.locator(".unlock [name=id]").fill(id);
    await page.locator(".unlock [name=password]").fill(password);
-   await page.locator(".unlock button").first().tap();
+   await page.locator(".unlock > button").first().tap();
    await expect(page.locator(".summary")).toBeVisible();
  };
  const lock=()=>page.locator(".panel-heading .actions button").first().tap();
@@ -1363,8 +1380,9 @@ test("super admin creates restricted admin and grants customer access",async ({p
  const form=page.locator(".team-editor");
  await form.locator("[name=username]").fill("helper");
  await form.locator("[name=pass]").fill("Testing#1234");
+ await checkEye(form,"pass");
  await form.locator('input[value="3"]').check();
- await form.locator("button").first().tap();
+ await form.locator(":scope > button").first().tap();
  await expect(page.locator(".team-list")).toContainText("helper");
  await fit(page);
  await lock();
@@ -1390,7 +1408,7 @@ test("super admin creates restricted admin and grants customer access",async ({p
  await page.getByText("Admin team",{exact:true}).tap();
  await row.getByText("Change ID",{exact:true}).tap();
  await form.locator("[name=username]").fill("staff2");
- await form.locator("button").first().tap();
+ await form.locator(":scope > button").first().tap();
  await expect(row).toContainText("staff2");
  await page.locator(".team-filter input").fill("staff2");
  await fit(page);
