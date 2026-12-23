@@ -355,6 +355,7 @@ async function signed(page, customer = false, google = true) {
     "0014_admin",
     "0015_team",
     "0016_permissions",
+    "0017_team_activity",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -1358,11 +1359,12 @@ test("super admin creates restricted admin and grants customer access",async ({p
  const lock=()=>page.locator(".panel-heading .actions button").first().tap();
  await login("admin",key);
  await page.getByText("Admin team",{exact:true}).tap();
- const form=page.locator(".team-list form");
+ await page.locator(".add-staff").tap();
+ const form=page.locator(".team-editor");
  await form.locator("[name=username]").fill("helper");
  await form.locator("[name=pass]").fill("testing only 33");
  await form.locator('input[value="3"]').check();
- await form.locator("button").tap();
+ await form.locator("button").first().tap();
  await expect(page.locator(".team-list")).toContainText("helper");
  await fit(page);
  await lock();
@@ -1382,5 +1384,20 @@ test("super admin creates restricted admin and grants customer access",async ({p
  await login("helper","testing only 33");
  await expect(page.locator(".sections button")).toHaveCount(2);
  await page.getByText("Customers",{exact:true}).tap();
+ await fit(page);
+ await lock();
+ await login("admin",key);
+ await page.getByText("Admin team",{exact:true}).tap();
+ await row.getByText("Change ID",{exact:true}).tap();
+ await form.locator("[name=username]").fill("staff2");
+ await form.locator("button").first().tap();
+ await expect(row).toContainText("staff2");
+ await page.locator(".team-filter input").fill("staff2");
+ await fit(page);
+ page.once("dialog",dialog=>dialog.accept());
+ await row.locator(".staff-delete").tap();
+ await expect(row).toHaveCount(0);
+ await page.locator(".team-history summary").tap();
+ await expect(page.locator(".team-history")).toContainText("Delete admin");
  await fit(page);
 });

@@ -11,6 +11,7 @@ test("setup requires recovery key, password login, CSRF, expiry and logout",asyn
  db.exec(readFileSync("drizzle/0014_admin.sql","utf8"));
  db.exec(readFileSync("drizzle/0015_team.sql","utf8"));
  db.exec(readFileSync("drizzle/0016_permissions.sql","utf8"));
+ db.exec(readFileSync("drizzle/0017_team_activity.sql","utf8"));
  const key="a".repeat(64), origin="https://obocas.test";
  const env={GOOGLE_VAULT_SECRET:"b".repeat(64),SUPPORT_DIGEST:createHash("sha256").update(key).digest("hex"),
  DB:{prepare(sql){const q=db.prepare(sql);return {bind:(...a)=>({run:()=>q.run(...a),first:()=>q.get(...a)})}}}};
@@ -38,7 +39,7 @@ test("team permissions are enforced server-side and revocable",async t=>{
  const {manage}=await import("../worker/shop.mjs");
  const db=new DatabaseSync(":memory:");
  t.after(()=>db.close());
- for(const name of ["0011_abuse_limits","0014_admin","0015_team","0016_permissions"])db.exec(readFileSync("drizzle/"+name+".sql","utf8"));
+ for(const name of ["0011_abuse_limits","0014_admin","0015_team","0016_permissions","0017_team_activity"])db.exec(readFileSync("drizzle/"+name+".sql","utf8"));
  const origin="https://obocas.test";
  const env={GOOGLE_VAULT_SECRET:"a".repeat(64),SUPPORT_DIGEST:"b".repeat(64),
  DB:{prepare(sql){const q=db.prepare(sql);return {all:()=>({results:q.all()}),bind:(...a)=>({run:()=>({meta:q.run(...a)}),first:()=>q.get(...a)})}}}};
@@ -79,7 +80,24 @@ test("team permissions are enforced server-side and revocable",async t=>{
  const again=await session();
  await op("reset");
  assert.equal(await again(),false);
+ const revoked=await session();
+ const active=await (await op("list")).json();
+ assert.equal(active.users[0].sessions,1);
+ assert.ok(active.users[0].created && active.users[0].last_login);
+ assert.ok(!JSON.stringify(active).includes(password));
+ await op("logoutAll");
+ assert.equal(await revoked(),false);
+ const before=await session();
+ const rename=(id,next)=>manage(req("/api/shop",{team:true,id,next,action:"rename"}),env,"store-admin",true);
+ assert.equal((await rename(id,"admin")).status,400);
+ assert.equal((await rename(id,"different")).status,200);
+ assert.equal(await before(),false);
+ assert.equal((await login()).status,403);
+ await rename("different",id);
  const last=await session();
- await op("remove");
+ const deleted=await (await op("remove")).json();
+ assert.equal(deleted.users.length,0);
+ assert.equal(deleted.events[0].action,"remove");
+ assert.equal((await login()).status,403);
  assert.equal(await last(),false);
 });

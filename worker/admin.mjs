@@ -77,6 +77,7 @@ export async function team(body,env){
   if(body?.action!=="list"){
     if(!/^[a-z0-9_.@-]{3,80}$/.test(id)||id==="admin"||
       await sql("SELECT username FROM admin_login WHERE username=?",id).first())return fail();
+    if(body.action!=="create" && !await sql("SELECT username FROM admin_team WHERE username=?",id).first())return fail(404);
     const flag=body.value===true?1:0;
     const rights=body.permissions??[];
     if(!Array.isArray(rights)||rights.length>13||rights.some(n=>!Number.isInteger(n)||n<0||n>13||n===10)
@@ -93,13 +94,25 @@ export async function team(body,env){
         if(!result.meta.changes)return fail(409);
         break;
       }
+      case "rename":{
+        const next=typeof body.next==="string"?body.next.trim().toLowerCase():"";
+        if(!/^[a-z0-9_.@-]{3,80}$/.test(next)||next==="admin"||next===id||
+          await sql("SELECT username FROM admin_login WHERE username=?",next).first())return fail();
+        const result=await sql("UPDATE OR IGNORE admin_team SET username=? WHERE username=?",next,id).run();
+        if(!result.meta.changes)return fail(409);
+        break;
+      }
+      case "logoutAll":
+        await sql("DELETE FROM admin_sessions WHERE principal=(SELECT salt FROM admin_team WHERE username=?)",id).run();
+        await sql("INSERT INTO team_events(actor,action,target) VALUES('super','logoutAll',?)",id).run();
+        break;
       case "access":
         if(!Array.isArray(body.permissions))return fail();
         await sql("UPDATE admin_team SET permissions=? WHERE username=?",permissions,id).run();
         break;
       case "enabled":
         await sql("UPDATE admin_team SET enabled=? WHERE username=?",flag,id).run();
-        if(!flag)await sql("DELETE FROM admin_sessions WHERE principal=(SELECT salt FROM admin_team WHERE username=?)",id).run();
+
         break;
       case "remove":
         await sql("DELETE FROM admin_team WHERE username=?",id).run();
@@ -107,6 +120,7 @@ export async function team(body,env){
       default:return fail();
     }
   }
-  const {results}=await env.DB.prepare("SELECT username,permissions,enabled FROM admin_team ORDER BY username").all();
-  return Response.json({users:results.map(u=>({...u,permissions:JSON.parse(u.permissions)}))});
+  const {results}=await env.DB.prepare("SELECT username,permissions,enabled,created,last_login,(SELECT count(*) FROM admin_sessions WHERE principal=admin_team.salt AND expires>unixepoch() AND deadline>unixepoch()) AS sessions FROM admin_team ORDER BY username").all();
+  const history=await env.DB.prepare("SELECT id,at,actor,action,target,detail FROM team_events ORDER BY id DESC LIMIT 100").all();
+  return Response.json({events:history.results,users:results.map(u=>({...u,permissions:JSON.parse(u.permissions)}))});
 }

@@ -780,3 +780,12 @@
 .admin .rights-grid .team-check{display:grid;grid-template-columns:auto 1fr;min-height:46px;border:1px solid #f1dfe7;border-radius:12px;padding:8px;cursor:pointer}
 .admin .rights-grid .team-check:has(:checked){background:#fff1f6;border-color:#e697b7}
 .admin .team-list summary{padding-block:12px;cursor:pointer}
+.admin .team-list{scroll-margin-top:24px}
+.admin .team-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:10px}
+.admin .team-filter>*{border:1px solid #ebdae4;background:white;border-radius:13px;padding:10px;min-width:0;min-height:46px;color:inherit;font:inherit}
+.admin .team-list .staff-delete{color:#b52748;background:#fff4f6;border-color:#ffceda}
+.admin .staff-on,.admin .staff-off{border-radius:30px;font-size:14px;padding:4px 10px;background:#edf9f5;color:#14624a}
+.admin .staff-off{background:#f6eef3;color:#814166}
+.admin .team-history>div{padding:14px 0;border-top:1px solid #f1dfe7}
+.admin .team-history small,.admin .team-list small{display:block;line-height:1.8}
+.admin .team-list [role=status]:empty{display:none}

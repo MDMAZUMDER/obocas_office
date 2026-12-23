@@ -14,7 +14,7 @@ The language menus open a new page. Finish a draft before switching languages. T
 
 Open My account, create an account and keep the generated code private. The code is the credential for signing in on a second device. There is no email reset. Save up to 200 gift links per account. Removing a bookmark does not revoke its gift. The optional 90-day limit stops retrieval without deleting stored content. Support uses email and WhatsApp. Legacy tickets remain archived without application access.
 
-For independent hosting apply migrations 0000 through 0016 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (12–128 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
+For independent hosting apply migrations 0000 through 0017 once in order. Configure SUPPORT_DIGEST using the lowercase SHA-256 hex digest of an independently generated 64-character random hex support key, excluding the newline. Store only the digest in the Worker. The original key is never part of the repository. Open /bn/admin/ and choose Set or reset password. Supply the original key, an ID and a unique password (12–128 characters). Until setup, use admin and the original key. Keep the key offline for recovery. Google is not required for the dashboard. Change the digest to rotate staff access. Verify the public email address in shop.tsx before reusing this project.
 
 ## Google sign-in
 
@@ -55,3 +55,5 @@ The original account remains the only super admin. In Admin team, assign individ
 | 13 | Edit individual prices, requires 9 |
 
 Tab 10 is reserved for the super admin. Payment destinations, receiver keys, business identity and policies also remain owner-only. Disable, reset or remove an account to invalidate sessions. Keep the recovery key private.
+
+In Admin team, use Add admin or search for an existing ID. Changing an ID signs that admin out. Deletion is permanent. Disable an account to pause access without deleting it. Session counts reflect unexpired sessions at refresh. The team history shows the latest 100 administrative changes in Dhaka time. Creation dates are unavailable for accounts that predate migration 0017. Last login is recorded from this release onward.
