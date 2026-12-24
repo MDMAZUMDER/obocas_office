@@ -1,0 +1,441 @@
+.partyGift,
+.poster.partyCover {
+  width: min(100%, 420px);
+  margin: auto;
+  color: #412c47;
+  background:
+    radial-gradient(circle, #fa9ca87a 1px, transparent 1.5px) 0 0/24px 24px,
+    linear-gradient(150deg, #ffe5e0, #fff3f6 48%, #ffd4dd);
+  padding: 30px 14px;
+  border-radius: 25px;
+  overflow: hidden;
+}
+.poster.partyCover {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+}
+.partyPaper {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: min(530px, 67svh);
+  background: linear-gradient(150deg, #fffe, #fff7faee);
+  border: 1px solid white;
+  border-radius: 26px;
+  padding: 38px 14px;
+  text-align: center;
+  box-shadow: 0 12px 32px #9e344521;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  animation: roseUp 0.45s both;
+}
+.partyPaper > * {
+  max-width: 100%;
+}
+.partyPaper small {
+  font-weight: 600;
+  color: #b52e55;
+}
+.studio .partyGift h2 {
+  color: #39253e;
+  margin: 0;
+  font:
+    700 clamp(24px, 6vw, 32px)/1.3 Georgia,
+    serif;
+  text-wrap: balance;
+}
+.partyPaper p,
+.partyPaper label {
+  margin: 0;
+  color: #72536b;
+  font-size: 16px;
+  text-align: center;
+}
+.partyPaper label input {
+  display: block;
+  box-sizing: border-box;
+  width: 208px;
+  margin: 16px auto 0;
+  height: 56px;
+  border: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffe3eb 0 46px,
+    transparent 46px 52px
+  );
+  padding: 0 0 0 15px;
+  letter-spacing: 36px;
+  font: 24px monospace;
+  letter-spacing: 37.5px;
+  color: #d63260;
+}
+.partyGift button.pAction {
+  background: linear-gradient(110deg, #d5305b, #bf2450);
+  box-shadow: 0 8px 20px #e84a7340;
+  color: white;
+  border-radius: 40px;
+  min-height: 48px;
+  min-width: 136px;
+  padding: 11px 22px;
+  font-weight: 700;
+}
+.partyGift button:active {
+  scale: 0.96;
+}
+.partyGift :focus-visible {
+  outline: 3px solid #9b2154;
+  outline-offset: 3px;
+}
+.pLock {
+  position: relative;
+  margin: 45px auto 10px;
+  width: 85px;
+  height: 64px;
+  background: linear-gradient(145deg, #ffdf89, #ffa33b 60%, #ef7a40);
+  border-radius: 15px;
+  box-shadow:
+    inset 0 3px 3px #fff9,
+    0 12px 19px #b3573926;
+}
+.pLock:before {
+  content: "";
+  position: absolute;
+  bottom: 98%;
+  left: 15px;
+  width: 55px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 10px solid #b4afbf;
+  border-bottom: none;
+  border-radius: 50px 50px 0 0;
+  box-shadow: inset 3px 0 #ddd;
+}
+.pLock i {
+  display: block;
+  margin: 20px auto;
+  width: 17px;
+  height: 25px;
+  background: #532a3c;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 45%,
+    70% 54%,
+    90% 100%,
+    10% 100%,
+    30% 54%,
+    0 45%
+  );
+  border-radius: 50% 50% 0 0;
+}
+.pHeart {
+  font: 130px/1 Georgia;
+  color: #ef416a;
+  text-shadow: 0 10px 22px #ff889b80;
+  animation: pBeat 1.4s infinite alternate;
+  margin: auto;
+}
+.partyPaper > .pHeart {
+  margin: 12px auto;
+}
+.pCake {
+  position: relative;
+  display: flex;
+  width: min(204px, 85%);
+  flex-direction: column;
+  align-items: center;
+  margin: 84px auto 26px;
+  filter: drop-shadow(0 14px 10px #ac47672b);
+}
+.pCake b {
+  position: relative;
+  height: 40px;
+  background: linear-gradient(100deg, #fa8294, #ffb8bc, #e6567c);
+  border-radius: 8px 8px 4px 4px;
+  box-shadow: inset 0 -3px #8e3f6325;
+}
+.pCake b:nth-of-type(2) {
+  background: linear-gradient(100deg, #a596e3, #d8c6ff, #9885d4);
+}
+.pCake b:last-of-type {
+  background: linear-gradient(100deg, #65b4c4, #a7eadd, #6db5cc);
+}
+.pCake b:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff5c8 2px, transparent 2.5px) 0 3px/20px
+    22px;
+}
+.pCake b:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  background:
+    radial-gradient(circle at 50% 0, #fff5da 9px, transparent 10px) 0 5px/18px
+      16px repeat-x,
+    linear-gradient(#fff5da 6px, transparent 6px);
+  border-radius: 8px;
+}
+.pCake i {
+  position: absolute;
+  top: -39px;
+  width: 10px;
+  height: 40px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, #ffc0bf 0 5px, #e24667 5px 10px);
+}
+.pCake i:first-child {
+  left: 31%;
+}
+.pCake i:nth-child(3) {
+  right: 31%;
+}
+.pCake i:after {
+  content: "";
+  position: absolute;
+  bottom: 105%;
+  left: -2px;
+  width: 14px;
+  height: 22px;
+  border-radius: 80% 15% 55% 50%;
+  background: #ffc245;
+  box-shadow: 0 0 20px 5px #ffaf5780;
+  animation: pBeat 0.35s infinite alternate;
+}
+.pCake i.out:after {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.pCake em {
+  width: 108%;
+  height: 9px;
+  border-radius: 50px;
+  background: #ffc4a8;
+  box-shadow: 0 5px #db8f87;
+}
+.pCake.cut b:first-of-type {
+  clip-path: polygon(0 0, 64% 0, 64% 100%, 0 100%);
+}
+.pCake.cut:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 58%;
+  width: 22%;
+  height: 40px;
+  border-radius: 5px;
+  background: linear-gradient(
+    #fff4de 24%,
+    #ec6d88 24% 55%,
+    #ffe9be 55% 69%,
+    #ef829b 69%
+  );
+  animation: pSlice 0.8s both;
+}
+.pTiles {
+  width: min(255px, 60vw, 35svh);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px #78446e33;
+}
+.partyGift .pTiles button {
+  background-size: 300% 300%;
+  border: 1px solid white;
+  border-radius: 0;
+  padding: 0;
+  transition: background-position 0.35s;
+  outline-offset: -4px;
+}
+.pTiles button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 5px #ffc766;
+}
+.partyGift button.pMail {
+  width: 210px;
+  height: 140px;
+  border-radius: 10px;
+  margin: 20px auto;
+  background:
+    linear-gradient(146deg, #ffebdd 49%, transparent 50%) left top/50% 100%
+      no-repeat,
+    linear-gradient(-146deg, #ffebdd 49%, transparent 50%) right top/50% 100%
+      no-repeat,
+    #ffbdc8;
+  color: #df3053;
+  font-size: 50px;
+  box-shadow: 0 14px 24px #ec819442;
+  animation: pBeat 2s infinite alternate;
+}
+.partyPaper article {
+  background: #ffebee;
+  border-radius: 8px;
+  line-height: 1.85;
+  padding: 20px;
+  white-space: pre-wrap;
+  max-height: 37svh;
+  overflow: auto;
+  text-align: start;
+  animation: roseUp 0.65s both;
+}
+.pParcel {
+  width: 126px;
+  height: 110px;
+  background: linear-gradient(90deg, #e44166 41%, #ffcb79 41% 59%, #ff7282 59%);
+  margin: 46px auto 16px;
+  position: relative;
+  border-radius: 8px;
+  animation: pBeat 1.4s infinite alternate;
+}
+.pParcel:before {
+  content: "∞";
+  font: 90px/1 Georgia;
+  color: #ffaf43;
+  position: absolute;
+  top: -63px;
+  left: 24px;
+}
+.pParcel i {
+  display: block;
+  background: inherit;
+  width: 110%;
+  margin-left: -5%;
+  height: 27px;
+  box-shadow: 0 5px #a52d4238;
+  border-radius: 6px;
+}
+.pPhotos {
+  display: flex;
+  overflow: auto;
+  width: 100%;
+  scroll-snap-type: x mandatory;
+}
+.pPhotos figure {
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: center;
+}
+.pPhotos img {
+  width: 100%;
+  height: 30svh;
+  object-fit: contain;
+}
+.pPetals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pPetals i {
+  position: absolute;
+  top: -24px;
+  width: 9px;
+  height: 16px;
+  background: #fa7083;
+  border-radius: 90% 0;
+  animation: pRain 3s both;
+}
+.pPetals i:nth-child(3n) {
+  background: #ffbf65;
+}
+.pPetals i:nth-child(2n) {
+  background: #ffadcb;
+}
+@keyframes pRain {
+  to {
+    transform: translate(-20px, 780px) rotate(490deg);
+  }
+}
+@keyframes pSlice {
+  to {
+    transform: translate(36px, -20px) rotate(12deg);
+  }
+}
+@keyframes roseUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes pBeat {
+  to {
+    transform: translateY(-6px) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partyGift *,
+  .partyGift *:after,
+  .partyCover *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pCake.cut:after {
+    transform: translate(32px, -20px);
+  }
+}
+.pBalloons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.pBalloons i {
+  position: absolute;
+  left: -12px;
+  top: 8%;
+  width: 44px;
+  height: 55px;
+  border-radius: 48% 52% 48% 50%;
+  background:
+    radial-gradient(ellipse at 30% 27%, #ffffffce 5%, transparent 14%),
+    radial-gradient(ellipse at 40% 35%, #ffacc1, #ec507f);
+  box-shadow: 0 9px 15px #ed8bac55;
+  transform: rotate(-16deg);
+  animation: pDrift 3s ease-in-out infinite alternate;
+}
+.pBalloons i:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 16px;
+  height: 70px;
+  border-left: 1px solid #cb799566;
+  border-radius: 50%;
+}
+.pBalloons i:nth-child(2) {
+  left: 24px;
+  top: -14px;
+  scale: 0.72;
+  filter: hue-rotate(47deg);
+  animation-delay: -1s;
+}
+.pBalloons i:nth-child(3) {
+  left: auto;
+  right: -16px;
+  top: 72%;
+  animation-delay: -2s;
+}
+.pBalloons i:nth-child(4) {
+  left: auto;
+  right: 10px;
+  top: 85%;
+  scale: 0.65;
+  filter: hue-rotate(-55deg);
+}
+@keyframes pDrift {
+  to {
+    transform: translateY(-10px) rotate(9deg);
+  }
+}

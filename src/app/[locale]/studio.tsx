@@ -171,6 +171,7 @@ export default function Studio({
   const [browse, showLibrary] = useState(true),
     [remembered, remember] = useState(false);
   function editTheme(theme: number, template?: Template) {
+    if(theme===1 && !template && lock==="none") chooseLock("pin");
     setItem(template?.id ?? String(theme));
     seePhone(false);
     set((prev) => ({
@@ -178,6 +179,7 @@ export default function Studio({
       theme,
       edition: 2,
       moon: theme === 0 && !template,
+      party: theme === 1 && !template,
       audience: theme >= 18 ? prev.audience : undefined,
       design: template
         ? {

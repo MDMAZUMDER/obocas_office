@@ -1,4 +1,5 @@
 "use client";
+import { Party, PartyCake } from "./party";
 import { Moon, moonArt } from "./moon";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { useLocale } from "next-intl";
@@ -16,6 +17,7 @@ export function palette(id: number, color?: string, ink?: string) {
 }
 export function Cover({ id }: { id: number }) {
   const d = useShop().designs[id];
+  if(id===1 && !d?.image) return <span className="poster partyCover"><PartyCake stage={1}/></span>;
   if(id===0 && !d?.image) return <span className="poster" style={{backgroundImage:moonArt,backgroundSize:"cover",backgroundPosition:"center"}}/>;
   return (
     <span className="poster" style={palette(id, d?.color, d?.ink)}>
@@ -98,6 +100,7 @@ export function Premiere({
   );
 }
 export function Film(props: Parameters<typeof Classic>[0]) {
+  if(props.card.party===true && props.card.theme===1)return <Party {...props}/>;
   return props.card.moon === true && props.card.theme === 0 ? <Moon {...props} /> : <Classic {...props} />;
 }
 function Classic({

@@ -2,6 +2,7 @@ export type Card = {
   theme: number;
   edition?:2;
   moon?: boolean;
+  party?: boolean;
   audience?:number;
   design?: { title: string; intro: string; color: string };
   to: string;

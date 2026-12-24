@@ -1494,3 +1494,21 @@ test("Moon birthday puzzle and letter", async ({page})=>{
   await expect(scene.locator(".moonPrint")).toBeVisible();
   await fit(page);
 });
+
+test("Rose birthday complete journey",async({page})=>{
+ await routes(page,1);
+ await page.goto("/bn/?preview=birthday2");
+ const gift=page.locator(".partyGift"), action=gift.locator(".pAction");
+ await gift.locator("input").fill("1234");await action.tap();
+ await expect(gift.locator('[role="alert"]')).toBeVisible();
+ await gift.locator("input").fill("০০০০");
+ for(let i=0;i<=8;i++){
+ await action.tap();
+ await expect(gift).toHaveAttribute("data-step",String(i));
+ await gift.locator('.partyPaper').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+ await fit(page);
+ if(page.viewportSize().width===360)await page.screenshot({path:'/tmp/party'+i+'.png'});
+ if(i===4){await gift.locator(".pTiles button").first().tap();await gift.locator(".pTiles button").last().tap();await action.tap();await expect(gift.locator('p')).toContainText('মিলে গেছে')}
+ }
+ await action.tap();await expect(gift.locator("input")).toBeVisible()
+});
