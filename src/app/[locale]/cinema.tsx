@@ -1,4 +1,5 @@
 "use client";
+import { Moon, moonArt } from "./moon";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { useLocale } from "next-intl";
 import type { Card } from "@/lib/card";
@@ -15,6 +16,7 @@ export function palette(id: number, color?: string, ink?: string) {
 }
 export function Cover({ id }: { id: number }) {
   const d = useShop().designs[id];
+  if(id===0 && !d?.image) return <span className="poster" style={{backgroundImage:moonArt,backgroundSize:"cover",backgroundPosition:"center"}}/>;
   return (
     <span className="poster" style={palette(id, d?.color, d?.ink)}>
       <Art id={d?.art ?? id} photo={d?.image} />
@@ -95,7 +97,10 @@ export function Premiere({
     </section>
   );
 }
-export function Film({
+export function Film(props: Parameters<typeof Classic>[0]) {
+  return props.card.moon === true && props.card.theme === 0 ? <Moon {...props} /> : <Classic {...props} />;
+}
+function Classic({
   card,
   title,
   finish,

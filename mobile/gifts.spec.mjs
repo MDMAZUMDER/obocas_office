@@ -1470,3 +1470,27 @@ test("selected slip import and sender list",async({page})=>{
  await fit(page);
  expect(await page.evaluate(()=>fetch("/api/receiver/ObocasSMSImport.apk").then(r=>r.status))).toBe(200);
 });
+
+test("Moon birthday puzzle and letter", async ({page})=>{
+  await routes(page,0);
+  await page.goto("/bn/?preview=moon");
+  const scene=page.locator(".moonScene");
+  await expect(scene).toBeVisible();
+  await scene.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await page.screenshot({path:"/tmp/moon-"+page.viewportSize().width+".png"});
+  const next=scene.locator(".moonNext");
+  await next.tap();
+  await expect(scene.locator(".moonCake")).toBeVisible();
+  await next.tap();
+  await expect(scene.locator(".moonCake.blown")).toBeVisible();
+  await next.tap();
+  for(let i=0;i<4;i++)await scene.locator(".moonGrid button").nth(i).tap();
+  await expect(next).toHaveText("চিঠি পড়ি");
+  await next.tap();
+  await expect(scene.locator(".moonLetter")).toContainText("Obocas");
+  await next.tap();
+  await expect(scene.locator(".moonAlbum")).toBeVisible();
+  await next.tap();
+  await expect(scene.locator(".moonPrint")).toBeVisible();
+  await fit(page);
+});

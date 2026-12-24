@@ -177,6 +177,7 @@ export default function Studio({
       ...prev,
       theme,
       edition: 2,
+      moon: theme === 0 && !template,
       audience: theme >= 18 ? prev.audience : undefined,
       design: template
         ? {

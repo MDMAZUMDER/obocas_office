@@ -8,6 +8,7 @@ import "../globals.css";
 import "../collection.css";
 import "../blue.css";
 import "../cinema.css";
+import "../moon.css";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

@@ -768,6 +768,7 @@ export function PinkLibrary({
     [demo, show] = useState(-1),
     [links, keep] = useState<string[]>([]);
   useEffect(() => {
+    if (new URLSearchParams(location.search).get("preview") === "moon") show(0);
     try {
       keep(historyLinks());
     } catch {}
@@ -1056,6 +1057,7 @@ export function PinkLibrary({
               title={titles[demo]}
               card={{
                 theme: demo,
+                moon: demo === 0,
                 edition: 2,
                 to: "",
                 from: "Obocas",
