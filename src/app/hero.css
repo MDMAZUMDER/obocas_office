@@ -1,13 +1,13 @@
-.birthday-hero .invitation h1 {
+.birthday-hero:where(:not(.classic-hero)) .invitation h1 {
   color: #421e40;
   text-wrap: balance;
 }
-.birthday-hero .invitation em {
+.birthday-hero:where(:not(.classic-hero)) .invitation em {
   color: #c72b62;
   width: fit-content;
   position: relative;
 }
-.birthday-hero .invitation em:after {
+.birthday-hero:where(:not(.classic-hero)) .invitation em:after {
   content: "";
   position: absolute;
   inset: auto 1% -9px;
@@ -17,24 +17,24 @@
   transform: rotate(-2deg);
   pointer-events: none;
 }
-.birthday-hero .tag {
+.birthday-hero:where(:not(.classic-hero)) .tag {
   background: #fff9f7;
   color: #a01f50;
   border: 1px solid #f6cccf;
   letter-spacing: 0.02em;
   padding: 7px 15px;
 }
-.birthday-hero .invitation p {
+.birthday-hero:where(:not(.classic-hero)) .invitation p {
   color: #665067;
   line-height: 1.65;
   margin-top: 24px;
   text-wrap: pretty;
 }
-.birthday-hero .invitation ul {
+.birthday-hero:where(:not(.classic-hero)) .invitation ul {
   gap: 16px 12px;
   margin-block: 26px;
 }
-.birthday-hero .invitation li svg {
+.birthday-hero:where(:not(.classic-hero)) .invitation li svg {
   width: 41px;
   padding: 10px;
   border-radius: 13px;
@@ -42,25 +42,25 @@
     inset 0 0 0 1px #fff8,
     0 4px 10px #892b5710;
 }
-.birthday-hero .invitation .make,
-.birthday-hero .demo-actions button:first-child {
+.birthday-hero:where(:not(.classic-hero)) .invitation .make,
+.birthday-hero:where(:not(.classic-hero)) .demo-actions button:first-child {
   color: white;
   background: linear-gradient(117deg, #db326a, #ae154f);
   box-shadow:
     0 9px 18px #b8225533,
     inset 0 2px 2px #ffffff52;
 }
-.birthday-hero .make {
+.birthday-hero:where(:not(.classic-hero)) .make {
   position: relative;
   overflow: hidden;
   min-height: 52px;
 }
-.birthday-hero .demo-actions button:last-child {
+.birthday-hero:where(:not(.classic-hero)) .demo-actions button:last-child {
   color: #8f214d;
   background: #fff;
   border: 1px solid #edcbda;
 }
-.birthday-hero .glass {
+.birthday-hero:where(:not(.classic-hero)) .glass {
   transform: rotate(-2deg);
   background:
     radial-gradient(ellipse at 50% 34%, #fff6e8, transparent 55%),
@@ -70,34 +70,34 @@
     0 6px 13px #ac375014,
     0 0 0 1px #f5bac970;
 }
-.birthday-hero .glass-bar {
+.birthday-hero:where(:not(.classic-hero)) .glass-bar {
   background: #fff1f1;
 }
-.birthday-hero .glass-bar b {
+.birthday-hero:where(:not(.classic-hero)) .glass-bar b {
   font-size: max(11px, 2cqw);
   color: #963353;
 }
-.birthday-hero .moment:before {
+.birthday-hero:where(:not(.classic-hero)) .moment:before {
   display: none;
 }
-.birthday-hero .moment .bear {
+.birthday-hero:where(:not(.classic-hero)) .moment .bear {
   width: 32cqw;
   box-shadow: none;
   background: none;
   border: 0;
   filter: drop-shadow(0 5px 4px #bc505621);
 }
-.birthday-hero .moment small {
+.birthday-hero:where(:not(.classic-hero)) .moment small {
   margin: 1cqw 0 2cqw;
   color: #b12b5b;
 }
-.birthday-hero .moment h2 {
+.birthday-hero:where(:not(.classic-hero)) .moment h2 {
   color: #42203a;
   font-size: max(18px, 4.8cqw);
   line-height: 1.35;
   text-wrap: balance;
 }
-.birthday-hero .gift-bow {
+.birthday-hero:where(:not(.classic-hero)) .gift-bow {
   position: absolute;
   z-index: 3;
   right: -5%;
@@ -107,7 +107,7 @@
   filter: drop-shadow(0 6px 4px #88274833);
   pointer-events: none;
 }
-.birthday-hero .mini {
+.birthday-hero:where(:not(.classic-hero)) .mini {
   right: -8%;
   bottom: -15%;
   width: 28%;
@@ -120,12 +120,12 @@
   display: block;
   filter: drop-shadow(0 10px 8px #962a5040);
 }
-.birthday-hero .mini svg:last-child {
+.birthday-hero:where(:not(.classic-hero)) .mini svg:last-child {
   width: 100%;
   display: block;
   position: relative;
 }
-.birthday-hero .mini .bear {
+.birthday-hero:where(:not(.classic-hero)) .mini .bear {
   width: 92%;
   position: absolute;
   bottom: 60%;
@@ -134,14 +134,14 @@
   box-shadow: none;
   border: none;
 }
-.birthday-hero .sprinkles i:nth-child(4),
-.birthday-hero .sprinkles i:nth-child(5) {
+.birthday-hero:where(:not(.classic-hero)) .sprinkles i:nth-child(4),
+.birthday-hero:where(:not(.classic-hero)) .sprinkles i:nth-child(5) {
   display: none;
 }
-.birthday-hero .sprinkles i {
+.birthday-hero:where(:not(.classic-hero)) .sprinkles i {
   scale: 0.75;
 }
-.birthday-hero button:focus-visible {
+.birthday-hero:where(:not(.classic-hero)) button:focus-visible {
   outline: 3px solid #982857;
   outline-offset: 4px;
 }
@@ -163,56 +163,56 @@
   background: #ffbb55;
 }
 @media (max-width: 900px) {
-  .studio .birthday-hero.feature {
+  .studio .birthday-hero:where(:not(.classic-hero)).feature {
     gap: 54px;
     padding-bottom: 96px;
   }
-  .birthday-hero .showcase {
+  .birthday-hero:where(:not(.classic-hero)) .showcase {
     width: 89%;
     max-width: 480px;
   }
-  .birthday-hero .invitation h1 {
+  .birthday-hero:where(:not(.classic-hero)) .invitation h1 {
     font-size: clamp(32px, 8.1vw, 54px);
   }
-  .birthday-hero .invitation p {
+  .birthday-hero:where(:not(.classic-hero)) .invitation p {
     margin-top: 16px;
     font-size: 16px;
   }
-  .birthday-hero .invitation ul {
+  .birthday-hero:where(:not(.classic-hero)) .invitation ul {
     gap: 12px 8px;
     margin-block: 18px;
   }
-  .birthday-hero .invitation li {
+  .birthday-hero:where(:not(.classic-hero)) .invitation li {
     font-size: 14px;
     gap: 8px;
   }
-  .birthday-hero .invitation li svg {
+  .birthday-hero:where(:not(.classic-hero)) .invitation li svg {
     width: 34px;
     padding: 8px;
   }
-  .birthday-hero .moment {
+  .birthday-hero:where(:not(.classic-hero)) .moment {
     padding: 5cqw 3cqw 9cqw;
   }
-  .birthday-hero .mini {
+  .birthday-hero:where(:not(.classic-hero)) .mini {
     right: -7%;
     bottom: -18%;
     width: 26%;
   }
-  .birthday-hero .moment .bear {
+  .birthday-hero:where(:not(.classic-hero)) .moment .bear {
     width: 38cqw;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .birthday-hero .glass {
+  .birthday-hero:where(:not(.classic-hero)) .glass {
     animation: gift-arrive 0.6s cubic-bezier(0.19, 0.9, 0.27, 1.14);
   }
-  .birthday-hero .moment {
+  .birthday-hero:where(:not(.classic-hero)) .moment {
     animation: gift-turn 0.38s ease-out;
   }
-  .birthday-hero .mini .bear {
+  .birthday-hero:where(:not(.classic-hero)) .mini .bear {
     animation: peek-note 5s ease-in-out infinite;
   }
-  .birthday-hero .make:after {
+  .birthday-hero:where(:not(.classic-hero)) .make:after {
     content: "";
     position: absolute;
     inset: 0;
@@ -225,18 +225,18 @@
     animation: gift-shine 1.4s 0.7s both;
     pointer-events: none;
   }
-  .birthday-hero .wish-burst i {
+  .birthday-hero:where(:not(.classic-hero)) .wish-burst i {
     animation: wish-rain 1.65s ease-in both;
   }
-  .birthday-hero button {
+  .birthday-hero:where(:not(.classic-hero)) button {
     transition:
       translate 0.2s,
       box-shadow 0.2s;
   }
-  .birthday-hero button:hover {
+  .birthday-hero:where(:not(.classic-hero)) button:hover {
     translate: 0 -2px;
   }
-  .birthday-hero button:active {
+  .birthday-hero:where(:not(.classic-hero)) button:active {
     translate: 0 1px;
   }
 }
@@ -281,6 +281,6 @@
     transform: translateY(89cqw) rotate(365deg);
   }
 }
-.birthday-hero .issue-nav output {
+.birthday-hero:where(:not(.classic-hero)) .issue-nav output {
   white-space: nowrap;
 }
