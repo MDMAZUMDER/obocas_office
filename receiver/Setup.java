@@ -93,7 +93,7 @@ public class Setup extends Activity {
         ScrollView scroll=new ScrollView(this);
         box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(22),dp(48),dp(22),dp(48));scroll.addView(box);setContentView(scroll);
-        text("Obocas Receiver · 0.4",24);
+        text("Obocas Receiver · 0.5",24);
         text("শুধু নিজের ব্যবসার ফোনে ব্যবহার করুন। Android নোটিফিকেশন অ্যাক্সেস দিলে অন্য অ্যাপের নোটিফিকেশনও পাওয়া সম্ভব। এই অ্যাপ শুধু Play Store থেকে ইনস্টল করা বিকাশ ও নগদের জমার বার্তা থেকে নম্বর, পরিমাণ, সময় ও TrxID Obocas সার্ভারে পাঠায়। ব্যক্তিগত জমাও এর মধ্যে পড়তে পারে।",15);
         text("সার্ভার: obocas-office.md-masum-2324.chatgpt.site",13);
         state=text("",16);
@@ -101,6 +101,7 @@ public class Setup extends Activity {
         check.setOnClickListener(v->testConnection());
         server=text("",16);bkash=text("",16);nagad=text("",16);
         text("ম্যানুয়াল যাচাইয়ে ওয়ালেট অ্যাপ বা নোটিফিকেশন অনুমতি লাগে না। টাকা জমা নিশ্চিত করে অ্যাডমিন প্যানেল থেকে অনুমোদন দিন।",14);
+        lookupPanel();
         CheckBox auto=new CheckBox(this);
         auto.setText("অটো যাচাই (ঐচ্ছিক) · ফোনে সংশ্লিষ্ট ওয়ালেট ও নোটিফিকেশন অনুমতি লাগবে");
         auto.setChecked(automatic());box.addView(auto);
@@ -125,7 +126,46 @@ public class Setup extends Activity {
         });
         text("বন্ধ করার পর Android সেটিংসে অনুমতি সরান এবং অ্যাডমিন প্যানেলে কী বাতিল করুন। জমা না মিললে ওয়ালেটের ইতিহাস দেখে হাতে যাচাই করুন।",14);
     }
+    TextView historyResult;
+    void lookupPanel(){
+        text("পুরোনো পেমেন্ট খুঁজুন",19);
+        Spinner provider=new Spinner(this);
+        provider.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"বিকাশ","নগদ"}));
+        box.addView(provider);
+        EditText tx=field("Transaction ID",false);
+        tx.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        tx.setSingleLine(true);
+        Button search=button("আইডি যাচাই করুন");
+        historyResult=text("",16);
+        search.setOnClickListener(v->{
+            String token=config.getString("key","");
+            String id=tx.getText().toString().trim().toUpperCase(java.util.Locale.ROOT);
+            if(token.isEmpty()){historyResult.setText("আগে Receiver Key সেভ করুন");return;}
+            if(!id.matches("[A-Z0-9]{6,32}")){historyResult.setText("৬–৩২টি ইংরেজি অক্ষর বা সংখ্যা দিয়ে পুরো আইডি লিখুন");return;}
+            boolean first=provider.getSelectedItemPosition()==0;
+            String label=(first?"বিকাশ · ":"নগদ · ")+id+" · ";
+            search.setEnabled(false);
+            historyResult.setText(label+"খোঁজা হচ্ছে…");
+            checks.execute(()->{
+                String result;
+                try{
+                    org.json.JSONObject data=new org.json.JSONObject().put("direction","lookup")
+                        .put("provider",first?"bkash":"nagad").put("tx",id);
+                    result=Readiness.history(Wallet.send(data,token).getString("status"));
+                }catch(Wallet.ResponseError e){
+                    result=e.code==403?"কী ও সক্রিয় নম্বর যাচাই করুন":"কিছুক্ষণ পর আবার চেষ্টা করুন";
+                }catch(Exception e){result="সংযোগ যাচাই করে আবার চেষ্টা করুন";}
+                final String message=label+result;
+                runOnUiThread(()->{
+                    if(isFinishing()||isDestroyed())return;
+                    search.setEnabled(true);
+                    if(token.equals(config.getString("key","")))historyResult.setText(message);
+                });
+            });
+        });
+    }
     void update(){
+        historyResult.setText("");
         boolean allowed=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Wallet.class));
         state.setText(!config.contains("key")?"বন্ধ":!automatic()?"কী সেভ হয়েছে · ম্যানুয়াল যাচাই":!allowed?"ম্যানুয়াল যাচাই · অটো যাচাইয়ের অনুমতি বন্ধ":config.getString("result","কী সেভ হয়েছে · নোটিফিকেশন অনুমতি আছে"));
     }

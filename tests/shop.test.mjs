@@ -564,3 +564,31 @@ test("Receiver readiness checks are independent and never credit an order",async
  for(const table of ["payment_orders","payment_receipts"])
    assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
 });
+
+test("Receiver exact ID history is read-only and scoped to the paired wallet",async t=>{
+ const {call,db,env}=setup(t);
+ const payment={enabled:true,bkash:"01700000000",nagad:"01800000000",price:50};
+ db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment}));
+ const {key}=await (await call("/api/shop",{action:"device"})).json();
+ async function find(provider="bkash",tx="OLD123456",token=key){
+   const body=JSON.stringify({direction:"lookup",provider,tx});
+   const response=await worker.fetch(new Request(origin+"/api/payments/receipt",{method:"POST",headers:{
+     "Content-Type":"application/json","Content-Length":String(body.length),Authorization:"Bearer "+token
+   },body}),env);
+   return response.ok?response.json():response.status;
+ }
+ db.exec("INSERT INTO payment_orders(id,owner,provider,receiver,amount,tx) VALUES('a','user','bkash','01700000000',50,'OLD123456')");
+ assert.equal(await find("bkash","OLD123456",secret()),403);
+ assert.deepEqual(await find(),{status:"pending"});
+ assert.deepEqual(await find("nagad"),{status:"missing"});
+ assert.deepEqual(await find("bkash","OLD123"),{status:"missing"});
+ db.exec("UPDATE payment_orders SET created=unixepoch()-100000");
+ assert.deepEqual(await find(),{status:"expired"});
+ db.exec("UPDATE payment_orders SET paid=unixepoch()-99999");
+ assert.deepEqual(await find(),{status:"paid"});
+ db.exec("UPDATE payment_orders SET used='gift'; INSERT INTO payment_orders(id,owner,provider,receiver,amount,tx) VALUES('b','other','bkash','01700000000',50,'OLD123456')");
+ assert.deepEqual(await find(),{status:"used"});
+ db.exec("UPDATE payment_orders SET receiver='01900000000'");
+ assert.deepEqual(await find(),{status:"missing"});
+ assert.equal(db.prepare("SELECT count(*) n FROM payment_receipts").get().n,0);
+});

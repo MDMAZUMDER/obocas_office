@@ -79,6 +79,19 @@ export async function receipt(req, db) {
       .first();
     const payment = row && JSON.parse(row.value).payment;
     const bound = r.provider === "bkash" ? bkash : nagad;
+    if (r.direction === "lookup") {
+      if (!phone(bound) || bound !== payment?.[r.provider]) return reply({},403);
+      if (!txid(r.tx)) return reply({},400);
+      const order = await sql(db,`
+        SELECT paid, used IS NOT NULL AS redeemed, created
+        FROM payment_orders WHERE provider=? AND tx=? AND receiver=?
+        ORDER BY paid IS NOT NULL DESC, created DESC LIMIT 1`,
+        r.provider,r.tx,bound).first();
+      const status = !order ? "missing" : order.paid != null ?
+        (order.redeemed ? "used" : "paid") :
+        order.created < now()-86400 ? "expired" : "pending";
+      return reply({status});
+    }
     if (!payment?.enabled || !phone(payment[r.provider]))
       return reply({ accepted: false });
     if (bound !== undefined) {

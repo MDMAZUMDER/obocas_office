@@ -10,6 +10,7 @@ public class ReadinessTest {
             if(s!=ACTIVE && Readiness.result(s,"").contains("প্রস্তুত"))throw new AssertionError();
             if(Readiness.result(s,"বন্ধ").contains("প্রস্তুত"))throw new AssertionError();
         }
+        for(String s:new String[]{"used","paid","pending","expired","missing"})if(Readiness.history(s).equals(Readiness.history("unknown")))throw new AssertionError();
         System.out.println("Readiness tests passed");
     }
 }

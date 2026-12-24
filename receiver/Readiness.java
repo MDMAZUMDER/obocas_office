@@ -1,6 +1,16 @@
 package com.obocas.receiver;
 
 final class Readiness {
+    static String history(String status){
+        switch(status){
+            case "used":return "পরিশোধিত · গিফটে ব্যবহৃত";
+            case "paid":return "পরিশোধিত · আইডি আগেই গৃহীত";
+            case "pending":return "যাচাই বাকি";
+            case "expired":return "অর্ডারের মেয়াদ শেষ";
+            case "missing":return "এই নম্বরের Obocas অর্ডারে আইডি পাওয়া যায়নি। টাকা পাঠানো হয়ে থাকলে আবার পাঠাবেন না।";
+            default:return "যাচাই করা যায়নি";
+        }
+    }
     enum Status { ACTIVE, INACTIVE, DENIED, LIMITED, NETWORK, UNKNOWN }
 
     static String server(Status a,Status b){

@@ -23,3 +23,7 @@ Tap “সার্ভার ও পেমেন্ট যাচাই করু
 ### Receiver 0.4
 
 New installations default to manual confirmation. The server and key check works without wallet apps or notification access. Verify funds independently before approving in Admin. Existing paired installations with notification access retain automatic mode. Uncheck the optional automatic setting to stop new notification processing and revoke Android notification access if unused. Only automatic matching requires a supported wallet app.
+
+### Receiver 0.5
+
+Select a provider and enter the full transaction ID under পুরোনো পেমেন্ট খুঁজুন. This read-only lookup returns the status of an Obocas order for the current paired receiving number. It does not access provider history, verify funds or approve payments. A missing record alone is never a reason to request another transfer.
