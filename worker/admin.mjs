@@ -82,7 +82,7 @@ export async function team(body,env){
     const flag=body.value===true?1:0;
     const rights=body.permissions??[];
     if(!Array.isArray(rights)||rights.length>13||rights.some(n=>!Number.isInteger(n)||n<0||n>13||n===10)
-      ||(rights.includes(13)&&!rights.includes(9))||(rights.includes(11)&&!rights.includes(6))||(rights.includes(12)&&!rights.includes(8)))return fail();
+      ||(rights.includes(13)&&!rights.includes(9))||(rights.includes(11)&&!rights.includes(6))||rights.includes(12))return fail();
     const permissions=JSON.stringify([...new Set(rights)]);
     switch(body.action){
       case "create":

@@ -415,7 +415,7 @@ export default function Admin() {
                         <Catalog canPrice={can(13)} config={config} edit={edit} titles={titles} />
                       )}
                       {tab === 8 && (
-                        <PaymentAdmin owner={role==="super"} confirmPayments={can(12)}
+                        <PaymentAdmin owner={role==="super"}
                           secret={key}
                           config={config.payment}
                           items={[

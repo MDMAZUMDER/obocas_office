@@ -15,7 +15,7 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
   const [reset,edit]=useState("");
   const access=w("Manage customers","গ্রাহক ব্যবস্থাপনা","إدارة العملاء");
   const change=w("Reset password","পাসওয়ার্ড বদলান","تغيير كلمة المرور");
-  const names=[...tabs.slice(0,10),"",access,w("Confirm payments","পেমেন্ট অনুমোদন","تأكيد الدفعات"),w("Edit item prices","গিফটের দাম পরিবর্তন","تعديل أسعار الهدايا")];
+  const names=[...tabs.slice(0,10),"",access,"",w("Edit item prices","গিফটের দাম পরিবর্তন","تعديل أسعار الهدايا")];
   names[0]=w("Announcements and pause","ঘোষণা ও গিফট তৈরি বন্ধ","الإعلانات والإيقاف");
   names[2]=w("Business reports","ব্যবসার রিপোর্ট","تقارير الأعمال");
   names[4]=w("View and end sessions","সেশন দেখা ও বন্ধ করা","عرض وإنهاء الجلسات");
@@ -115,11 +115,11 @@ function Rights({initial,names}:{initial:number[];names:string[]}){
  const [list,set]=useState(initial);
  function toggle(n:number,on:boolean){
    const next=new Set(list);
-   if(on){next.add(n);if(n===11)next.add(6);if(n===12)next.add(8);if(n===13)next.add(9)}
+   if(on){next.add(n);if(n===11)next.add(6);if(n===13)next.add(9)}
    else{next.delete(n);if(n===6)next.delete(11);if(n===8)next.delete(12);if(n===9)next.delete(13)}
    set([...next]);
  }
- return <div className="rights-grid">{[0,1,5,7,9,13,3,2,4,6,11,8,12].map(i=>
+ return <div className="rights-grid">{[0,1,5,7,9,13,3,2,4,6,11,8].map(i=>
   <label key={i} className="team-check"><input name="right" type="checkbox" value={i} checked={list.includes(i)} onChange={e=>toggle(i,e.target.checked)}/>{names[i]}</label>
  )}</div>
 }

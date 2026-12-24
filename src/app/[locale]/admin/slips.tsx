@@ -41,7 +41,7 @@ export default function SlipPanel({secret,pending,clear}:{secret:string,pending:
  {data.senders.filter(s=>s.active).map(s=><option value={s.id} key={s.id}>{s.provider} · {s.label}</option>)}</select>
  <button>{w("Save & match","সেভ করে মিলিয়ে দেখুন","حفظ ومطابقة")}</button><button type="button" onClick={clear}>{w("Cancel","বাতিল","إلغاء")}</button></form></article>}
  <p role="alert">{error}</p>
- <p>{w("Check the wallet before approving. Matches are suggestions only.","মিল পেলেও অনুমোদনের আগে ওয়ালেটে টাকা এসেছে কি না দেখুন।","تحقق من المحفظة قبل الموافقة.")}</p>
+ <p>{w("Matches do not authorize payments.","তথ্য মিললেও পেমেন্ট অনুমোদিত হবে না।","التطابق لا يؤكد الدفع.")}</p>
  {data.rows.map(r=><article key={r.provider+r.tx}><b>{r.tx} · ৳{r.amount}</b><p>{r.provider} · {r.label} · {date(r.occurred)} Dhaka</p>
  <strong>{r.used?w("Already paid","আগেই পরিশোধিত","مدفوع"):r.matches===1?w("Match · review","মিলেছে · যাচাই করুন","مطابق · راجع"):r.matches?w("Multiple claims","একাধিক দাবি","عدة طلبات"):w("No match","মেলেনি","غير مطابق")}</strong></article>)}
  <div>{page>0&&<button onClick={()=>request("list",{},page-1)}>←</button>}<button onClick={()=>request("list",{},page)}>{w("Refresh","রিফ্রেশ","تحديث")}</button>{data.more&&<button onClick={()=>request("list",{},page+1)}>→</button>}</div>

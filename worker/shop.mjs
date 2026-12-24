@@ -63,7 +63,7 @@ export async function manage(req, env, actor, staff=false) {
   if(limited){
     const action=input?.action;
     const rights=new Map([["report",2],["customers",6],["suspend",11],["restore",11],["signout",11],
-      ["revoke",4],["payments",8],["verify",12]]);
+      ["revoke",4],["payments",8]]);
     if(action==="save"){
       if(![0,1,5,7,9].some(can))return reply({},403);
       const old=await shop(db);
@@ -87,7 +87,8 @@ export async function manage(req, env, actor, staff=false) {
       input=next;
     }else if(action!=="overview" && (!rights.has(action)||!can(rights.get(action))))return reply({},403);
   }
-  if (["payments", "device", "verify"].includes(input?.action))
+  if(input?.action==="verify")return reply({},403);
+  if (["payments", "device"].includes(input?.action))
     return staffPay(db, input, actor);
   if (["suspend", "restore", "signout"].includes(input?.action)) {
     const { ref, action } = input;

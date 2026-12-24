@@ -419,7 +419,7 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
   assert.equal((await report({})).status, 403);
 });
 
-test("manual wallet confirmation requires a second account and exact claim", async (t) => {
+test("manual approval is forbidden even with an exact claim and a separate account", async (t) => {
   const { call, db, staff, other } = setup(t);
   db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(
     JSON.stringify({
@@ -441,20 +441,9 @@ test("manual wallet confirmation requires a second account and exact claim", asy
     amount: 50,
   });
   const approve = { ...fields, action: "verify", amount: 50 };
-  assert.equal((await call("/api/shop", approve)).status, 409);
-  assert.equal(
-    (await call("/api/shop", { ...approve, amount: 100 }, staff, other)).status,
-    409,
-  );
-  assert.equal((await call("/api/shop", approve, staff, other)).status, 200);
-  assert.equal((await call("/api/shop", approve, staff, other)).status, 409);
-  assert.ok(
-    (
-      await (
-        await call("/api/payments", { action: "status", item: "0" })
-      ).json()
-    ).order.paid,
-  );
+  assert.equal((await call("/api/shop", approve)).status,403);
+  assert.equal((await call("/api/shop", approve, staff, other)).status,403);
+  assert.equal(db.prepare("SELECT paid FROM payment_orders WHERE id=?").get(order.id).paid,null);
 });
 
 test("template prices, defaults and invalid overrides", async t => {

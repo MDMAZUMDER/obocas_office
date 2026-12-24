@@ -22,7 +22,7 @@ final class Readiness {
     }
     static String result(Status status,String local){
         switch(status){
-            case ACTIVE: return local.isEmpty()?"অটো যাচাইয়ের সেটআপ প্রস্তুত":"সার্ভার চালু · "+(local.startsWith("ম্যানুয়াল")?local:"ম্যানুয়াল যাচাই · "+local);
+            case ACTIVE: return local.isEmpty()?"অটো যাচাইয়ের সেটআপ প্রস্তুত":"সার্ভার চালু · "+local;
             case INACTIVE: return "অ্যাডমিনে পেমেন্ট ও সক্রিয় নম্বর মিলিয়ে নিন। নম্বর বদলালে নতুন কী লাগবে।";
             case DENIED: return "Receiver Key যাচাই করুন";
             case LIMITED: return "অনুরোধের সীমা শেষ · পরে চেষ্টা করুন";

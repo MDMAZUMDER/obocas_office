@@ -323,7 +323,7 @@ export function Checkout({
   );
 }
 type Config = Settings["payment"];
-export function PaymentAdmin({owner,confirmPayments,
+export function PaymentAdmin({owner,
   items,
   config,
   change,
@@ -331,7 +331,7 @@ export function PaymentAdmin({owner,confirmPayments,
   secret,
 }: {
   items: { id: string; title: string }[];
-  owner:boolean;confirmPayments:boolean;
+  owner:boolean;
   config: Config;
   change: (v: Config) => void;
   revision: number;
@@ -550,7 +550,7 @@ export function PaymentAdmin({owner,confirmPayments,
           <strong>Obocas Receiver</strong>
           <small>
             Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")}{" "}
-            · v0.5
+            · v0.6
           </small>
         </div>
         <a href="/api/receiver/ObocasReceiver-test.apk">
@@ -669,7 +669,7 @@ export function PaymentAdmin({owner,confirmPayments,
           rows={data?.rows || []}
           busy={busy}
           items={items}
-          verify={confirmPayments?(v) => load("verify", v):undefined}
+
         />
         {(filters.page>0||data?.more)&&<div className="pay-top">
           <button disabled={busy||!filters.page} type="button" className="plain" onClick={()=>filter({...filters,page:filters.page-1})}>{w("Previous","আগের","السابق")}</button>
@@ -685,12 +685,10 @@ function Transactions({
   rows,
   busy,
   items,
-  verify,
 }: {
   rows: Order[];
   busy: boolean;
   items: { id: string; title: string }[];
-  verify?: (v: object) => void;
 }) {
   const w = useCopy();
   return (
@@ -728,39 +726,7 @@ function Transactions({
                 ? w("Used", "ব্যবহৃত", "مستخدم")
                 : w("Paid", "পরিশোধিত", "مدفوع")}
             </p>
-          ) : (
-            !!o.tx &&
-            Date.now() / 1000 <= o.created + 86400 &&
-            verify && !o.self && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      w(
-                        "Verified in your wallet history?",
-                        "ওয়ালেটের লেনদেন তালিকায় নম্বর, সময়, টাকা ও আইডি মিলিয়েছেন?",
-                        "تحققت من سجل المحفظة؟",
-                      ) +
-                        " " +
-                        o.tx +
-                        " · ৳" +
-                        o.amount,
-                    )
-                  )
-                    verify({
-                      id: o.id,
-                      tx: o.tx,
-                      sender: o.sender,
-                      amount: o.amount,
-                    });
-                }}
-              >
-                {w("Confirm receipt", "টাকা পেয়েছি", "تأكيد الاستلام")}
-              </button>
-            )
-          )}
+          ) : null}
         </details>
       ))}
     </>
@@ -778,11 +744,10 @@ export function History({
     [busy, wait] = useState(false),
     [page, go] = useState(0),
     [error, fail] = useState(false);
-  async function load(n: number, claim?: object) {
+  async function load(n: number) {
     wait(true);
     fail(false);
     try {
-      if (claim) await post({ ...claim, action: "verify" }, secret);
       const r = await post(
         { action: "payments", ref: customer, page: n },
         secret,
@@ -817,7 +782,7 @@ export function History({
         rows={rows || []}
         busy={busy}
         items={[]}
-        verify={(v) => load(page, v)}
+
       />
       {page > 0 && (
         <button type="button" disabled={busy} onClick={() => load(page - 1)}>

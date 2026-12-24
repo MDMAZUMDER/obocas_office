@@ -267,26 +267,7 @@ export async function staffPay(db, body, actor) {
     }
     return reply({ key: body.disable ? "" : key });
   }
-  if (body.action === "verify") {
-    if (
-      typeof body.id !== "string" ||
-      !txid(body.tx) ||
-      !phone(body.sender) ||
-      !amount(body.amount)
-    )
-      return reply({}, 400);
-    const result = await sql(
-      db,
-      "UPDATE OR IGNORE payment_orders SET paid=unixepoch(),source=? WHERE id=? AND tx=? AND sender=? AND amount=? AND owner<>? AND paid IS NULL AND created>=unixepoch()-86400",
-      actor,
-      body.id,
-      body.tx,
-      body.sender,
-      body.amount,
-      actor,
-    ).run();
-    return reply({}, result.meta.changes ? 200 : 409);
-  }
+  if (body.action !== "payments") return reply({},403);
   const ref = body.ref ?? "";
   if (typeof ref !== "string" || (ref && !/^[a-f0-9]{12}$/.test(ref)))
     return reply({}, 400);
