@@ -27,6 +27,13 @@ async function handle(request,env){
     if(["/api/admin/login","/api/admin/logout"].includes(pathName))return adminLogin(request,env);
     const staff=await staffSession(request,env,pathName);
     if(staff && staff!==true && pathName.startsWith("/api/receiver/"))return Response.json({},{status:403});
+    if(pathName==="/api/receiver/ObocasSMSImport.apk" && request.method==="GET"){
+      if(staff!==true)return new Response(null,{status:403});
+      return new Response(Uint8Array.from(atob(assets.importer),ch=>ch.charCodeAt(0)),{headers:{
+        "Content-Type":"application/vnd.android.package-archive",
+        "Content-Disposition":'attachment; filename="ObocasSMSImport.apk"'
+      }});
+    }
     const panel=request.method==="GET" && /^\/(bn|ar|en)\/admin\/?$/.test(pathName);
     const auth = staff ? {owner:"store-admin"} : {};
     const gated = !staff && !panel && await googleGate(request, env, auth);

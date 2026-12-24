@@ -60,7 +60,7 @@ export async function adminLogin(req,env) {
 export async function staffSession(req,env,path){
   const token=sid(req);
   if(!token || !env.SUPPORT_DIGEST)return false;
-  const apk=path==="/api/receiver/ObocasReceiver-test.apk" && req.method==="GET";
+  const apk=["/api/receiver/ObocasReceiver-test.apk","/api/receiver/ObocasSMSImport.apk"].includes(path) && req.method==="GET";
   if(!apk && !(req.method==="POST" && ["/api/shop","/api/member"].includes(path)
     && req.headers.get("origin")===new URL(req.url).origin
     && equal(req.headers.get("x-obocas"),await hash("csrf:"+token)))) return false;

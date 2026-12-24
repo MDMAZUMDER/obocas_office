@@ -21,6 +21,7 @@ function setup(t) {
     "0007_payments",
     "0010_payment_item",
     "0011_abuse_limits",
+    "0018_selected_slips",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -519,4 +520,24 @@ test("ledger filters by wallet, confirmation source, Dhaka day and ID across pag
   assert.equal((await list({day:"2026-01-02",query:"nag",state:"manual"})).rows[0].id,"manual");
   assert.equal((await list({provider:"nagad",state:"automatic"})).rows.length,0);
   assert.equal((await call("/api/shop",{action:"payments",state:"unknown"})).status,400);
+});
+
+test("selected slips suggest matches once without granting payment",async t=>{
+ const {env,db,call}=setup(t);
+ const {slips}=await import("../worker/slips.mjs");
+ const send=body=>slips(env.DB,body);
+ assert.equal((await call("/api/shop",{action:"slips",op:"list"})).status,403);
+ const {senders:[{id}]}=await (await send({op:"add",provider:"bkash",label:"bKash"})).json();
+ const entry={op:"import",tx:"ABC1234",id,amount:600,occurred:1700000000};
+ db.exec("INSERT INTO payment_orders(id,owner,provider,receiver,amount,created,tx) VALUES('1','a','bkash','b',600,1699999900,'ABC1234')");
+ assert.equal((await (await send(entry)).json()).rows[0].matches,1);
+ assert.equal(db.prepare("SELECT paid FROM payment_orders").get().paid,null);
+ assert.equal((await send(entry)).status,409);
+ for(const field of ["amount=601","created=1699990000","provider='nagad'"]){
+  db.exec("UPDATE payment_orders SET amount=600,created=1699999900,provider='bkash'");
+  db.exec("UPDATE payment_orders SET "+field);
+  assert.equal((await (await send({op:"list"})).json()).rows[0].matches,0);
+ }
+ await send({op:"toggle",id});
+ assert.equal((await send({...entry,tx:"XYZ9999"})).status,409);
 });

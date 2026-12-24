@@ -57,3 +57,9 @@ The original account remains the only super admin. In Admin team, assign individ
 Tab 10 is reserved for the super admin. Payment destinations, receiver keys, business identity and policies also remain owner-only. Disable, reset or remove an account to invalidate sessions. Keep the recovery key private.
 
 In Admin team, use Add admin or search for an existing ID. Changing an ID signs that admin out. Deletion is permanent. Disable an account to pause access without deleting it. Session counts reflect unexpired sessions at refresh. The team history shows the latest 100 administrative changes in Dhaka time. Creation dates are unavailable for accounts that predate migration 0017. Last login is recorded from this release onward.
+
+### Selected payment SMS (Android 11+)
+
+Super Admin → Payments → Payment SMS. Register a sender for bKash or Nagad and install Obocas SMS Import alongside the existing receiver. Share one incoming payment text from Messages. Check the ID, whole taka amount and Dhaka time before opening the admin page. The three values travel in a URL fragment cleared on page load. Choose the sender and explicitly save. The app has no inbox, network or notification permissions. Sender labels are operator selections. They do not authenticate a payment.
+
+The server records a provider/ID pair once and compares amount and time (first hour of the order). Refresh to compare later claims. Check the receiving wallet before manual approval. Only the existing authenticated receipt path can automatically settle an order. Never publish signing keys. Run sms-import/build.sh with SDK, KEYSTORE and PASS configured privately and update the APK checksum in worker/build.mjs after verification.

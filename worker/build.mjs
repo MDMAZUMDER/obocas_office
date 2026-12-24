@@ -4,7 +4,9 @@ const apk = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
 if (createHash("sha256").update(apk).digest("hex") !==
     "2ecbe20d0e52e0276243fbe485d7b5f8ca9b7c813ab3fb3dd4eb4b10076e852d")
   throw Error("Unexpected receiver APK. Verify the new build before publishing.");
-const assets = { receiverApk: apk.toString("base64") },
+const importer = readFileSync("sms-import/ObocasSMSImport.apk");
+if(createHash("sha256").update(importer).digest("hex")!=="54ce41c459486e0d95a82b085286337ec84d66b26fd108f85358ec3234687f6c")throw Error("Check SMS Import APK");
+const assets = { importer:importer.toString("base64"), receiverApk: apk.toString("base64") },
   tags = {};
 for (const path of readdirSync("out", { recursive: true })) {
   if (/\.woff2?$/.test(path))

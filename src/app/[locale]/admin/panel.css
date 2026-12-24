@@ -804,3 +804,15 @@
 .admin .ledger details.settled{border-inline-start-color:#22977d}
 .admin .ledger summary{cursor:pointer;padding-block:10px;font-weight:600}
 @media(max-width:580px){.admin .ledger-filters{grid-template-columns:minmax(0,1fr)}}
+.room .slip-panel{margin:16px 0;padding:18px;background:white;border:1px solid #f4cddd;border-radius:18px;overflow-wrap:anywhere}
+.slip-panel summary,.slip-panel a{cursor:pointer;color:#a51958;font-weight:700}
+.slip-panel a{display:inline-block;margin-top:16px}
+.slip-panel fieldset{border:0;min-width:0;margin:0;padding:0}
+.room .slip-panel :is(form,div){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.room .slip-panel :is(input,select,button){width:auto;max-width:100%;min-width:0;min-height:44px;border:1px solid #efccda;border-radius:12px;padding:8px 12px;background:white;color:#682344}
+.room .slip-panel input{flex:1 1 170px}
+.room .slip-panel button{cursor:pointer;background:#fff3f7}
+.room .slip-panel form button:first-of-type{background:#ac1857;color:white}
+.slip-panel article{padding:14px;background:#fff6fa;border-radius:14px;margin:10px 0}
+.slip-panel p{font-size:14px;line-height:1.6;margin:10px 0}
+.slip-panel [role=alert]{color:#aa1642}

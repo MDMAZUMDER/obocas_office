@@ -356,6 +356,7 @@ async function signed(page, customer = false, google = true) {
     "0015_team",
     "0016_permissions",
     "0017_team_activity",
+    "0018_selected_slips",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -1449,4 +1450,23 @@ test("classic pink birthday showcase and all current gifts", async ({page},info)
   await page.screenshot({path:info.outputPath("wide.png"),scale:"css"});
   await page.locator(".gift-strip").scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath("shelf.png"),scale:"css"});
+});
+
+test("selected slip import and sender list",async({page})=>{
+ const key=await signed(page,false,false);
+ await page.goto("/bn/admin/#slip%3DABC123456%2C600%2C2025-01-02T13%3A00%3A00");
+ await page.locator(".unlock input[name=password]").fill(key);
+ await page.locator(".unlock > button:first-of-type").tap();
+ const panel=page.locator(".slip-panel");
+ await expect(panel).toContainText("ABC123456");
+ expect(page.url()).not.toContain("ABC123456");
+ await panel.locator("input").fill("bKash");
+ await panel.locator("form button").first().tap();
+ await expect(panel.locator("[name=sender] option")).toHaveCount(2);
+ await panel.locator("[name=sender]").selectOption({index:1});
+ await panel.locator("article button").first().tap();
+ await expect(panel).toContainText("মেলেনি");
+ await expect(panel).toContainText("13:00:00");
+ await fit(page);
+ expect(await page.evaluate(()=>fetch("/api/receiver/ObocasSMSImport.apk").then(r=>r.status))).toBe(200);
 });

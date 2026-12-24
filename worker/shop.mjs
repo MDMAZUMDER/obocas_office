@@ -1,3 +1,4 @@
+import {slips} from "./slips.mjs";
 import {team} from "./admin.mjs";
 import {staffGate} from "./limits.mjs";
 import { validPay, staffPay } from "./payments.mjs";
@@ -55,6 +56,7 @@ export async function manage(req, env, actor, staff=false) {
   if(blocked)return blocked;
   if (!staff && hash !== env.SUPPORT_DIGEST) return reply({}, 403);
   let input = await req.json().catch(() => null);
+  if(input?.action==="slips")return staff===true?slips(db,input):reply({},403);
   if(input?.team===true)return staff===true?team(input,env):reply({},403);
   const limited=Array.isArray(staff);
   const can=n=>!limited||staff.includes(n);

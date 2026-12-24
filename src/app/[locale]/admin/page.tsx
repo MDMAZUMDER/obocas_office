@@ -1,4 +1,5 @@
 "use client";
+import SlipPanel from "./slips";
 import "./panel.css";
 import PasswordField from "./password";
 import { TemplateBuilder } from "../templates";
@@ -52,6 +53,14 @@ export default function Admin() {
   const [role,setRole] = useState("");
   const can=(i:number)=>role==="super"||rights.includes(i);
   const [setup, setSetup] = useState(false);
+  const [pending,setPending]=useState<string[]|null>(null);
+  useEffect(()=>{
+    const hash=location.hash.slice(1);
+    if(!hash.startsWith("slip"))return;
+    history.replaceState(history.state,"",location.pathname+location.search);
+    try{const parts=/^slip=([A-Z0-9]{6,32}),([1-9][0-9]{0,4}),(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})$/.exec(decodeURIComponent(hash));
+      if(parts)setPending(parts.slice(1));}catch{}
+  },[]);
   const [key, unlock] = useState(""),
     [config, set] = useState(defaults),
     [counts, count] = useState<Record<string, number>>({}),
@@ -153,6 +162,7 @@ export default function Admin() {
   function lock() {
     void fetch("/api/admin/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{});
     unlock("");
+    setPending(null);
     list([]);
     inbox({ gifts: [] });
     count({});
@@ -201,6 +211,7 @@ export default function Admin() {
       if (!res.ok) throw Error();
       const result = await res.json();
       setRole(result.role || "super");
+      if(!result.role && pending)select(8);
       const allowed:number[]=result.permissions??[];
       grant(allowed);
       if(result.role && !allowed.includes(tab))select(allowed.find(i=>i<10)??-1);
@@ -383,6 +394,7 @@ export default function Admin() {
               </div>
               <div className="panel-content">
                 <h2>{tab<0?w("No tasks assigned","এখনও কোনো কাজ দেওয়া হয়নি","لم يتم تعيين مهام"):tabs[tab]}</h2>
+                {tab===8 && role==="super" && <SlipPanel secret={key} pending={pending} clear={()=>setPending(null)}/> }
                 {tab === 2 && (
                   <Business
                     secret={key}
