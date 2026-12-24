@@ -1514,3 +1514,16 @@ test("Rose birthday complete journey",async({page})=>{
  }
  await action.tap();await expect(gift.locator("input")).toBeVisible()
 });
+
+test("Classic homepage and separate ribbon preview", async ({ page }) => {
+  await routes(page, 0);
+  await page.goto("/bn/");
+  await expect(page.locator(".classic-hero .mini strong")).toBeVisible();
+  await expect(page.locator(".gift-bow")).toHaveCount(0);
+  await page.goto("/bn/?theme=ribbon");
+  await expect(page.locator(".gift-bow")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".gift-bow")).toBeVisible();
+  await page.goto("/en/");
+  await expect(page.locator(".classic-hero .mini strong")).toBeVisible();
+});

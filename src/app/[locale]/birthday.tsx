@@ -108,10 +108,10 @@ function Feature({ i, label }: { i: number; label: string }) {
 export function Birthday({ choose }: { choose: (id: number) => void }) {
   const w = useWords(),
     [step, go] = useState(0);
-  const [legacy, setLegacy] = useState(false);
+  const [legacy, setLegacy] = useState(true);
   useEffect(() => {
     setLegacy(
-      new URLSearchParams(window.location.search).get("theme") === "classic",
+      new URLSearchParams(window.location.search).get("theme") !== "ribbon",
     );
   }, []);
   const config = useShop(),
