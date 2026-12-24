@@ -165,7 +165,7 @@
 @media (max-width: 900px) {
   .studio .birthday-hero:where(:not(.classic-hero)).feature {
     gap: 54px;
-    padding-bottom: 96px;
+    padding-bottom: 50px;
   }
   .birthday-hero:where(:not(.classic-hero)) .showcase {
     width: 89%;
@@ -280,7 +280,4 @@
   to {
     transform: translateY(89cqw) rotate(365deg);
   }
-}
-.birthday-hero:where(:not(.classic-hero)) .issue-nav output {
-  white-space: nowrap;
 }

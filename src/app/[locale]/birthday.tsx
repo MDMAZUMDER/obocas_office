@@ -2,7 +2,7 @@
 import { useShop } from "./shop";
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
-import { editions, lines } from "./editions";
+import { lines } from "./editions";
 import { useWords, useTitles } from "./extras";
 
 export function Bear({ party = false }: { party?: boolean }) {
@@ -114,22 +114,12 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
   }, []);
   const config = useShop(),
     legacy = (preview === "classic" || preview === "ribbon" ? preview : config.homeTheme) !== "ribbon",
-    active = Array.from({ length: editions.length }, (_, i) => i).filter(
-      (i) => !config.hidden.includes(i),
-    );
-  const [choice, pick] = useState<number | null>(null),
-    id = choice !== null && active.includes(choice) ? choice : config.featured,
+    id = config.featured,
     titles = useTitles(),
     story = lines(id, useLocale()),
     look = config.designs[id],
     classic = id === 0 && !look,
     sample = look?.intro || story[1];
-  function turn(direction: number) {
-    pick(
-      active[(active.indexOf(id) + active.length + direction) % active.length],
-    );
-    go(0);
-  }
   const intro = w(
     legacy ? "Heyy Cutiepie!!" : "Hey, birthday star!",
     "এই যে, প্রিয়!",
@@ -371,27 +361,6 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             </svg>
           </div>
         )}
-      </div>
-      <div className="issue-nav">
-        <button
-          type="button"
-          className="plain"
-          aria-label={w("Previous theme", "আগের থিম", "القالب السابق")}
-          onClick={() => turn(-1)}
-        >
-          ←
-        </button>
-        <output dir="ltr">
-          {String(active.indexOf(id) + 1).padStart(2, "0")} / {active.length}
-        </output>
-        <button
-          type="button"
-          className="plain"
-          aria-label={w("Next theme", "পরের থিম", "القالب التالي")}
-          onClick={() => turn(1)}
-        >
-          →
-        </button>
       </div>
     </section>
   );

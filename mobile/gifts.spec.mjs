@@ -146,7 +146,6 @@ for (const lang of locales)
       ".drawer-toggle",
 
       ".birthday-hero .make",
-      ".issue-nav button",
       ".filters button",
     ])
       for (const b of await page.locator(selector).all()) await checkTouch(b);
@@ -218,8 +217,8 @@ test("hero preview works with an empty search result", async ({ page }) => {
   await expect(page.locator(".tile")).toHaveCount(21);
   await page.locator(".search").fill("zzzzzzzz");
   await expect(page.locator(".tile")).toHaveCount(0);
-  await page.locator(".issue-nav button").last().tap();
-  await expect(page.locator(".birthday-hero")).toHaveClass(/theme1/);
+  await page.locator(".moment .demo-actions button").first().tap();
+  await expect(page.locator(".moment h2")).toHaveText("খুলে দেখবে?");
 });
 for (const lang of locales)
   test("support " + lang, async ({ page }, info) => {
@@ -1432,18 +1431,13 @@ test("classic pink birthday showcase and all current gifts", async ({page},info)
   await page.evaluate(()=>document.fonts.ready);
   const hero=page.locator(".birthday-hero");
   await expect(hero.locator(".moment .bear")).toBeVisible();
-  await expect(hero.locator("output")).toHaveText("01 / 21");
+  await expect(hero.locator(".issue-nav")).toHaveCount(0);
   await fit(page);
   await page.screenshot({path:info.outputPath("pink.png"),scale:"css"});
   await hero.locator(".demo-actions button").first().tap();
   await expect(hero.locator(".moment h2")).toHaveText("খুলে দেখবে?");
-  await hero.locator(".issue-nav button").first().tap();
-  await expect(hero.locator("output")).toHaveText("21 / 21");
-  await expect(hero.locator(".moment .bear")).toBeVisible();
   await expect(hero.locator(".mini .bear")).toBeVisible();
-  await expect(hero.locator("h1")).toContainText("TikTok");
   await fit(page);
-  await hero.locator(".issue-nav button").last().tap();
   await page.setViewportSize({width:1158,height:901});
   await page.evaluate(()=>window.scrollTo(0,0));
   await fit(page);
@@ -1522,8 +1516,10 @@ test("Classic homepage and separate ribbon preview", async ({ page }) => {
   await expect(page.locator(".gift-bow")).toHaveCount(0);
   await page.goto("/bn/?theme=ribbon");
   await expect(page.locator(".gift-bow")).toBeVisible();
+  await expect(page.locator(".issue-nav")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".gift-bow")).toBeVisible();
+  await expect(page.locator(".issue-nav")).toHaveCount(0);
   await page.goto("/en/");
   await expect(page.locator(".classic-hero .mini strong")).toBeVisible();
 });

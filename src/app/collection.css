@@ -778,32 +778,6 @@ footer b {
   position: relative;
   background: transparent;
 }
-.issue-nav {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  bottom: 12px;
-  inset-inline-start: 0;
-}
-.issue-nav button.plain {
-  width: 44px;
-  height: 44px;
-  border: 1px solid #855b7930;
-  background: #fffaf8;
-  border-radius: 50%;
-  font: 22px Arial;
-  text-decoration: none;
-  color: var(--tone);
-}
-[dir="rtl"] .issue-nav button {
-  transform: rotate(180deg);
-}
-.issue-nav output {
-  font: 600 15px Fredoka;
-  letter-spacing: 0.05em;
-  color: #6c5264;
-}
 .studio .featured-copy h1 {
   color: var(--tone);
   overflow-wrap: anywhere;
@@ -860,16 +834,7 @@ footer b {
 }
 @media (max-width: 900px) {
   .studio .birthday-hero.feature {
-    padding-bottom: 112px;
-  }
-  .studio .issue-nav {
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    direction: ltr;
-    bottom: 0;
-  }
-  [dir="rtl"] .issue-nav button {
-    transform: none;
+    padding-bottom: 76px;
   }
   .studio .featured-copy h1 {
     font-size: clamp(36px, 7vw, 54px);
@@ -936,7 +901,6 @@ footer b {
 .studio .ready .plain,
 .studio .ready a,
 .studio .panel button.change,
-.studio .issue-nav button.plain,
 .studio .recipient > a {
   min-width: 44px;
   min-height: 44px;
