@@ -19,6 +19,7 @@ export function Bear({ party = false }: { party?: boolean }) {
         ))}
       </g>
       <g
+        className="bear-body"
         stroke="#412c38"
         strokeLinejoin="round"
         strokeWidth="2.6"
@@ -30,8 +31,10 @@ export function Bear({ party = false }: { party?: boolean }) {
           <ellipse cx="64" cy="64" rx="7" ry="4" />
           <ellipse cx="104" cy="64" rx="7" ry="4" />
         </g>
-        <circle cx="71" cy="58" r="1.2" />
-        <circle cx="97" cy="58" r="1.2" />
+        <g className="bear-eyes">
+          <circle cx="71" cy="58" r="1.2" />
+          <circle cx="97" cy="58" r="1.2" />
+        </g>
         <path
           d="M78 62q3 6 6 0q3 6 6 0"
           fill="none"
@@ -54,6 +57,7 @@ export function Bear({ party = false }: { party?: boolean }) {
         ) : (
           [58, 110].map((x) => (
             <polygon
+              className="bear-pom"
               key={x}
               fill="#fff090"
               points={Array.from({ length: 32 }, (_, i) => {

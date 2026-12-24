@@ -1527,3 +1527,37 @@ img.drawing.original-photo{object-fit:contain;max-width:100%;max-height:240px;bo
 .drawing.gift-pulse{animation:presentPulse 1.8s infinite ease-in-out!important}
 .drawing.gift-swing{animation:presentSwing 2.4s infinite ease-in-out!important}}
 .drawing.gift-still,.drawing.gift-still *{animation:none!important}
+
+@media (prefers-reduced-motion: no-preference) {
+  .birthday-hero .moment .bear-body {
+    animation: bear-hop 5s ease-in-out infinite;
+    transform-origin: 84px 103px;
+  }
+  .birthday-hero .moment .bear-eyes {
+    animation: bear-blink 5s ease-in-out infinite;
+    transform-origin: 84px 58px;
+  }
+  .birthday-hero .moment .bear-pom {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bear-cheer 5s ease-in-out infinite;
+  }
+  .birthday-hero .moment .bear-pom:last-child {
+    animation-delay: .16s;
+  }
+}
+@keyframes bear-hop {
+  0%, 26%, 100% { transform: none; }
+  5% { transform: scale(1.025, .96); }
+  12% { transform: translateY(-5px) rotate(-2deg); }
+  19% { transform: scale(1.02, .97); }
+}
+@keyframes bear-blink {
+  0%, 36%, 40%, 82%, 86%, 100% { transform: none; }
+  38%, 84% { transform: scaleY(.12); }
+}
+@keyframes bear-cheer {
+  0%, 16%, 30%, 100% { transform: none; }
+  9% { transform: translateY(-10px) rotate(-18deg); }
+  22% { transform: translateY(-6px) rotate(15deg); }
+}
