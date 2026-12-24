@@ -24,7 +24,7 @@ public class Wallet extends NotificationListenerService {
         if(provider==null||!pkg.equals(n.getOpPkg()))return;
         SharedPreferences settings=getSharedPreferences("wallet",0);
         String key=settings.getString("key","");
-        if(key.isEmpty())return;
+        if(key.isEmpty()||!settings.getBoolean("automatic",true))return;
         try{
             if(!"com.android.vending".equals(getPackageManager().getInstallSourceInfo(pkg).getInstallingPackageName()))return;
         }catch(Exception e){return;}
@@ -35,17 +35,17 @@ public class Wallet extends NotificationListenerService {
         if(credit==null)return;
         long received=n.getPostTime()/1000;
         worker.execute(()->{
-            if(!key.equals(settings.getString("key","")))return;
+            if(!settings.getBoolean("automatic",true)||!key.equals(settings.getString("key","")))return;
             String status="যাচাই হয়নি · ওয়ালেট দেখুন";
             try{
                 JSONObject check=new JSONObject().put("direction","check").put("provider",provider);
-                if(!send(check,key).optBoolean("active")||!key.equals(settings.getString("key","")))return;
+                if(!send(check,key).optBoolean("active")||!settings.getBoolean("automatic",true)||!key.equals(settings.getString("key","")))return;
                 JSONObject data=new JSONObject().put("direction","credit").put("provider",provider)
                     .put("sender",credit.sender).put("tx",credit.tx)
                     .put("amount",credit.amount).put("received",received);
                 if(send(data,key).optBoolean("accepted"))status="সার্ভারে পাঠানো হয়েছে · অ্যাডমিনে মিলিয়ে নিন";
             }catch(Exception ignored){}
-            if(key.equals(settings.getString("key","")))settings.edit().putString("result",status).apply();
+            if(settings.getBoolean("automatic",true)&&key.equals(settings.getString("key","")))settings.edit().putString("result",status).apply();
         });
     }
     static JSONObject send(JSONObject data,String key)throws Exception{

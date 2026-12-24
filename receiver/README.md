@@ -19,3 +19,7 @@ Use Java 21 with Eclipse ECJ 3.39.0, Android 35 platform and Android build tools
 This build uses com.obocas.receiver.ready and a new signing identity. Turn off notification access for 0.2 before pairing 0.3. Keep the signing key and password off Git and preserve them for future updates. Enter the existing receiver key if available. Generating a replacement revokes the previous one.
 
 Tap “সার্ভার ও পেমেন্ট যাচাই করুন” to run two authenticated read-only checks. No test payment is created. Each provider also requires a connected notification listener and an enabled Play Store installation. Check the signed-in account and wallet alerts separately. Setup readiness cannot certify actual transaction delivery.
+
+### Receiver 0.4
+
+New installations default to manual confirmation. The server and key check works without wallet apps or notification access. Verify funds independently before approving in Admin. Existing paired installations with notification access retain automatic mode. Uncheck the optional automatic setting to stop new notification processing and revoke Android notification access if unused. Only automatic matching requires a supported wallet app.

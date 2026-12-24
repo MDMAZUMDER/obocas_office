@@ -550,7 +550,7 @@ export function PaymentAdmin({owner,confirmPayments,
           <strong>Obocas Receiver</strong>
           <small>
             Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")}{" "}
-            · v0.3
+            · v0.4
           </small>
         </div>
         <a href="/api/receiver/ObocasReceiver-test.apk">

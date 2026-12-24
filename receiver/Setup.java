@@ -16,14 +16,18 @@ public class Setup extends Activity {
     boolean allowed(){
         return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Wallet.class));
     }
+    boolean automatic(){
+        return config.getBoolean("automatic",config.contains("key") && allowed());
+    }
     String local(String pkg){
+        if(!automatic())return "ম্যানুয়াল যাচাই";
         if(!allowed())return "নোটিফিকেশন অনুমতি বাকি";
         if(!Wallet.listening)return "নোটিফিকেশন সেবা সংযুক্ত হয়নি। অনুমতি দেখে আবার চেষ্টা করুন।";
         try{
             if(!getPackageManager().getApplicationInfo(pkg,0).enabled)return "ওয়ালেট অ্যাপ বন্ধ";
             if(!"com.android.vending".equals(getPackageManager().getInstallSourceInfo(pkg).getInstallingPackageName()))
                 return "Play Store থেকে ইনস্টল যাচাই হয়নি";
-        }catch(Exception e){return "ওয়ালেট অ্যাপ পাওয়া যায়নি";}
+        }catch(Exception e){return "ম্যানুয়াল যাচাই · অটো যাচাই উপলব্ধ নেই";}
         return "";
     }
     Readiness.Status probe(String key,String provider){
@@ -89,33 +93,41 @@ public class Setup extends Activity {
         ScrollView scroll=new ScrollView(this);
         box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(22),dp(48),dp(22),dp(48));scroll.addView(box);setContentView(scroll);
-        text("Obocas Receiver · 0.3",24);
+        text("Obocas Receiver · 0.4",24);
         text("শুধু নিজের ব্যবসার ফোনে ব্যবহার করুন। Android নোটিফিকেশন অ্যাক্সেস দিলে অন্য অ্যাপের নোটিফিকেশনও পাওয়া সম্ভব। এই অ্যাপ শুধু Play Store থেকে ইনস্টল করা বিকাশ ও নগদের জমার বার্তা থেকে নম্বর, পরিমাণ, সময় ও TrxID Obocas সার্ভারে পাঠায়। ব্যক্তিগত জমাও এর মধ্যে পড়তে পারে।",15);
         text("সার্ভার: obocas-office.md-masum-2324.chatgpt.site",13);
         state=text("",16);
         check=button("সার্ভার ও পেমেন্ট যাচাই করুন");
         check.setOnClickListener(v->testConnection());
         server=text("",16);bkash=text("",16);nagad=text("",16);
-        text("শুধু সেটআপ পরীক্ষা হবে। ওয়ালেটে সঠিক নম্বরে লগইন ও জমার নোটিফিকেশন চালু আছে কি না নিজে দেখুন। টাকা পাঠাতে হবে না।",14);
+        text("ম্যানুয়াল যাচাইয়ে ওয়ালেট অ্যাপ বা নোটিফিকেশন অনুমতি লাগে না। টাকা জমা নিশ্চিত করে অ্যাডমিন প্যানেল থেকে অনুমোদন দিন।",14);
+        CheckBox auto=new CheckBox(this);
+        auto.setText("অটো যাচাই (ঐচ্ছিক) · ফোনে সংশ্লিষ্ট ওয়ালেট ও নোটিফিকেশন অনুমতি লাগবে");
+        auto.setChecked(automatic());box.addView(auto);
+        if(!config.contains("automatic"))config.edit().putBoolean("automatic",auto.isChecked()).apply();
+        auto.setOnCheckedChangeListener((v,on)->{
+            config.edit().putBoolean("automatic",on).remove("result").apply();
+            update();resetCheck();
+        });
         EditText key=field("অ্যাডমিন থেকে রিসিভার কী",true);
-        CheckBox confirm=new CheckBox(this);confirm.setText("অ্যাডমিনের সক্রিয় নম্বর এই ফোনে মিলিয়েছি এবং তথ্য পাঠাতে সম্মত।");box.addView(confirm);
+        CheckBox confirm=new CheckBox(this);confirm.setText("অ্যাডমিনের সক্রিয় নম্বর মিলিয়েছি এবং নির্বাচিত পদ্ধতিতে সম্মত।");box.addView(confirm);
         button("সংযোগ চালু করুন").setOnClickListener(v->{
             String k=key.getText().toString().trim();
             if(!confirm.isChecked()||!k.matches("[0-9a-f]{64}")){
                 state.setText("সম্মতি ও অ্যাপ কী যাচাই করুন।");return;
             }
-            config.edit().clear().putString("key",k).apply();
+            config.edit().clear().putString("key",k).putBoolean("automatic",auto.isChecked()).apply();
             key.setText("");confirm.setChecked(false);update();testConnection();
         });
-        button("নোটিফিকেশন অনুমতি দেখুন").setOnClickListener(v->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        button("অটো যাচাইয়ের অনুমতি (ঐচ্ছিক)").setOnClickListener(v->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         button("বন্ধ করুন ও অ্যাপ কী মুছুন").setOnClickListener(v->{
-            config.edit().clear().apply();key.setText("");update();resetCheck();
+            auto.setChecked(false);config.edit().clear().apply();key.setText("");update();resetCheck();
         });
         text("বন্ধ করার পর Android সেটিংসে অনুমতি সরান এবং অ্যাডমিন প্যানেলে কী বাতিল করুন। জমা না মিললে ওয়ালেটের ইতিহাস দেখে হাতে যাচাই করুন।",14);
     }
     void update(){
         boolean allowed=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,Wallet.class));
-        state.setText(!config.contains("key")?"বন্ধ":!allowed?"নোটিফিকেশন অনুমতি বাকি":config.getString("result","কী সেভ হয়েছে · নোটিফিকেশন অনুমতি আছে"));
+        state.setText(!config.contains("key")?"বন্ধ":!automatic()?"কী সেভ হয়েছে · ম্যানুয়াল যাচাই":!allowed?"ম্যানুয়াল যাচাই · অটো যাচাইয়ের অনুমতি বন্ধ":config.getString("result","কী সেভ হয়েছে · নোটিফিকেশন অনুমতি আছে"));
     }
     public void onResume(){super.onResume();update();resetCheck();}
 }

@@ -5,6 +5,7 @@ public class ReadinessTest {
         if(!Readiness.server(ACTIVE,INACTIVE).contains("কী সঠিক"))throw new AssertionError();
         if(!Readiness.server(DENIED,DENIED).contains("প্রত্যাখ্যাত"))throw new AssertionError();
         if(!Readiness.result(ACTIVE,"").contains("প্রস্তুত"))throw new AssertionError();
+        if(!Readiness.result(ACTIVE,"ম্যানুয়াল যাচাই").equals("সার্ভার চালু · ম্যানুয়াল যাচাই"))throw new AssertionError();
         for(Readiness.Status s:Readiness.Status.values()){
             if(s!=ACTIVE && Readiness.result(s,"").contains("প্রস্তুত"))throw new AssertionError();
             if(Readiness.result(s,"বন্ধ").contains("প্রস্তুত"))throw new AssertionError();
