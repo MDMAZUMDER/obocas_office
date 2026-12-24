@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Card } from "@/lib/card";
 import { useCopy, useShop } from "./shop";
 const order = [0, 1, 2, 3, 4, 5, 6, 7, 8],
@@ -9,6 +9,78 @@ const landscape =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#7871b9"/><stop offset=".54" stop-color="#ffac9e"/><stop offset="1" stop-color="#ffe7bb"/></linearGradient></defs><rect width="300" height="300" fill="url(#s)"/><circle cx="205" cy="123" r="45" fill="#fff0c2"/><path d="M0 70Q80 180 190 160L300 119V300H0" fill="#bc7290"/><path d="M0 165Q120 155 141 174Q245 126 300 155V300H0" fill="#855984"/><path d="M0 177H300V300H0" fill="url(#s)"/><path stroke="#fff5c2" stroke-width="4" d="M177 185h53m-78 11h85m-52 14h36m-43 18h55m-66 15h35"/><path fill="#382d59" d="M0 201Q111 314 300 227V300H0"/><path fill="none" stroke="#422d4c" stroke-width="3" d="M57 267Q83 170 54 86M60 73Q67 60 73 73Q80 60 86 73M142 50q6-9 12 0q6-9 12 0"/><path fill="#ff456c" d="M54 103C-18 58 33 9 54 49C82 9 125 59 54 103"/><path fill="#fff" opacity=".7" d="M30 46q-13 6-4 20Z"/></svg>`,
   ) +
   '")';
+function Garland() {
+  return (
+    <svg className="roseSpray" viewBox="0 0 170 164" aria-hidden="true">
+      <g fill="none" stroke="#b58b51" strokeWidth="1.2">
+        <path d="M9 156Q1 5 161 11M25 49Q42 20 124 32M35 46Q3 70 31 129" />
+      </g>
+      {[
+        [25, 92, -35],
+        [20, 114, 32],
+        [60, 20, 55],
+        [95, 14, 75],
+        [116, 18, 115],
+        [48, 32, 130],
+        [27, 80, 145],
+      ].map(([x, y, r], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <path
+            fill={i % 2 ? "#779589" : "#9bb3a0"}
+            d="M0 0Q-16-19 1-38Q15-15 0 0"
+          />
+          <path stroke="#ffefc9" d="M0 0V-29" />
+        </g>
+      ))}
+      {[
+        [33, 32, 1],
+        [75, 17, 0.65],
+        [15, 69, 0.56],
+      ].map(([x, y, z], j) => (
+        <g key={j} transform={`translate(${x} ${y}) scale(${z})`}>
+          {["#ffe0dc", "#f496a0", "#d75375"].map((color, k) => (
+            <g
+              key={color}
+              transform={`rotate(${k * 33}) scale(${1 - k * 0.27})`}
+            >
+              {[0, 72, 144, 216, 288].map((r) => (
+                <path
+                  key={r}
+                  transform={`rotate(${r})`}
+                  d="M-6 3C-39-7-22-36-8-30C10-38 28-17 3 4Z"
+                  fill={color}
+                  stroke="#fff4df"
+                  strokeWidth="1.2"
+                />
+              ))}
+            </g>
+          ))}
+          <circle r="6" fill="#a52952" />
+          <path
+            d="M-4 3q10 1 6-6q-6-3-4 3"
+            fill="none"
+            stroke="#ffcd9c"
+            strokeWidth="2"
+          />
+        </g>
+      ))}
+      {[
+        [47, 79],
+        [56, 64],
+        [36, 121],
+        [99, 38],
+        [138, 14],
+      ].map(([x, y]) => (
+        <path
+          key={x}
+          transform={`translate(${x} ${y})`}
+          fill="#d49847"
+          d="M0-7L2-1L6 0L2 1L0 7L-2 1L-6 0L-2-1Z"
+        />
+      ))}
+    </svg>
+  );
+}
 export function PartyCake({ stage }: { stage: number }) {
   return (
     <span className={"pCake " + (stage >= 3 ? "cut" : "")} aria-hidden="true">
@@ -67,7 +139,28 @@ export function Party({
     w("One more surprise", "আরও একটা চমক", "مفاجأة أخرى"),
     birthday,
   ];
+  const [leaving, transition] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => {
+      transition(false);
+      go(step + 1);
+    }, 620);
+    return () => clearTimeout(timer);
+  }, [leaving, step]);
+  useEffect(() => {
+    if (step >= 0) heading.current?.focus({ preventScroll: true });
+  }, [step]);
   function next() {
+    if (leaving) return;
+    if (
+      [-1, 5, 7].includes(step) &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      transition(true);
+      return;
+    }
     if (step === 8) {
       go(demo ? -1 : 0);
       enter("");
@@ -76,9 +169,21 @@ export function Party({
     } else go(step + 1);
   }
   return (
-    <section className="partyGift" data-step={step}>
+    <section className="partyGift" data-step={step} data-leaving={leaving}>
       <div key={step} className="partyPaper">
-        {step >= 0 && step !== 6 && (
+        <Garland />
+        <Garland />
+        {step >= 0 && (
+          <div className="roseSteps" aria-hidden>
+            {headings.map((_, i) => (
+              <i
+                key={i}
+                className={i === step ? "now" : i < step ? "done" : ""}
+              />
+            ))}
+          </div>
+        )}
+        {(step === 0 || step === 8) && (
           <div className="pBalloons" aria-hidden="true">
             <i />
             <i />
@@ -103,7 +208,47 @@ export function Party({
         {step === -1 ? (
           <>
             <div className="pLock" aria-hidden>
-              <i />
+              <svg viewBox="0 0 160 156" aria-hidden="true">
+                <defs>
+                  <linearGradient id="foil">
+                    <stop stopColor="#b67334" />
+                    <stop offset=".32" stopColor="#fff4c0" />
+                    <stop offset=".62" stopColor="#d9944d" />
+                    <stop offset="1" stopColor="#ffe6a5" />
+                  </linearGradient>
+                  <radialGradient id="ruby" cx=".34" cy=".2" r=".8">
+                    <stop stopColor="#ffadab" />
+                    <stop offset=".52" stopColor="#ec476b" />
+                    <stop offset="1" stopColor="#a81c43" />
+                  </radialGradient>
+                </defs>
+                <path
+                  className="shackle"
+                  d="M49 71V40a31 31 0 0 1 62 0V71"
+                  stroke="url(#foil)"
+                  strokeWidth="13"
+                  fill="none"
+                />
+                <path
+                  fill="url(#ruby)"
+                  stroke="url(#foil)"
+                  strokeWidth="5"
+                  d="M80 148C-62 58 55 9 80 67C105 9 222 58 80 148Z"
+                />
+                <path
+                  d="M30 73q5-15 19-14"
+                  stroke="#fff3df"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  fill="#641631"
+                  stroke="#ffcf89"
+                  strokeWidth="3"
+                  d="M76 99a10 10 0 1 1 8 0l5 16H71Z"
+                />
+              </svg>
             </div>
             <h2>{w("Just for you", "শুধু তোমার জন্য", "لك وحدك")}</h2>
             <label>
@@ -149,7 +294,9 @@ export function Party({
           </>
         ) : (
           <>
-            <h2 aria-live="polite">{headings[step]}</h2>
+            <h2 tabIndex={-1} ref={heading} aria-live="polite">
+              {headings[step]}
+            </h2>
             {step === 0 && (
               <>
                 <div className="pHeart" aria-hidden>
@@ -174,7 +321,7 @@ export function Party({
                         "المس قطعتين لتبديلهما",
                       )}
                 </p>
-                <div dir="ltr" className="pTiles">
+                <div dir="ltr" className="pTiles" data-solved={solved}>
                   {tiles.map((v, i) => (
                     <button
                       key={i}
@@ -208,7 +355,7 @@ export function Party({
                 aria-label={text[5]}
                 onClick={next}
               >
-                ♥
+                <span>♥</span>
               </button>
             )}
             {step === 6 && (

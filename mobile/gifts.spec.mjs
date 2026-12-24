@@ -1499,6 +1499,8 @@ test("Rose birthday complete journey",async({page})=>{
  await routes(page,1);
  await page.goto("/bn/?preview=birthday2");
  const gift=page.locator(".partyGift"), action=gift.locator(".pAction");
+ await gift.locator("input").waitFor();await gift.locator(".partyPaper").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+ if(page.viewportSize().width===360)await page.screenshot({path:"/tmp/roseLock.png"});
  await gift.locator("input").fill("1234");await action.tap();
  await expect(gift.locator('[role="alert"]')).toBeVisible();
  await gift.locator("input").fill("০০০০");

@@ -6,7 +6,7 @@
   background:
     radial-gradient(circle, #fa9ca87a 1px, transparent 1.5px) 0 0/24px 24px,
     linear-gradient(150deg, #ffe5e0, #fff3f6 48%, #ffd4dd);
-  padding: 30px 14px;
+  padding: 18px 12px;
   border-radius: 25px;
   overflow: hidden;
 }
@@ -24,17 +24,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  min-height: min(530px, 67svh);
-  background: linear-gradient(150deg, #fffe, #fff7faee);
+  gap: clamp(12px, 2.2svh, 20px);
+  min-height: min(608px, 72svh);
+  background:
+    radial-gradient(ellipse at center, #ffe5e570, transparent 64%),
+    linear-gradient(150deg, #fffdf7, #fff8f6);
   border: 1px solid white;
   border-radius: 26px;
-  padding: 38px 14px;
+  padding: 58px 22px;
   text-align: center;
   box-shadow: 0 12px 32px #9e344521;
   overflow: hidden;
   overflow-wrap: anywhere;
-  animation: roseUp 0.45s both;
+  animation: roseUp 0.32s both;
 }
 .partyPaper > * {
   max-width: 100%;
@@ -44,7 +46,8 @@
   color: #b52e55;
 }
 .studio .partyGift h2 {
-  color: #39253e;
+  outline: none;
+  color: #63213e;
   margin: 0;
   font:
     700 clamp(24px, 6vw, 32px)/1.3 Georgia,
@@ -71,18 +74,20 @@
     transparent 46px 52px
   );
   padding: 0 0 0 15px;
-  letter-spacing: 36px;
+  border-radius: 10px;
   font: 24px monospace;
   letter-spacing: 37.5px;
   color: #d63260;
 }
 .partyGift button.pAction {
-  background: linear-gradient(110deg, #d5305b, #bf2450);
+  background: linear-gradient(125deg, #ce355d, #9b153e);
   box-shadow: 0 8px 20px #e84a7340;
   color: white;
   border-radius: 40px;
   min-height: 48px;
-  min-width: 136px;
+  min-width: 164px;
+  transition: transform 0.2s;
+  border: 1px solid #ffe1a9;
   padding: 11px 22px;
   font-weight: 700;
 }
@@ -93,47 +98,95 @@
   outline: 3px solid #9b2154;
   outline-offset: 3px;
 }
-.pLock {
-  position: relative;
-  margin: 45px auto 10px;
-  width: 85px;
-  height: 64px;
-  background: linear-gradient(145deg, #ffdf89, #ffa33b 60%, #ef7a40);
-  border-radius: 15px;
-  box-shadow:
-    inset 0 3px 3px #fff9,
-    0 12px 19px #b3573926;
-}
-.pLock:before {
+
+.partyPaper:before {
   content: "";
   position: absolute;
-  bottom: 98%;
-  left: 15px;
-  width: 55px;
-  height: 44px;
-  box-sizing: border-box;
-  border: 10px solid #b4afbf;
-  border-bottom: none;
-  border-radius: 50px 50px 0 0;
-  box-shadow: inset 3px 0 #ddd;
+  inset: 9px;
+  border-radius: 20px;
+  border: 1px solid #d9ad73a6;
+  box-shadow:
+    0 0 0 3px #fff8,
+    0 0 0 4px #ecd2ac70;
+  pointer-events: none;
+  z-index: -2;
 }
-.pLock i {
+.roseSpray {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  z-index: -1;
+}
+.roseSpray:nth-child(2) {
+  top: auto;
+  left: auto;
+  bottom: 0;
+  right: 0;
+  transform: rotate(180deg);
+}
+.roseSteps {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 12px;
+}
+.roseSteps i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #edd6cd;
+}
+.roseSteps .done {
+  background: #cc8e56;
+}
+.roseSteps .now {
+  background: #bb234d;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.partyPaper small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.partyPaper small:before,
+.partyPaper small:after {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: #d9ad73;
+}
+.pLock {
+  width: min(146px, 28svh);
+  filter: drop-shadow(0 12px 12px #ac174134);
+  animation: pBeat 2.6s ease-in-out infinite alternate;
+}
+.pLock svg {
   display: block;
-  margin: 20px auto;
-  width: 17px;
-  height: 25px;
-  background: #532a3c;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 45%,
-    70% 54%,
-    90% 100%,
-    10% 100%,
-    30% 54%,
-    0 45%
-  );
-  border-radius: 50% 50% 0 0;
+  width: 100%;
+  overflow: visible;
+}
+.shackle {
+  transform-origin: 49px 71px;
+  transition: transform 0.48s cubic-bezier(0.22, 0.85, 0.42, 1.25);
+}
+.partyGift[data-leaving="true"] .shackle {
+  transform: translateY(-13px) rotate(-34deg);
+}
+.partyPaper input[aria-invalid="true"] {
+  animation: pinError 0.3s;
+}
+@keyframes pinError {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
 }
 .pHeart {
   font: 130px/1 Georgia;
@@ -162,10 +215,10 @@
   box-shadow: inset 0 -3px #8e3f6325;
 }
 .pCake b:nth-of-type(2) {
-  background: linear-gradient(100deg, #a596e3, #d8c6ff, #9885d4);
+  background: linear-gradient(100deg, #dc9176, #ffe2b1, #db8b6c);
 }
 .pCake b:last-of-type {
-  background: linear-gradient(100deg, #65b4c4, #a7eadd, #6db5cc);
+  background: linear-gradient(100deg, #be335b, #fa88a0, #b42b54);
 }
 .pCake b:before {
   content: "";
@@ -239,7 +292,7 @@
     #ffe9be 55% 69%,
     #ef829b 69%
   );
-  animation: pSlice 0.8s both;
+  animation: pSlice 0.88s cubic-bezier(0.16, 0.82, 0.23, 1.18) both;
 }
 .pTiles {
   width: min(255px, 60vw, 35svh);
@@ -262,32 +315,100 @@
 .pTiles button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 5px #ffc766;
 }
+
+.pCake i.out:before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 10px;
+  height: 30px;
+  border-radius: 50%;
+  background: #a88e9d;
+  filter: blur(4px);
+  opacity: 0;
+  animation: pSmoke 0.95s ease-out;
+}
+@keyframes pSmoke {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: translate(14px, -52px) scale(1.6);
+  }
+}
+.pCake.cut i:nth-child(3) {
+  visibility: hidden;
+}
+.pTiles[data-solved="true"] button {
+  border-color: transparent;
+  transition:
+    background-position 0.35s,
+    border-color 0.35s 0.3s;
+}
+.pTiles[data-solved="true"] {
+  animation: rosePop 0.6s;
+}
+@keyframes rosePop {
+  50% {
+    transform: scale(1.035);
+  }
+}
 .partyGift button.pMail {
-  width: 210px;
-  height: 140px;
-  border-radius: 10px;
-  margin: 20px auto;
+  position: relative;
+  width: 208px;
+  height: 136px;
+  padding: 0;
   background:
-    linear-gradient(146deg, #ffebdd 49%, transparent 50%) left top/50% 100%
-      no-repeat,
-    linear-gradient(-146deg, #ffebdd 49%, transparent 50%) right top/50% 100%
-      no-repeat,
-    #ffbdc8;
-  color: #df3053;
-  font-size: 50px;
-  box-shadow: 0 14px 24px #ec819442;
+    linear-gradient(32deg, #ffccd1 49%, transparent 50%),
+    linear-gradient(-32deg, #ffb3bf 49%, #e2899b 50%);
+  box-shadow: 0 16px 24px #95355833;
+  border-radius: 8px;
+  margin: 28px auto;
   animation: pBeat 2s infinite alternate;
 }
+.pMail:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffded4, #ffadb7);
+  clip-path: polygon(0 0, 100% 0, 50% 63%);
+  transform-origin: top;
+  transition: transform 0.52s;
+}
+.pMail span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 42%;
+  left: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  color: #ffe1a8;
+  background: radial-gradient(#dc4160, #991638);
+  border: double 4px #ee8a81;
+  border-radius: 50%;
+  font: 25px Georgia;
+  box-shadow: 0 4px 10px #a8375666;
+  transition: opacity 0.2s;
+}
+.partyGift[data-leaving="true"] .pMail:before {
+  transform: perspective(500px) rotateX(165deg);
+}
+.partyGift[data-leaving="true"] .pMail span {
+  opacity: 0;
+}
 .partyPaper article {
-  background: #ffebee;
+  background: repeating-linear-gradient(#fffdf5 0 31px, #efd9dc 31px 32px);
+  box-shadow: 0 8px 22px #9e344522;
   border-radius: 8px;
-  line-height: 1.85;
-  padding: 20px;
+  line-height: 32px;
+  padding: 32px 18px;
   white-space: pre-wrap;
   max-height: 37svh;
   overflow: auto;
   text-align: start;
-  animation: roseUp 0.65s both;
+  animation: paperRise 0.62s both;
 }
 .pParcel {
   width: 126px;
@@ -298,15 +419,43 @@
   border-radius: 8px;
   animation: pBeat 1.4s infinite alternate;
 }
-.pParcel:before {
-  content: "∞";
-  font: 90px/1 Georgia;
-  color: #ffaf43;
+
+@keyframes paperRise {
+  from {
+    opacity: 0;
+    transform: translateY(64px) rotate(-5deg);
+  }
+}
+.pParcel {
+  box-shadow: 0 14px 24px #9b174a33;
+}
+.pParcel i:before,
+.pParcel i:after {
+  content: "";
   position: absolute;
-  top: -63px;
-  left: 24px;
+  width: 54px;
+  height: 38px;
+  box-sizing: border-box;
+  bottom: 94%;
+  right: 48%;
+  border: 9px solid #ffc567;
+  border-radius: 70% 85% 0 80%;
+  transform: rotate(14deg);
+  box-shadow: inset 0 3px #df8b45;
+}
+.pParcel i:after {
+  left: 48%;
+  transform: scaleX(-1) rotate(14deg);
+}
+.partyGift[data-leaving="true"] .pParcel i {
+  transform: translate(-24px, -88px) rotate(-24deg);
+  opacity: 0;
 }
 .pParcel i {
+  position: relative;
+  transition:
+    transform 0.57s,
+    opacity 0.35s 0.24s;
   display: block;
   background: inherit;
   width: 110%;
@@ -357,6 +506,12 @@
   }
 }
 @keyframes pSlice {
+  22% {
+    transform: translateY(2px);
+  }
+  65% {
+    transform: translate(34px, -32px) rotate(6deg);
+  }
   to {
     transform: translate(36px, -20px) rotate(12deg);
   }
@@ -374,6 +529,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .partyGift *,
+  .partyGift *:before,
   .partyGift *:after,
   .partyCover *:after {
     animation: none !important;
