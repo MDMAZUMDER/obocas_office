@@ -4,9 +4,71 @@
   border-radius: 26px;
   overflow: hidden;
   color: #fff6e8;
+  position: relative;
   background:
-    radial-gradient(circle at 50% 60%, #f6859c59, transparent 65%),
-    radial-gradient(#ffebbe66 1px, transparent 1.5px) 0 0/49px 61px;
+    radial-gradient(ellipse at 50% 54%, #be6e9159, transparent 58%),
+    linear-gradient(155deg, #101432ed, #34204ecc 63%, #602947cc);
+  box-shadow: inset 0 0 0 1px #ffe0ae55;
+}
+.starlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.starlight i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffedc5;
+  box-shadow: 0 0 7px #ffe8bc;
+  animation: luster 3s ease-in-out infinite alternate;
+}
+.starlight i:nth-child(4n) {
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(
+    50% 0,
+    60% 40%,
+    100% 50%,
+    60% 60%,
+    50% 100%,
+    40% 60%,
+    0 50%,
+    40% 40%
+  );
+}
+@keyframes luster {
+  from {
+    opacity: 0.15;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 0.87;
+  }
+}
+.moonTrail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 12px;
+}
+.moonTrail i {
+  width: 19px;
+  height: 3px;
+  border-radius: 4px;
+  background: #ffffff38;
+}
+.moonTrail .past {
+  background: #eda78e;
+}
+.moonTrail .current {
+  width: 10px;
+  height: 10px;
+  background: #ffe4ae;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px #ffbd70;
 }
 .moonScene {
   position: relative;
@@ -14,12 +76,12 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 16px;
-  padding: 48px 18px 25px;
+  gap: clamp(10px, 1.8svh, 18px);
+  padding: 32px 20px 30px;
   text-align: center;
-  min-height: min(550px, 72svh);
+  min-height: min(630px, 77svh);
   overflow-wrap: anywhere;
-  animation: moonIn 0.7s both;
+  animation: moonIn 0.38s both;
 }
 .moonScene > * {
   max-width: 100%;
@@ -35,6 +97,9 @@
   line-height: 1.35;
 }
 .moonScene h2 {
+  outline: none;
+  text-wrap: balance;
+  text-shadow: 0 2px 16px #f0b3b43d;
   font-size: clamp(25px, 7vw, 35px);
 }
 .moonPrint,
@@ -49,7 +114,13 @@
   border-radius: 14px;
 }
 .moonPrint {
-  border-radius: 50% 50% 12px 12px;
+  border: 2px solid #ffdea5;
+  border-radius: 50%;
+  position: relative;
+  box-shadow:
+    0 0 0 6px #fff0ba10,
+    0 0 0 7px #ffe3b477,
+    0 0 50px #ffa78566;
   animation: moonFloat 4s ease-in-out infinite alternate;
 }
 .moonGrid {
@@ -70,10 +141,15 @@
 }
 .moon button.moonNext,
 .moon button.moonDone {
-  background: #ffdbbd;
+  background: linear-gradient(110deg, #ffcdad, #ffe6b8 55%, #ffc4a1);
+  box-shadow:
+    inset 0 1px 1px white,
+    0 7px 26px #14092477;
+  transition: transform 0.2s;
   color: #4c1938;
   border-radius: 40px;
-  min-height: 46px;
+  min-height: 48px;
+  min-width: 160px;
   padding: 10px 23px;
   font-weight: 700;
 }
@@ -89,10 +165,13 @@
   line-height: 32px;
   padding: 32px 20px;
   white-space: pre-wrap;
-  border-radius: 5px;
+  width: 100%;
+  border-radius: 12px;
+  box-shadow: 0 12px 25px #130a3055;
   max-height: 39svh;
   overflow: auto;
-  animation: moonIn 1s both;
+  transform-origin: top;
+  animation: unfold 0.64s both;
 }
 .moonAlbum {
   display: flex;
@@ -112,21 +191,55 @@
   object-fit: cover;
   border-radius: 10px;
 }
+
+.moon button:active {
+  transform: scale(0.96);
+}
+.moon :is(button, .moonLetter):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.moon .moonGrid button:focus-visible {
+  outline-offset: -5px;
+}
+.moonPrint:before,
+.moonPrint:after {
+  content: "";
+  position: absolute;
+  inset: -15px;
+  border: 1px dashed #ffe1af69;
+  border-radius: 50%;
+  animation: orbit 85s linear infinite;
+}
+.moonPrint:after {
+  inset: -12px;
+  border: none;
+  background: radial-gradient(circle at 50% 4px, #fff2c9 3px, transparent 4px);
+  animation-duration: 16s;
+}
+.moonAlbum {
+  padding: 10px 18px;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(580px) rotateX(-55deg);
+  }
+}
 .moonCake {
-  margin: 120px auto 48px;
+  margin: 100px auto 16px;
   position: relative;
-  width: 180px;
-  height: 85px;
-  border-radius: 18px;
-  background: linear-gradient(
-    #fff0d7 24%,
-    #e56c88 24% 53%,
-    #ffd4af 53% 67%,
-    #ee859b 67%
-  );
-  box-shadow:
-    0 8px #fff5df,
-    0 17px #dca890;
+  width: min(220px, 60vw);
+  filter: drop-shadow(0 16px 16px #1c113799);
+}
+.moonCake svg {
+  display: block;
+  width: 100%;
 }
 .moonCake i,
 .moonCake b,
@@ -136,13 +249,13 @@
   transform: translateX(-50%);
 }
 .moonCake i {
-  bottom: 100%;
+  bottom: 78%;
   width: 14px;
   height: 45px;
   background: repeating-linear-gradient(45deg, #ff6081 0 5px, #fff 5px 10px);
 }
 .moonCake b {
-  bottom: calc(100% + 49px);
+  bottom: calc(78% + 49px);
   width: 20px;
   height: 33px;
   background: #ffe17d;
@@ -150,14 +263,24 @@
   border-radius: 90% 15% 65% 50%;
   animation: moonFlame 0.45s infinite alternate;
 }
-.moonCake span:before {
-  content: "●　●　●";
-  color: #b92856;
-  font-size: 23px;
-  white-space: nowrap;
+.moonCake.blown span {
+  bottom: calc(78% + 42px);
+  width: 10px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffe8d0;
+  filter: blur(5px);
+  opacity: 0;
+  animation: wisp 1.3s ease-out;
 }
-.moonCake span {
-  top: -18px;
+@keyframes wisp {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    transform: translate(16px, -68px) scale(2.4);
+    opacity: 0;
+  }
 }
 .moonRain {
   position: absolute;
@@ -176,8 +299,7 @@
 }
 @keyframes moonFall {
   to {
-    top: 110%;
-    transform: rotate(340deg);
+    transform: translateY(860px) rotate(340deg);
   }
 }
 @keyframes moonFlame {
@@ -200,12 +322,27 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .moon * {
+  .moon *,
+  .moon *::before,
+  .moon *::after {
     animation: none !important;
     transition: none !important;
   }
 }
-.studio .moon .moonScene h2 {color:#fff6e8!important}
-.moonCake.blown b{animation:moonOut .55s forwards}
-@keyframes moonOut{to{opacity:0;transform:translate(16px,-14px) scale(.1)}}
-@media(prefers-reduced-motion:reduce){.moonCake.blown b{display:none}}
+.studio .moon .moonScene h2 {
+  color: #fff6e8 !important;
+}
+.moonCake.blown b {
+  animation: moonOut 0.55s forwards;
+}
+@keyframes moonOut {
+  to {
+    opacity: 0;
+    transform: translate(16px, -14px) scale(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moonCake.blown b {
+    display: none;
+  }
+}
