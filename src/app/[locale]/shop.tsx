@@ -55,6 +55,7 @@ export const defaults = {
   email: "support@obocas.com",
   phone: "966551829436",
   featured: 0,
+  homeTheme: "classic" as "classic" | "ribbon",
   hidden: [] as number[],
   paused: false,
   bn: "",

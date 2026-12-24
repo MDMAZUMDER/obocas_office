@@ -80,6 +80,7 @@ test("admin requires both session and staff access, settings validate and confli
     email: "help@example.org",
     phone: "8801700000000",
     featured: 5,
+    homeTheme: "ribbon",
     hidden: [0, 1],
     en: "Test",
     bn: "",
@@ -111,6 +112,7 @@ test("admin requires both session and staff access, settings validate and confli
     { ...preset, id: "t01234567890abcde", live: false },
   ];
   for (const change of [
+    { homeTheme: "unknown" },
     { templates: [preset, preset] },
     { templates: [{ ...preset, color: "url(example)" }] },
     { templates: [{ ...preset, theme: 21 }] },
@@ -131,15 +133,17 @@ test("admin requires both session and staff access, settings validate and confli
   assert.equal(saved.sessions[0].id, hash(other));
   assert.equal((await call("/api/shop", value)).status, 409);
   const data = await (await call("/api/shop", undefined, "", secret())).json();
+  assert.equal(data.homeTheme, "ribbon");
   assert.deepEqual(data.templates, [preset]);
   assert.equal(data.copy["bn-theme-2"], "ফুল");
   assert(!data.sessions && !data.stats);
   assert.equal((await call("/api/cards/" + secret(), {})).status, 503);
   assert.equal((await call("/api/boxes/" + secret(), {})).status, 503);
   assert.equal(
-    (await call("/api/shop", { ...value, version: 1, paused: false })).status,
+    (await call("/api/shop", { ...value, version: 1, paused: false, homeTheme: "classic" })).status,
     200,
   );
+  assert.equal((await (await call("/api/shop")).json()).homeTheme, "classic");
   assert.equal(
     (await call("/api/shop", { action: "revoke", item: hash(other) })).status,
     200,
@@ -468,7 +472,7 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  const send=(rights,body)=>manage(request(body),env,"store-admin",rights);
  const original={action:"save",version:0,brand:"Owner",address:"",registration:"",phone:"8801700000000",email:"help@example.org",en:"Start",bn:"",ar:"",aboutEn:"",aboutBn:"",aboutAr:"",paused:false,featured:0,hidden:[],payment:{enabled:true,bkash:"01700000000",nagad:"",price:600},copy:{"bn-policy-1":"Private"}};
  assert.equal((await send(true,original)).status,200);
- const forged={...original,version:1,brand:"Other",en:"New",hidden:[1],payment:{...original.payment,bkash:"01800000000",prices:{"2":222}}};
+ const forged={...original,version:1,homeTheme:"ribbon",brand:"Other",en:"New",hidden:[1],payment:{...original.payment,bkash:"01800000000",prices:{"2":222}}};
  const res=await send([0],forged);
  assert.equal(res.status,200);
  const overview=await res.json();
@@ -477,6 +481,7 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  assert.deepEqual(overview.sessions,[]);
  const updated=await shop(env.DB);
  assert.equal(updated.en,"New");
+ assert.equal(updated.homeTheme,"classic");
  assert.equal(updated.brand,"Owner");
  assert.deepEqual(updated.hidden,[]);
  assert.deepEqual(updated.payment,original.payment);
@@ -489,6 +494,10 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  const priced=await shop(env.DB);
  assert.equal(priced.payment.prices["2"],222);
  assert.equal(priced.payment.bkash,original.payment.bkash);
+ assert.equal(priced.homeTheme,"classic");
+ const themed=await send([1],{action:"save",version:4,homeTheme:"ribbon"});
+ assert.equal((await themed.json()).settings.homeTheme,"ribbon");
+ assert.equal((await shop(env.DB)).homeTheme,"ribbon");
  assert.equal(after.copy["bn-policy-1"],"Private");
  assert.equal(after.copy["en-theme-1"],"Gift");
  assert.equal((await memberEndpoint(request({action:"inbox"}),env,"store-admin",[0])).status,403);

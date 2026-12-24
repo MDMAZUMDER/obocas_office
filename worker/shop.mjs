@@ -71,7 +71,7 @@ export async function manage(req, env, actor, staff=false) {
       const next={...old,action};
       const copyFields=(fields)=>{for(const k of fields)if(Object.hasOwn(input,k))next[k]=input[k]};
       if(can(0))copyFields(["paused","en","bn","ar"]);
-      if(can(1))copyFields(["featured"]);
+      if(can(1))copyFields(["featured","homeTheme"]);
       if(can(1)||can(9)){
         copyFields(["hidden"]);
         next.copy={...old.copy};
@@ -217,6 +217,7 @@ export async function manage(req, env, actor, staff=false) {
       phone,
       hidden,
       featured,
+      homeTheme = (await shop(db)).homeTheme ?? "classic",
       paused,
       en,
       bn,
@@ -234,6 +235,7 @@ export async function manage(req, env, actor, staff=false) {
       !str(phone, 15) ||
       !/^\d{8,15}$/.test(phone) ||
       !theme(featured) ||
+      (homeTheme !== undefined && !["classic","ribbon"].includes(homeTheme)) ||
       !Array.isArray(hidden) ||
       hidden.length > 20 ||
       !hidden.every(theme) ||
@@ -280,6 +282,7 @@ export async function manage(req, env, actor, staff=false) {
       phone,
       hidden,
       featured,
+      homeTheme,
       paused,
       en,
       bn,
@@ -337,6 +340,7 @@ export async function manage(req, env, actor, staff=false) {
     if(can(1)||can(7)||can(9)){
       visible.hidden=settings.hidden;
       visible.featured=settings.featured;
+      if(can(1))visible.homeTheme=settings.homeTheme;
       visible.copy=Object.fromEntries(Object.entries(settings.copy||{}).filter(([k])=>k.includes("-theme-")));
     }
     if(can(5))visible.guides=settings.guides;

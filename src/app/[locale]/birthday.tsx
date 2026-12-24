@@ -108,13 +108,12 @@ function Feature({ i, label }: { i: number; label: string }) {
 export function Birthday({ choose }: { choose: (id: number) => void }) {
   const w = useWords(),
     [step, go] = useState(0);
-  const [legacy, setLegacy] = useState(true);
+  const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
-    setLegacy(
-      new URLSearchParams(window.location.search).get("theme") !== "ribbon",
-    );
+    setPreview(new URLSearchParams(window.location.search).get("theme"));
   }, []);
   const config = useShop(),
+    legacy = (preview === "classic" || preview === "ribbon" ? preview : config.homeTheme) !== "ribbon",
     active = Array.from({ length: editions.length }, (_, i) => i).filter(
       (i) => !config.hidden.includes(i),
     );

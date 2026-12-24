@@ -250,6 +250,7 @@ export default function Admin() {
       | "paused"
       | "version"
       | "featured"
+      | "homeTheme"
     >,
     label: string,
   ) {
@@ -467,6 +468,19 @@ export default function Admin() {
                       )}
                       {tab === 1 && (
                         <>
+                          <label>
+                            {w("Homepage design", "হোমপেজের ডিজাইন", "تصميم الصفحة الرئيسية")}
+                            <select
+                              value={config.homeTheme}
+                              onChange={(e) => edit({ homeTheme: e.target.value === "ribbon" ? "ribbon" : "classic" })}
+                            >
+                              <option value="classic">{w("Classic pink", "আগের গোলাপি", "الوردي الكلاسيكي")}</option>
+                              <option value="ribbon">{w("Ribbon", "নতুন রিবন", "الشريط")}</option>
+                            </select>
+                          </label>
+                          <a href={`/${lang}/?theme=${config.homeTheme}`} target="_blank" rel="noopener">
+                            {w("Preview in a new tab", "নতুন ট্যাবে প্রিভিউ দেখুন", "معاينة في علامة تبويب جديدة")} ↗
+                          </a>
                           <label>
                             {w("Featured theme", "প্রথম থিম", "القالب المميز")}
                             <select

@@ -476,7 +476,7 @@ test("shop admin publishing", async ({ page }, info) => {
   });
   await page.locator(".room input[type=text]").nth(1).fill("Hello Obocas");
   await page.locator(".sections button").nth(1).tap();
-  await page.locator(".room select:visible").selectOption("2");
+  await page.getByLabel("Featured theme").selectOption("2");
   await page.locator(".checks input").first().uncheck();
   await page.locator(".sections button").nth(5).tap();
   const editor = page.locator(".guide-editor");
@@ -1526,4 +1526,27 @@ test("Classic homepage and separate ribbon preview", async ({ page }) => {
   await expect(page.locator(".gift-bow")).toBeVisible();
   await page.goto("/en/");
   await expect(page.locator(".classic-hero .mini strong")).toBeVisible();
+});
+
+test("homepage design switch persists across locales", async ({ page }) => {
+  const staff = await signed(page);
+  for (const theme of ["ribbon", "classic"]) {
+    await page.goto("/bn/admin/");
+    if (!(await page.locator(".summary").isVisible())) {
+      await page.locator(".unlock input[name=password]").fill(staff);
+      await page.locator(".unlock > button:first-of-type").tap();
+    }
+    await page.locator(".sections button").nth(1).tap();
+    const design = page.getByLabel("হোমপেজের ডিজাইন");
+    await expect(design).toHaveValue(theme === "ribbon" ? "classic" : "ribbon");
+    await design.selectOption(theme);
+    await expect(page.locator(".room a[href*='?theme=']")).toHaveAttribute("href", "/bn/?theme=" + theme);
+    await fit(page);
+    await page.locator(".sheet > button").tap();
+    await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+    await page.goto("/en/");
+    await expect(page.locator(theme === "ribbon" ? ".gift-bow" : ".classic-hero")).toBeVisible();
+    await page.goto("/bn/?theme=classic");
+    await expect(page.locator(".classic-hero")).toBeVisible();
+  }
 });
