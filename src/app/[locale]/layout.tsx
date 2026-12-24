@@ -10,6 +10,7 @@ import "../blue.css";
 import "../cinema.css";
 import "../moon.css";
 import "../party.css";
+import "../hero.css";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
