@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, cpSync, readFileSync, readdirSync } from "node:fs";
 const apk = readFileSync("receiver/downloads/ObocasReceiver-test.apk");
 if (createHash("sha256").update(apk).digest("hex") !==
-    "2ecbe20d0e52e0276243fbe485d7b5f8ca9b7c813ab3fb3dd4eb4b10076e852d")
+    "a85a561f61f5916833bce36a78bcd4a4ff59f85814ea9720beb84c869ad9d52a")
   throw Error("Unexpected receiver APK. Verify the new build before publishing.");
 const importer = readFileSync("sms-import/ObocasSMSImport.apk");
 if(createHash("sha256").update(importer).digest("hex")!=="54ce41c459486e0d95a82b085286337ec84d66b26fd108f85358ec3234687f6c")throw Error("Check SMS Import APK");

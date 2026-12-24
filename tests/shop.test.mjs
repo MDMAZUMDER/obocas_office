@@ -541,3 +541,26 @@ test("selected slips suggest matches once without granting payment",async t=>{
  await send({op:"toggle",id});
  assert.equal((await send({...entry,tx:"XYZ9999"})).status,409);
 });
+
+test("Receiver readiness checks are independent and never credit an order",async t=>{
+ const {call,db,env}=setup(t);
+ const payment={enabled:true,bkash:"01700000000",nagad:"01800000000",price:50};
+ db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment}));
+ const {key}=await (await call("/api/shop",{action:"device"})).json();
+ const probe=async(provider,token=key)=>{
+   const body=JSON.stringify({direction:"check",provider});
+   return worker.fetch(new Request(origin+"/api/payments/receipt",{method:"POST",headers:{
+     "Content-Type":"application/json","Content-Length":String(body.length),Authorization:"Bearer "+token
+   },body}),env);
+ };
+ assert.equal((await probe("bkash",secret())).status,403);
+ for(const w of ["bkash","nagad"])assert.equal((await (await probe(w)).json()).active,true);
+ const change=()=>db.prepare("UPDATE shop_settings SET value=?").run(JSON.stringify({payment}));
+ payment.nagad="01800000001";change();
+ assert.equal((await (await probe("nagad")).json()).accepted,false);
+ assert.equal((await (await probe("bkash")).json()).active,true);
+ payment.enabled=false;change();
+ assert.equal((await (await probe("bkash")).json()).accepted,false);
+ for(const table of ["payment_orders","payment_receipts"])
+   assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
+});

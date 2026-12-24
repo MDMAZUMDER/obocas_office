@@ -13,3 +13,9 @@ Only use with your own Android 11+ business phone and a wallet authorized by the
 ## Build
 
 Use Java 21 with Eclipse ECJ 3.39.0, Android 35 platform and Android build tools 35. Set SDK to a folder containing ecj.jar, android-35/android.jar and android-15/ (unpacked build tools). Set KEYSTORE, PASS and OUTPUT to the signing keystore path, password and absolute APK output path. Run bash receiver/build.sh. The test APK uses a disposable test certificate. Uninstall before switching signing keys. CreditTest.java contains synthetic parser tests.
+
+### Receiver 0.3
+
+This build uses com.obocas.receiver.ready and a new signing identity. Turn off notification access for 0.2 before pairing 0.3. Keep the signing key and password off Git and preserve them for future updates. Enter the existing receiver key if available. Generating a replacement revokes the previous one.
+
+Tap “সার্ভার ও পেমেন্ট যাচাই করুন” to run two authenticated read-only checks. No test payment is created. Each provider also requires a connected notification listener and an enabled Play Store installation. Check the signed-in account and wallet alerts separately. Setup readiness cannot certify actual transaction delivery.
