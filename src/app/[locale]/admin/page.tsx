@@ -1,4 +1,5 @@
 "use client";
+import HeroEditor from "./hero-editor";
 import SlipPanel from "./slips";
 import "./panel.css";
 import PasswordField from "./password";
@@ -234,7 +235,7 @@ export default function Admin() {
     }
   }
   function edit(value: Partial<Settings>) {
-    set({ ...config, ...value });
+    set(current=>({ ...current, ...value }));
     mark(true);
     say("");
   }
@@ -251,6 +252,7 @@ export default function Admin() {
       | "version"
       | "featured"
       | "homeTheme"
+      | "heroes"
     >,
     label: string,
   ) {
@@ -383,6 +385,7 @@ export default function Admin() {
                     className="plain"
                     key={i}
                     aria-pressed={tab === i}
+                    disabled={busy}
                     onClick={() => {
                       select(i);
                       say("");
@@ -481,6 +484,7 @@ export default function Admin() {
                           <a href={`/${lang}/?theme=${config.homeTheme}`} target="_blank" rel="noopener">
                             {w("Preview in a new tab", "নতুন ট্যাবে প্রিভিউ দেখুন", "معاينة في علامة تبويب جديدة")} ↗
                           </a>
+                          <HeroEditor config={config} edit={edit} wait={wait} />
                           <label>
                             {w("Featured theme", "প্রথম থিম", "القالب المميز")}
                             <select

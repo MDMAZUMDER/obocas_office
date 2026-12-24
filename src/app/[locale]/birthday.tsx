@@ -113,13 +113,30 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
     setPreview(new URLSearchParams(window.location.search).get("theme"));
   }, []);
   const config = useShop(),
-    legacy = (preview === "classic" || preview === "ribbon" ? preview : config.homeTheme) !== "ribbon",
+    legacy =
+      (preview === "classic" || preview === "ribbon"
+        ? preview
+        : config.homeTheme) !== "ribbon",
+    hero = config.heroes?.[legacy ? "classic" : "ribbon"] || {},
+    lang = useLocale(),
     id = config.featured,
     titles = useTitles(),
-    story = lines(id, useLocale()),
+    story = lines(id, lang),
     look = config.designs[id],
     classic = id === 0 && !look,
     sample = look?.intro || story[1];
+  const text = (key: string) => hero[lang + "-" + key];
+  function primary() {
+    if (hero.action === "collection") location.hash = "collection";
+    else if (hero.action === "support")
+      location.assign("/" + lang + "/support/");
+    else choose(id);
+  }
+  const mini = hero.mini ? (
+    <img className="bear custom-mascot" alt="" src={hero.mini} />
+  ) : (
+    <Bear party />
+  );
   const intro = w(
     legacy ? "Heyy Cutiepie!!" : "Hey, birthday star!",
     "এই যে, প্রিয়!",
@@ -139,52 +156,59 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
       <div className="invitation">
         <div className="tag">
           <span aria-hidden="true">{legacy ? "☆" : "✦"}</span>
-          {legacy
-            ? w(
-                "Customizable template",
-                "নিজের মতো সাজানোর থিম",
-                "قالب قابل للتخصيص",
-              )
-            : w("Made personal", "নিজের মতো করে সাজান", "قالب قابل للتخصيص")}
+          {text("tag") ||
+            (legacy
+              ? w(
+                  "Customizable template",
+                  "নিজের মতো সাজানোর থিম",
+                  "قالب قابل للتخصيص",
+                )
+              : w("Made personal", "নিজের মতো করে সাজান", "قالب قابل للتخصيص"))}
         </div>
         {classic ? (
           <>
             <h1>
-              {w("Birthday", "জন্মদিনের", "عيد ميلاد")}
+              {text("title") || w("Birthday", "জন্মদিনের", "عيد ميلاد")}
               <em>
-                {legacy
-                  ? w("Wish 01", "শুভেচ্ছা ০১", "أمنية ٠١")
-                  : w("Wishes", "শুভেচ্ছা", "سعيد")}
+                {text("accent") ||
+                  (legacy
+                    ? w("Wish 01", "শুভেচ্ছা ০১", "أمنية ٠١")
+                    : w("Wishes", "শুভেচ্ছা", "سعيد"))}
               </em>
             </h1>
             <p>
-              {legacy
-                ? w(
-                    "Make their birthday a little sweeter with a wish, a photo and your song.",
-                    "একটা ছবি, প্রিয় গান আর আপনার নিজের কথায় সাজান জন্মদিনের চমক।",
-                    "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
-                  )
-                : w(
-                    "Turn your photos and a personal note into a birthday surprise.",
-                    "প্রিয় ছবি আর নিজের কথায় সাজান জন্মদিনের চমক। পাঠিয়ে দিন একটি লিংকে।",
-                    "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
-                  )}{" "}
+              {text("description") ||
+                (legacy
+                  ? w(
+                      "Make their birthday a little sweeter with a wish, a photo and your song.",
+                      "একটা ছবি, প্রিয় গান আর আপনার নিজের কথায় সাজান জন্মদিনের চমক।",
+                      "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
+                    )
+                  : w(
+                      "Turn your photos and a personal note into a birthday surprise.",
+                      "প্রিয় ছবি আর নিজের কথায় সাজান জন্মদিনের চমক। পাঠিয়ে দিন একটি লিংকে।",
+                      "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
+                    ))}{" "}
               <span>♡</span>
             </p>
           </>
         ) : (
           <div className="featured-copy" aria-live="polite">
-            <h1>{titles[id]}</h1>
-            <p>“{sample}”</p>
+            <h1>
+              {text("title") || titles[id]}
+              {text("accent") && <em>{text("accent")}</em>}
+            </h1>
+            <p>{text("description") || `“${sample}”`}</p>
           </div>
         )}
         <ul>
           {labels.map((label, i) => (
-            <Feature label={label} i={i} key={i} />
+            <Feature label={text("feature" + i) || label} i={i} key={i} />
           ))}
         </ul>
-        <button className="make" onClick={() => choose(id)}>
-          ✧　{w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　<span>→</span>
+        <button className="make" onClick={primary}>
+          ✧　{text("cta") || w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　
+          <span>→</span>
         </button>
       </div>
       <div className="showcase">
@@ -249,7 +273,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
         <div className="glass" key={id}>
           <div className="glass-bar">
             <Dots />
-            <b>obocas.com</b>
+            <b>{text("brand") || "obocas.com"}</b>
             <Dots />
           </div>
           <div
@@ -258,7 +282,15 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             key={step}
             aria-live="polite"
           >
-            <Bear party={step !== 0} />
+            {hero["image" + step] ? (
+              <img
+                alt=""
+                className="bear custom-mascot"
+                src={hero["image" + step]}
+              />
+            ) : (
+              <Bear party={step !== 0} />
+            )}
             {!legacy && step === 2 && (
               <div className="wish-burst" aria-hidden>
                 {Array.from({ length: 16 }, (_, i) => (
@@ -273,7 +305,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
               </div>
             )}
             <small>
-              {
+              {text("intro" + step) ||
                 [
                   classic ? intro : titles[id],
                   w(
@@ -282,11 +314,10 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
                     "رسالة صغيرة لك",
                   ),
                   w("With love", "ভালোবাসা রইল", "مع الحب"),
-                ][step]
-              }
+                ][step]}
             </small>
             <h2>
-              {
+              {text("message" + step) ||
                 [
                   classic
                     ? w(
@@ -299,23 +330,22 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
                   classic
                     ? w("Happy birthday!", "শুভ জন্মদিন!", "عيد ميلاد سعيد!")
                     : story[3],
-                ][step]
-              }
+                ][step]}
             </h2>
             <div className="demo-actions">
               <button onClick={() => (step === 2 ? choose(id) : go(step + 1))}>
-                {
+                {text("next" + step) ||
                   [
                     w("Yayyy Show Me!", "দেখি তো!", "أرني!"),
                     w("Yes!", "হ্যাঁ!", "نعم!"),
                     w("Make mine", "আমিও বানাব", "صمّم هديتي"),
-                  ][step]
-                }
+                  ][step]}
               </button>
               <button onClick={() => (step ? go(0) : go(1))}>
-                {step
-                  ? w("Start over", "আবার দেখি", "من البداية")
-                  : w("Let’s go", "চলো", "هيا")}
+                {text("back" + step) ||
+                  (step
+                    ? w("Start over", "আবার দেখি", "من البداية")
+                    : w("Let’s go", "চলো", "هيا"))}
               </button>
             </div>
           </div>
@@ -323,21 +353,23 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
         {legacy ? (
           <div className="mini" aria-hidden="true">
             <Dots />
-            <Bear party />
+            {mini}
             <small>
-              {w("A little note for you", "তোমার জন্য চিঠি", "رسالة لك")}
+              {text("intro1") ||
+                w("A little note for you", "তোমার জন্য চিঠি", "رسالة لك")}
             </small>
             <strong>
-              {w("Ready to open it?", "খুলে দেখবে?", "هل تفتحها؟")}
+              {text("message1") ||
+                w("Ready to open it?", "খুলে দেখবে?", "هل تفتحها؟")}
             </strong>
             <div>
-              <span>{w("Yes!", "হ্যাঁ", "نعم")}</span>
-              <span>{w("No", "না", "لا")}</span>
+              <span>{text("next1") || w("Yes!", "হ্যাঁ", "نعم")}</span>
+              <span>{text("back1") || w("No", "না", "لا")}</span>
             </div>
           </div>
         ) : (
           <div className="mini" aria-hidden="true">
-            <Bear party />
+            {mini}
             <svg viewBox="0 0 190 122" aria-hidden="true">
               <path
                 d="M3 11Q3 3 12 3H178Q187 3 187 11V110Q187 119 178 119H12Q3 119 3 110Z"

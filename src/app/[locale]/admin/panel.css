@@ -816,3 +816,11 @@
 .slip-panel article{padding:14px;background:#fff6fa;border-radius:14px;margin:10px 0}
 .slip-panel p{font-size:14px;line-height:1.6;margin:10px 0}
 .slip-panel [role=alert]{color:#aa1642}
+
+.admin .hero-edit {background:#fff8fa;border:1px solid #f0d4df;border-radius:18px;padding:14px;min-width:0}
+.hero-edit summary {cursor:pointer;font-weight:650;color:#942450;padding:12px 0}
+.hero-edit fieldset,.hero-edit details[open],.hero-upload {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;border:0;padding:0}
+.hero-edit input,.hero-edit select {width:100%;min-width:0;max-width:100%}
+.hero-edit small {line-height:1.6;color:#63455a}
+.hero-edit details {border-top:1px solid #eedce3}
+.hero-upload img {border-radius:10px;background:white}

@@ -56,6 +56,7 @@ export const defaults = {
   phone: "966551829436",
   featured: 0,
   homeTheme: "classic" as "classic" | "ribbon",
+  heroes: {} as Partial<Record<"classic" | "ribbon", Record<string, string>>>,
   hidden: [] as number[],
   paused: false,
   bn: "",

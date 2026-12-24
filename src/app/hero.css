@@ -281,3 +281,7 @@
     transform: translateY(89cqw) rotate(365deg);
   }
 }
+.birthday-hero .custom-mascot {aspect-ratio:168/118;object-fit:contain}
+.birthday-hero .invitation,.birthday-hero .moment,.birthday-hero .glass,.birthday-hero .glass-bar b,.birthday-hero .mini {min-width:0;overflow-wrap:anywhere}
+.birthday-hero .demo-actions {flex-wrap:wrap;justify-content:center;max-width:100%}
+.birthday-hero .demo-actions button,.birthday-hero .make {white-space:normal;max-width:100%;overflow-wrap:anywhere}

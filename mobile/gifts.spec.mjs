@@ -1536,7 +1536,7 @@ test("homepage design switch persists across locales", async ({ page }) => {
     const design = page.getByLabel("হোমপেজের ডিজাইন");
     await expect(design).toHaveValue(theme === "ribbon" ? "classic" : "ribbon");
     await design.selectOption(theme);
-    await expect(page.locator(".room a[href*='?theme=']")).toHaveAttribute("href", "/bn/?theme=" + theme);
+    await expect(page.locator(".room .sheet > a[href*='?theme=']")).toHaveAttribute("href", "/bn/?theme=" + theme);
     await fit(page);
     await page.locator(".sheet > button").tap();
     await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
@@ -1545,4 +1545,40 @@ test("homepage design switch persists across locales", async ({ page }) => {
     await page.goto("/bn/?theme=classic");
     await expect(page.locator(".classic-hero")).toBeVisible();
   }
+});
+
+test("hero editor keeps designs and translations separate", async ({ page }) => {
+  const staff = await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input[name=password]").fill(staff);
+  await page.locator(".unlock > button:first-of-type").tap();
+  await page.locator(".sections button").nth(1).tap();
+  const editor = page.locator(".hero-edit");
+  await editor.locator(":scope > summary").tap();
+  await editor.locator('[name="hero-title"]').fill("গোলাপি");
+  await editor.locator('[name="hero-cta"]').fill("সব দেখুন");
+  await editor.locator('[name="hero-action"]').selectOption("collection");
+  await editor.locator("details summary").nth(1).tap();
+  await editor.locator('[name="hero-message0"]').fill("তোমার উপহার");
+  await editor.locator('[name="hero-image0"]').setInputFiles({
+    name: "sample.png", mimeType:"image/png", buffer: await page.screenshot({scale:"css"})
+  });
+  await expect(editor.locator("img")).toBeVisible();
+  await editor.locator('[name="edit-hero"]').selectOption("ribbon");
+  await expect(editor.locator('[name="hero-title"]')).toHaveValue("");
+  await editor.locator('[name="hero-title"]').fill("রিবন");
+  await fit(page);
+  await page.locator(".sheet > button").tap();
+  await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে");
+  await page.goto("/bn/");
+  await expect(page.locator(".invitation h1")).toContainText("গোলাপি");
+  await expect(page.locator(".moment img")).toBeVisible();
+  await expect(page.locator(".moment h2")).toHaveText("তোমার উপহার");
+  await page.locator(".make").first().tap();
+  await expect(page).toHaveURL(/#collection$/);
+  await page.goto("/bn/?theme=ribbon");
+  await expect(page.locator(".invitation h1")).toContainText("রিবন");
+  await expect(page.locator(".moment svg.bear")).toBeVisible();
+  await page.goto("/en/");
+  await expect(page.locator(".invitation h1")).toContainText("Birthday");
 });

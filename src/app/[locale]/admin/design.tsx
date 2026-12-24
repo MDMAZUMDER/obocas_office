@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Film } from "../cinema";
 
 import { useShop, useCopy, type Look } from "../shop";
-async function encode(file: File) {
+export async function encode(file: File) {
   if (
     file.size > 10000000 ||
     !["image/jpeg", "image/png", "image/webp"].includes(file.type)

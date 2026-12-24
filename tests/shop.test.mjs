@@ -113,6 +113,9 @@ test("admin requires both session and staff access, settings validate and confli
   ];
   for (const change of [
     { homeTheme: "unknown" },
+    { heroes: { classic: { action: "javascript:void(0)" } } },
+    { heroes: { ribbon: { image0: "https://example.org/" } } },
+    { heroes: { classic: { "bn-title": "x".repeat(53) } } },
     { templates: [preset, preset] },
     { templates: [{ ...preset, color: "url(example)" }] },
     { templates: [{ ...preset, theme: 21 }] },
@@ -472,7 +475,7 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  const send=(rights,body)=>manage(request(body),env,"store-admin",rights);
  const original={action:"save",version:0,brand:"Owner",address:"",registration:"",phone:"8801700000000",email:"help@example.org",en:"Start",bn:"",ar:"",aboutEn:"",aboutBn:"",aboutAr:"",paused:false,featured:0,hidden:[],payment:{enabled:true,bkash:"01700000000",nagad:"",price:600},copy:{"bn-policy-1":"Private"}};
  assert.equal((await send(true,original)).status,200);
- const forged={...original,version:1,homeTheme:"ribbon",brand:"Other",en:"New",hidden:[1],payment:{...original.payment,bkash:"01800000000",prices:{"2":222}}};
+ const forged={...original,version:1,heroes:{classic:{"bn-title":"Test"}},homeTheme:"ribbon",brand:"Other",en:"New",hidden:[1],payment:{...original.payment,bkash:"01800000000",prices:{"2":222}}};
  const res=await send([0],forged);
  assert.equal(res.status,200);
  const overview=await res.json();
@@ -482,6 +485,7 @@ test("delegated saves preserve other sections and sensitive settings",async t=>{
  const updated=await shop(env.DB);
  assert.equal(updated.en,"New");
  assert.equal(updated.homeTheme,"classic");
+ assert.deepEqual(updated.heroes,{});
  assert.equal(updated.brand,"Owner");
  assert.deepEqual(updated.hidden,[]);
  assert.deepEqual(updated.payment,original.payment);

@@ -18,6 +18,21 @@ const safe = (req, max = 65536) =>
   req.headers.get("Origin") === new URL(req.url).origin &&
   req.headers.get("Content-Type") === "application/json" &&
   Number(req.headers.get("Content-Length") ?? Infinity) <= max;
+function validHeroes(heroes) {
+  const record = v => v && typeof v === "object" && !Array.isArray(v);
+  return record(heroes) && Object.entries(heroes).every(([theme, fields]) =>
+    ["classic","ribbon"].includes(theme) && record(fields) &&
+    Object.entries(fields).every(([key, value]) => {
+      if (key === "action") return ["create","collection","support"].includes(value);
+      if (/^(mini|image[012])$/.test(key))
+        return typeof value === "string" && value.length <= 32000 &&
+          /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(value);
+      const match = /^(bn|en|ar)-(title|accent|description|tag|feature[0-3]|cta|brand|intro[012]|message[012]|next[012]|back[012])$/.exec(key);
+      if (!match) return false;
+      const limits = { title:52, accent:38, description:180, tag:50, brand:40, intro:50, message:90, next:20, back:20 };
+      return str(value, limits[match[2].replace(/\d$/, "")] ?? 32);
+    }));
+}
 export async function shop(db) {
   const row = await db
     .prepare("SELECT version,value FROM shop_settings WHERE id=?")
@@ -71,7 +86,7 @@ export async function manage(req, env, actor, staff=false) {
       const next={...old,action};
       const copyFields=(fields)=>{for(const k of fields)if(Object.hasOwn(input,k))next[k]=input[k]};
       if(can(0))copyFields(["paused","en","bn","ar"]);
-      if(can(1))copyFields(["featured","homeTheme"]);
+      if(can(1))copyFields(["featured","homeTheme","heroes"]);
       if(can(1)||can(9)){
         copyFields(["hidden"]);
         next.copy={...old.copy};
@@ -218,6 +233,7 @@ export async function manage(req, env, actor, staff=false) {
       hidden,
       featured,
       homeTheme = (await shop(db)).homeTheme ?? "classic",
+      heroes = (await shop(db)).heroes ?? {},
       paused,
       en,
       bn,
@@ -235,6 +251,7 @@ export async function manage(req, env, actor, staff=false) {
       !str(phone, 15) ||
       !/^\d{8,15}$/.test(phone) ||
       !theme(featured) ||
+      !validHeroes(heroes) ||
       (homeTheme !== undefined && !["classic","ribbon"].includes(homeTheme)) ||
       !Array.isArray(hidden) ||
       hidden.length > 20 ||
@@ -283,6 +300,7 @@ export async function manage(req, env, actor, staff=false) {
       hidden,
       featured,
       homeTheme,
+      heroes,
       paused,
       en,
       bn,
@@ -340,7 +358,7 @@ export async function manage(req, env, actor, staff=false) {
     if(can(1)||can(7)||can(9)){
       visible.hidden=settings.hidden;
       visible.featured=settings.featured;
-      if(can(1))visible.homeTheme=settings.homeTheme;
+      if(can(1)){visible.homeTheme=settings.homeTheme;visible.heroes=settings.heroes;}
       visible.copy=Object.fromEntries(Object.entries(settings.copy||{}).filter(([k])=>k.includes("-theme-")));
     }
     if(can(5))visible.guides=settings.guides;
