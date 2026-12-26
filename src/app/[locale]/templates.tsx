@@ -44,7 +44,13 @@ export function TemplateShelf({
                   background: "linear-gradient(145deg," + t.color + "44,#fff)",
                 }}
               >
-                <Cover id={t.theme} />
+                {t.html ? (
+                  <div className="zip-cover" inert>
+                    <Sample item={t} />
+                  </div>
+                ) : (
+                  <Cover id={t.theme} />
+                )}
                 <strong dir="auto">{t.title}</strong>
               </div>
             )}
@@ -71,6 +77,8 @@ export function TemplateShelf({
   );
 }
 export function TemplateBuilder({
+  upload,
+  dirty,
   initialId = "",
   items,
   hidden,
@@ -78,6 +86,8 @@ export function TemplateBuilder({
   change,
 }: {
   items: Template[];
+  upload?: (items: Template[]) => Promise<void>;
+  dirty?: boolean;
   initialId?: string;
   hidden: number[];
   titles: string[];
@@ -85,6 +95,8 @@ export function TemplateBuilder({
 }) {
   const w = useCopy(),
     [id, pick] = useState(initialId);
+  const [loading, setLoading] = useState(false),
+    [invalid, warn] = useState(false);
   const item = items.find((t) => t.id === id) ?? items[0];
   function add(source?: Template) {
     const next: Template = {
@@ -119,6 +131,85 @@ export function TemplateBuilder({
           ＋ {w("New template", "নতুন টেমপ্লেট", "تصميم جديد")}
         </button>
       </div>
+      {upload && (
+        <div className="zip-import">
+          <strong>
+            {w("Upload and publish ZIP", "ZIP আপলোড ও প্রকাশ", "رفع ونشر ZIP")}
+          </strong>
+          <small>
+            {w(
+              "Trusted HTML/CSS only, no JavaScript. Include index.html. ZIP up to 1 MB, bundled page up to 350 KB.",
+              "শুধু বিশ্বস্ত HTML ও CSS নিন। index.html আবশ্যক। JavaScript চলবে না। ZIP সর্বোচ্চ ১ এমবি, ছবিসহ পেজ ৩৫০ কেবি।",
+              "HTML و CSS موثوقان فقط مع index.html، بدون JavaScript. الحد 1 MB والصفحة 350 KB.",
+            )}
+          </small>
+          <button
+            type="button"
+            className="plain"
+            onClick={async () => (await import("@/lib/templateZip")).example()}
+          >
+            {w("Download example ZIP", "নমুনা ZIP ডাউনলোড", "تنزيل نموذج ZIP")}
+          </button>
+          <small dir="ltr">
+            {
+              '{{to}} · {{from}} · {{note}} · {{date}} · {{title}} · {{intro}} · <img src="{{photo1}}">'
+            }
+          </small>
+          {dirty && (
+            <small>
+              {w(
+                "Save your edits first.",
+                "আগের পরিবর্তনগুলো আগে সংরক্ষণ করুন।",
+                "احفظ التعديلات أولاً.",
+              )}
+            </small>
+          )}
+          <input
+            type="file"
+            name="templateZip"
+            aria-label="ZIP"
+            accept=".zip,application/zip"
+            disabled={dirty || loading || items.length >= 32}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setLoading(true);
+              warn(false);
+              try {
+                const next = await (
+                  await import("@/lib/templateZip")
+                ).unpack(file, hidden);
+                if (
+                  new TextEncoder().encode(JSON.stringify([next, ...items]))
+                    .length > 1100000
+                )
+                  throw Error();
+                await upload([next, ...items]);
+                pick(next.id);
+              } catch {
+                warn(true);
+              } finally {
+                setLoading(false);
+              }
+            }}
+          />
+          {loading && (
+            <small>
+              {w("Checking ZIP…", "ZIP যাচাই হচ্ছে…", "جارٍ التحقق…")}
+            </small>
+          )}
+          {invalid && (
+            <p role="alert">
+              {w(
+                "Check the ZIP format, local files and size. See the example.",
+                "ZIP-এর ফরম্যাট, ফাইল ও আকার পরীক্ষা করুন। নমুনা দেখুন।",
+                "تحقق من الملفات وحجم ZIP.",
+              )}
+            </p>
+          )}
+        </div>
+      )}
       {!item ? (
         <p>
           {w(
@@ -157,7 +248,9 @@ export function TemplateBuilder({
                 />
               </label>
               <label>
-                {w("Opening animation", "খোলার অ্যানিমেশন", "حركة الفتح")}
+                {item.html
+                  ? w("Category theme", "ক্যাটাগরির থিম", "الفئة")
+                  : w("Opening animation", "খোলার অ্যানিমেশন", "حركة الفتح")}
                 <select
                   name="animation"
                   value={item.theme}

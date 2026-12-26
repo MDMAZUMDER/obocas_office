@@ -1583,3 +1583,52 @@ test("hero editor keeps designs and translations separate", async ({ page }) => 
   await page.goto("/en/");
   await expect(page.locator(".invitation h1")).toContainText("Birthday");
 });
+
+import {zipSync,strToU8} from "fflate";
+test("ZIP edition auto publishes, personalizes and opens in a sandbox",async({page})=>{
+ const staff=await signed(page);
+ await page.goto("/bn/admin/");
+ await page.locator(".unlock input[name=password]").fill(staff);
+ await page.locator(".unlock > button:first-of-type").tap();
+ await page.locator(".sections button").nth(7).tap();
+ const upload=page.locator('[name=templateZip]');
+ const put=html=>upload.setInputFiles({name:"gift.zip",mimeType:"application/zip",buffer:Buffer.from(zipSync({"gift/index.html":strToU8(html),"gift/style.css":strToU8("h1{color:rgb(42, 42, 42)}")}))});
+ await put("<script>void 0</script>");
+ await expect(page.locator(".zip-import [role=alert]")).toBeVisible();
+ await put('<title>Garden</title><link rel="stylesheet" href="style.css"><h1>{{to}}</h1><details><summary>Open</summary><p>{{note}}</p></details>');
+ await expect(page.locator(".room [role=status]")).toHaveText("সেভ হয়েছে",{timeout:9000});
+ await fit(page);
+ await page.goto("/bn/");
+ const tile=page.locator(".pattern-card");
+ await expect(tile).toContainText("Garden");
+ await tile.locator(".pattern-actions button").first().tap();
+ await expect(tile.frameLocator("iframe").locator("h1")).toHaveCSS("color","rgb(42, 42, 42)");
+ await tile.locator(".pattern-actions button").last().tap();
+ await page.locator(".names input").first().fill("রিয়া");
+ await page.locator(".names input").last().fill("নিলা");
+ await page.locator(".panel textarea").first().fill("Love <b>you</b>");
+ await page.locator("form.panel > button:last-child").tap();
+ const link=await page.locator(".ready textarea").inputValue();
+ await page.goto("/bn/open/"+new URL(link).hash);
+ await expect(page.locator(".imported-gift iframe")).toHaveAttribute("sandbox","");
+ const frame=page.frameLocator(".imported-gift iframe");
+ await expect(frame.locator("h1")).toHaveText("রিয়া");
+ await frame.locator("summary").tap();
+ await expect(frame.locator("p")).toHaveText("Love <b>you</b>");
+ await fit(page);
+});
+
+test("ZIP edition sample roundtrip",async({page},info)=>{
+  const staff=await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input[name=password]").fill(staff);
+  await page.locator(".unlock > button:first-of-type").tap();
+  await page.locator(".sections button").nth(7).tap();
+  const saved=page.waitForEvent("download");
+  await page.locator(".zip-import button").tap();
+  const path=info.outputPath("sample.zip");
+  await (await saved).saveAs(path);
+  await page.locator('[name=templateZip]').setInputFiles(path);
+  await expect(page.locator("[name=templateTitle]")).toHaveValue("রঙিন চিঠি");
+  await expect(page.frameLocator(".pattern-editor iframe").locator("summary")).toHaveText("চিঠি খুলি");
+});

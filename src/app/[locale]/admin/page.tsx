@@ -179,7 +179,7 @@ export default function Admin() {
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
-  async function manage(secret: string, action = "overview", item = "") {
+  async function manage(secret: string, action = "overview", item = "", upload?: Settings["templates"]) {
     if (busy) return;
     wait(true);
     say("");
@@ -192,7 +192,7 @@ export default function Admin() {
         headers: { "Content-Type": "application/json", "X-Obocas": secret },
         body: JSON.stringify(
           action === "save"
-            ? { ...config, action }
+            ? { ...config, templates: upload ?? config.templates, action }
             : action === "revoke"
               ? { action, item }
               : { action: "overview" },
@@ -435,6 +435,8 @@ export default function Admin() {
                       )}
                       {tab === 7 && (
                         <TemplateBuilder
+                          upload={async items=>{await manage(key,"save","",items)}}
+                          dirty={dirty}
                           items={config.templates}
                           hidden={config.hidden}
                           titles={titles}

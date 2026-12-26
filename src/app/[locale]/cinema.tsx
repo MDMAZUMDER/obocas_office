@@ -1,4 +1,5 @@
 "use client";
+import { Imported } from "./imported";
 import { Party, PartyCake } from "./party";
 import { Moon, moonArt } from "./moon";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
@@ -100,6 +101,7 @@ export function Premiere({
   );
 }
 export function Film(props: Parameters<typeof Classic>[0]) {
+  if (props.card.design?.html) return <Imported {...props}/>;
   if(props.card.party===true && props.card.theme===1)return <Party {...props}/>;
   return props.card.moon === true && props.card.theme === 0 ? <Moon {...props} /> : <Classic {...props} />;
 }

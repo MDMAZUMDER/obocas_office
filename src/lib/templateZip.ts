@@ -1,0 +1,193 @@
+import { unzipSync, zipSync, strToU8 } from "fflate";
+import DOMPurify from "dompurify";
+import type { Template } from "@/app/[locale]/shop";
+
+export function example() {
+  const html = `<!doctype html><html><head><title>রঙিন চিঠি</title><link rel="stylesheet" href="style.css"></head>
+<body><main><div>♡</div><img src="{{photo1}}" alt=""><h1>{{to}}</h1><p>{{intro}}</p>
+<details><summary>চিঠি খুলি</summary><p>{{note}}</p><strong>— {{from}}</strong></details></main></body></html>`;
+  const css = `body{margin:0;background:radial-gradient(circle,#fff7ea,#ffd4e4);color:#622243;font:18px/1.65 system-ui;text-align:center;display:grid;place-items:center;min-height:100vh}main{padding:22px}img{width:128px;aspect-ratio:1;object-fit:cover;border-radius:50%}div{font:78px Georgia;color:#c22157;animation:beat 1s ease-in-out infinite alternate}summary{cursor:pointer;padding:12px 26px;border-radius:40px;color:white;background:#b92054}p{white-space:pre-wrap}details[open] p{animation:rise .7s}@keyframes beat{to{transform:scale(1.13)}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}`;
+  const meta = {
+    title: "রঙিন চিঠি",
+    intro: "তোমার জন্য একটি চিঠি",
+    note: "তোমার প্রতিটি দিন হাসিতে ভরে উঠুক।",
+    color: "#ffadc6",
+  };
+  const bytes = zipSync({
+    "index.html": strToU8(html),
+    "style.css": strToU8(css),
+    "template.json": strToU8(JSON.stringify(meta, null, 2)),
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([new Uint8Array(bytes)], { type: "application/zip" }),
+  );
+  link.download = "obocas-template.zip";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+export async function unpack(file: File, hidden: number[]): Promise<Template> {
+  if (file.size > 1024 * 1024) throw Error();
+  let count = 0,
+    size = 0;
+  const paths = new Set<string>();
+  const zip = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+    filter: (f) => {
+      if (
+        !Number.isSafeInteger(f.originalSize) ||
+        f.originalSize < 0 ||
+        (f.compression === 0 && f.size !== f.originalSize) ||
+        ++count > 64 ||
+        f.name.length > 220 ||
+        /^(?:[\\/]|.*:)|\\|(^|\/)\.\.(\/|$)/.test(f.name) ||
+        paths.has(f.name)
+      )
+        throw Error();
+      paths.add(f.name);
+      if (f.name.endsWith("/") || /(^|\/)(__MACOSX|\.)/.test(f.name))
+        return false;
+      if (
+        !/\.(html|css|png|jpe?g|webp|gif|json|txt)$/i.test(f.name) ||
+        (size += f.originalSize) > 1024 * 1024
+      )
+        throw Error();
+      return true;
+    },
+  });
+  const pages = Object.keys(zip).filter((k) => /(^|\/)index\.html$/i.test(k));
+  if (pages.length !== 1) throw Error();
+  const root = pages[0].slice(0, -10);
+  const read = (path: string) =>
+    new TextDecoder("utf8", { fatal: true }).decode(zip[path]);
+  const meta = zip[root + "template.json"]
+    ? JSON.parse(read(root + "template.json"))
+    : {};
+  function resolve(file: string, base = root) {
+    const url = new URL(file, "https://zip.invalid/" + base);
+    const path = decodeURIComponent(url.pathname.slice(1));
+    if (
+      url.origin !== "https://zip.invalid" ||
+      !path.startsWith(root) ||
+      !Object.hasOwn(zip, path)
+    )
+      throw Error();
+    return path;
+  }
+  let budget = 350000;
+  function image(name: string, base = root) {
+    const path = resolve(name, base);
+    const ext = path.split(".").pop()!.toLowerCase().replace(/^jpg$/, "jpeg");
+    if (
+      !/^(jpeg|png|gif|webp)$/.test(ext) ||
+      (budget -= (zip[path].length * 4) / 3) < 0
+    )
+      throw Error();
+    let binary = "";
+    for (const byte of zip[path]) binary += String.fromCharCode(byte);
+    return "data:image/" + ext + ";base64," + btoa(binary);
+  }
+  function css(source: string, base = root) {
+    if (/@import|<\/style/i.test(source) || (budget -= source.length) < 0)
+      throw Error();
+    return source.replace(
+      /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi,
+      (_, q, name) => 'url("' + image(name.trim(), base) + '")',
+    );
+  }
+  const container = document.createElement("template");
+  container.innerHTML = read(pages[0]);
+  const doc = container.content;
+  if (
+    doc.querySelector("script,iframe,object,embed,form,base,meta[http-equiv]")
+  )
+    throw Error();
+  const title =
+    meta.title ||
+    doc.querySelector("title")?.textContent?.trim() ||
+    file.name.slice(0, -4);
+  doc.querySelectorAll("title,meta").forEach((n) => n.remove());
+  doc
+    .querySelectorAll("style")
+    .forEach((n) => (n.textContent = css(n.textContent || "")));
+  doc.querySelectorAll("link").forEach((n) => {
+    if (n.rel !== "stylesheet") {
+      n.remove();
+      return;
+    }
+    const path = resolve(n.getAttribute("href") || "");
+    if (!/\.css$/i.test(path)) throw Error();
+    const style = document.createElement("style");
+    style.textContent = css(
+      read(path),
+      path.slice(0, path.lastIndexOf("/") + 1),
+    );
+    n.replaceWith(style);
+  });
+  doc.querySelectorAll("*").forEach((n) => {
+    if ([...n.attributes].some((a) => /^on/i.test(a.name))) throw Error();
+    if (n.hasAttribute("style"))
+      n.setAttribute("style", css(n.getAttribute("style")!));
+  });
+  doc.querySelectorAll("img").forEach((n) => {
+    const src = n.getAttribute("src") || "";
+    if (/^{{photo[1-6]}}$/.test(src)) {
+      n.removeAttribute("src");
+      n.setAttribute("data-photo", src[7]);
+    } else n.setAttribute("src", image(src));
+  });
+  const html = DOMPurify.sanitize(container.innerHTML, {
+    FORCE_BODY: true,
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: [
+      "form",
+      "input",
+      "textarea",
+      "select",
+      "video",
+      "audio",
+      "source",
+      "link",
+      "meta",
+      "base",
+      "template",
+    ],
+    FORBID_ATTR: [
+      "href",
+      "srcset",
+      "ping",
+      "action",
+      "formaction",
+      "autofocus",
+    ],
+  });
+  if (!html.trim() || new TextEncoder().encode(html).length > 350000)
+    throw Error();
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    title.length > 60 ||
+    typeof (meta.intro ?? "") !== "string" ||
+    typeof (meta.note ?? "") !== "string"
+  )
+    throw Error();
+  const theme =
+    meta.theme ??
+    Array.from({ length: 21 }, (_, i) => i).find((i) => !hidden.includes(i));
+  if (
+    !Number.isInteger(theme) ||
+    theme < 0 ||
+    theme > 20 ||
+    hidden.includes(theme)
+  )
+    throw Error();
+  return {
+    id: "t" + crypto.randomUUID().replaceAll("-", "").slice(0, 16),
+    theme,
+    title,
+    intro: meta.intro ?? "",
+    note: meta.note ?? "",
+    color: meta.color ?? "#ef719d",
+    html,
+    live: true,
+  };
+}

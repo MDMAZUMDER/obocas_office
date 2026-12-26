@@ -639,3 +639,11 @@ button[aria-pressed=true] .wallet-mark{background:currentColor;box-shadow:inset 
 .studio .gift-checkout .pay-block p[role=status]{padding:14px;background:#fff5da;color:#76520b;border-radius:14px}
 .studio .gift-checkout .pay-block p.pay-confirmed{background:#e7faf1;color:#146046}
 .studio .panel.gift-checkout>button:disabled{background:#f2edf2;color:#675b6e;box-shadow:none;opacity:1}
+.zip-import{display:grid;gap:12px;padding:18px;background:#fff6fa;border:1px solid #ffd7e6;border-radius:18px;grid-template-columns:minmax(0,1fr)}
+.zip-import input{width:100%;max-width:100%}
+.imported-gift{display:grid;width:min(100%,460px);margin:auto;gap:10px;min-width:0}
+.imported-gift iframe{display:block;border:0;border-radius:18px;width:100%;height:min(72svh,650px);background:#fff}
+.device-screen .imported-gift iframe{height:min(60svh,480px)}
+.zip-cover{width:100%;overflow:hidden;border-radius:14px}
+.zip-cover .imported-gift iframe{height:230px;pointer-events:none}
+.zip-import small{overflow-wrap:anywhere}

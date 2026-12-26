@@ -7,6 +7,7 @@ export function useCopy() {
     lang === "bn" ? bn : lang === "ar" ? ar : en;
 }
 export type Template = {
+  html?: string;
   id: string;
   theme: number;
   title: string;

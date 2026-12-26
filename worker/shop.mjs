@@ -279,7 +279,7 @@ export async function manage(req, env, actor, staff=false) {
           str(t.note.replace(/\n/g, ""), 600) &&
           typeof t.color === "string" &&
           /^#[a-f0-9]{6}$/i.test(t.color) &&
-          Object.keys(t).length === 7,
+          (Object.keys(t).length === 7 && !("html" in t) || (Object.keys(t).length === 8 && typeof t.html==="string" && t.html.length>0 && t.html.length<=350000)),
       ) ||
       new Set(templates.map((t) => t.id)).size !== templates.length
     )

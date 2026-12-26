@@ -4,7 +4,7 @@ export type Card = {
   moon?: boolean;
   party?: boolean;
   audience?:number;
-  design?: { title: string; intro: string; color: string };
+  design?: { html?:string; title: string; intro: string; color: string };
   to: string;
   from: string;
   note: string;
@@ -88,6 +88,7 @@ export async function readCard(
   if(card.audience!==undefined&&(!Number.isSafeInteger(card.audience)||card.audience<1||card.audience>10000000000))throw Error();
   if (card.design !== undefined) {
     const d = card.design;
+    if(d.html!==undefined && (typeof d.html!=="string"||d.html.length>350000))throw Error();
     if (
       !d ||
       typeof d.title !== "string" ||

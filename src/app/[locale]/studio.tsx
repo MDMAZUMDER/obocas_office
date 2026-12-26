@@ -184,6 +184,7 @@ export default function Studio({
       design: template
         ? {
             title: template.title,
+            html: template.html,
             intro: template.intro,
             color: template.color,
           }
