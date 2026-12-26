@@ -44,7 +44,7 @@ export function TemplateShelf({
                   background: "linear-gradient(145deg," + t.color + "44,#fff)",
                 }}
               >
-                {t.html ? (
+                {t.html && !t.html.startsWith("zip:") ? (
                   <div className="zip-cover" inert>
                     <Sample item={t} />
                   </div>
@@ -78,6 +78,7 @@ export function TemplateShelf({
 }
 export function TemplateBuilder({
   upload,
+  storeZip,
   dirty,
   initialId = "",
   items,
@@ -86,6 +87,7 @@ export function TemplateBuilder({
   change,
 }: {
   items: Template[];
+  storeZip?: (file: File) => Promise<string>;
   upload?: (items: Template[]) => Promise<void>;
   dirty?: boolean;
   initialId?: string;
@@ -114,6 +116,29 @@ export function TemplateBuilder({
     change([next, ...items]);
     pick(next.id);
   }
+  const [over, highlight] = useState(false);
+  async function publish(file?: File) {
+    if (!upload || !storeZip || dirty || loading || items.length >= 32) return;
+    if (!file || !/\.zip$/i.test(file.name)) return warn(true);
+    setLoading(true);
+    warn(false);
+    try {
+      const next = await (
+        await import("@/lib/templateZip")
+      ).unpack(file, hidden, storeZip);
+      if (
+        new TextEncoder().encode(JSON.stringify([next, ...items])).length >
+        1100000
+      )
+        throw Error();
+      await upload([next, ...items]);
+      pick(next.id);
+    } catch {
+      warn(true);
+    } finally {
+      setLoading(false);
+    }
+  }
   function patch(data: Partial<Template>) {
     change(items.map((t) => (t === item ? { ...t, ...data } : t)));
   }
@@ -132,15 +157,31 @@ export function TemplateBuilder({
         </button>
       </div>
       {upload && (
-        <div className="zip-import">
+        <div
+          className={"zip-import" + (over ? " dragging" : "")}
+          onDragOver={(e) => {
+            e.preventDefault();
+            highlight(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node))
+              highlight(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            highlight(false);
+            const files = e.dataTransfer.files;
+            void publish(files.length === 1 ? files[0] : undefined);
+          }}
+        >
           <strong>
             {w("Upload and publish ZIP", "ZIP আপলোড ও প্রকাশ", "رفع ونشر ZIP")}
           </strong>
           <small>
             {w(
-              "Trusted HTML/CSS only, no JavaScript. Include index.html. ZIP up to 1 MB, bundled page up to 350 KB.",
-              "শুধু বিশ্বস্ত HTML ও CSS নিন। index.html আবশ্যক। JavaScript চলবে না। ZIP সর্বোচ্চ ১ এমবি, ছবিসহ পেজ ৩৫০ কেবি।",
-              "HTML و CSS موثوقان فقط مع index.html، بدون JavaScript. الحد 1 MB والصفحة 350 KB.",
+              "Drop one trusted ZIP here or choose a file to publish. Include index.html and local CSS, JS and assets. 8 MB ZIP, 20 MB extracted.",
+              "প্রকাশ করতে বিশ্বস্ত ZIP এখানে ছেড়ে দিন বা বেছে নিন। index.html সহ CSS, JavaScript ও ছবি ZIP-এ রাখুন। সর্বোচ্চ ৮ এমবি, খোলার পর ২০ এমবি।",
+              "اسحب ZIP موثوقاً هنا للنشر أو اختر ملفاً مع index.html و CSS و JS محلية. 8 MB و20 MB بعد الفك.",
             )}
           </small>
           <button
@@ -173,25 +214,7 @@ export function TemplateBuilder({
             onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (!file) return;
-              setLoading(true);
-              warn(false);
-              try {
-                const next = await (
-                  await import("@/lib/templateZip")
-                ).unpack(file, hidden);
-                if (
-                  new TextEncoder().encode(JSON.stringify([next, ...items]))
-                    .length > 1100000
-                )
-                  throw Error();
-                await upload([next, ...items]);
-                pick(next.id);
-              } catch {
-                warn(true);
-              } finally {
-                setLoading(false);
-              }
+              await publish(file);
             }}
           />
           {loading && (

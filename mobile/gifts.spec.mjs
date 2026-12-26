@@ -374,7 +374,9 @@ async function signed(page, customer = false, google = true) {
   db.prepare(
     "INSERT INTO google_sessions(token,subject,display_name,expires) VALUES(?,?,?,unixepoch()+300)",
   ).run(hash(token), "test", "Mira");
+  const objects=new Map();
   const env = {
+    BUCKET:{put(id,body){objects.set(id,{body});return true},get(id){return objects.get(id)}},
     GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
     GOOGLE_VAULT_SECRET: token,
     SUPPORT_DIGEST: hash(staff),
@@ -1631,4 +1633,31 @@ test("ZIP edition sample roundtrip",async({page},info)=>{
   await page.locator('[name=templateZip]').setInputFiles(path);
   await expect(page.locator("[name=templateTitle]")).toHaveValue("রঙিন চিঠি");
   await expect(page.frameLocator(".pattern-editor iframe").locator("summary")).toHaveText("চিঠি খুলি");
+});
+
+test("ZIP edition drop publishes large isolated JS", async ({page})=>{
+  const staff=await signed(page);
+  await page.goto("/bn/admin/");
+  await page.locator(".unlock input[name=password]").fill(staff);
+  await page.locator(".unlock > button:first-of-type").tap();
+  await page.locator(".sections button").nth(7).tap();
+  const zip=zipSync({
+    "gift/index.html":strToU8('<title>Lights</title><button>Open</button><script src="./app.js"></script>'),
+    "gift/app.js":strToU8('document.querySelector("button").onclick=function(){try{this.textContent=parent.document.title}catch{this.textContent="Isolated"}}'),
+    "gift/photo.png":randomBytes(1100000)
+  });
+  await page.locator('.zip-import').evaluate((el,data)=>{
+    const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],"lights.zip");
+    const event=new Event("drop",{bubbles:true,cancelable:true});
+    Object.defineProperty(event,"dataTransfer",{value:{files:[file]}});
+    el.dispatchEvent(event);
+  },Buffer.from(zip).toString("base64"));
+  await expect(page.locator("[name=templateTitle]")).toHaveValue("Lights",{timeout:15000});
+  await page.goto("/bn/");
+  const tile=page.locator(".pattern-card");
+  await tile.locator(".pattern-actions button").first().tap();
+  await expect(tile.locator("iframe")).toHaveAttribute("sandbox","allow-scripts");
+  const button=tile.frameLocator("iframe").locator("button");
+  await button.tap();
+  await expect(button).toHaveText("Isolated");
 });

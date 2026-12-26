@@ -435,6 +435,17 @@ export default function Admin() {
                       )}
                       {tab === 7 && (
                         <TemplateBuilder
+                          storeZip={async file=>{
+                            const {encode}=await import("@/lib/templateZip");
+                            const res=await fetch("/api/shop?archive=new",{
+                              method:"POST",headers:{"Content-Type":"application/json","X-Obocas":key},
+                              body:JSON.stringify({zip:encode(new Uint8Array(await file.arrayBuffer()))})
+                            });
+                            if(!res.ok) throw Error();
+                            const {id}=await res.json();
+                            if(!/^[a-f0-9]{64}$/.test(id)) throw Error();
+                            return id;
+                          }}
                           upload={async items=>{await manage(key,"save","",items)}}
                           dirty={dirty}
                           items={config.templates}

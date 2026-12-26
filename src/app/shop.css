@@ -647,3 +647,4 @@ button[aria-pressed=true] .wallet-mark{background:currentColor;box-shadow:inset 
 .zip-cover{width:100%;overflow:hidden;border-radius:14px}
 .zip-cover .imported-gift iframe{height:230px;pointer-events:none}
 .zip-import small{overflow-wrap:anywhere}
+.zip-import{border:2px dashed #df92ae}.zip-import.dragging{background:#ffe2ef;border-color:#b42060}.zip-import.dragging>*{pointer-events:none}

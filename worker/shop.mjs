@@ -48,7 +48,15 @@ export async function shop(db) {
 }
 export async function manage(req, env, actor, staff=false) {
   const db = env.DB;
+  const archive = new URL(req.url).searchParams.get("archive");
   if (req.method === "GET") {
+    if (archive !== null) {
+      if (!/^[a-f0-9]{64}$/.test(archive)) return reply({},400);
+      const object = await env.BUCKET.get(archive);
+      if (!object) return reply({},404);
+      const body = await new Response(object.body).text();
+      return body.startsWith("z1.") ? reply({zip:body.slice(3)}) : reply({},404);
+    }
     const settings = await shop(db);
     if (settings.templates)
       settings.templates = settings.templates.filter(
@@ -58,7 +66,7 @@ export async function manage(req, env, actor, staff=false) {
     if(settings.payment)delete settings.payment.accounts;
     return reply(settings);
   }
-  if (!safe(req, 1400000) || !env.SUPPORT_DIGEST) return reply({}, 403);
+  if (!safe(req, archive === "new" ? 11200000 : 1400000) || !env.SUPPORT_DIGEST) return reply({}, 403);
   const key = req.headers.get("X-Obocas") || "";
   if (!/^[0-9a-f]{64}$/.test(key)) return reply({}, 403);
   const hash = Array.from(
@@ -75,6 +83,17 @@ export async function manage(req, env, actor, staff=false) {
   if(input?.team===true)return staff===true?team(input,env):reply({},403);
   const limited=Array.isArray(staff);
   const can=n=>!limited||staff.includes(n);
+  if (archive === "new") {
+    if (!can(7)) return reply({},403);
+    const zip = input?.zip;
+    if (typeof zip !== "string" || zip.length > 11184812 || !zip.startsWith("UEsDB") ||
+        /[^a-zA-Z0-9+/=]/.test(zip)) return reply({},400);
+    const id = (crypto.randomUUID()+crypto.randomUUID()).replaceAll("-","");
+    const saved = await env.BUCKET.put(id,"z1."+zip,{
+      onlyIf:{etagDoesNotMatch:"*"},customMetadata:{kind:"template"}
+    });
+    return saved ? reply({id}) : reply({},409);
+  }
   if(limited){
     const action=input?.action;
     const rights=new Map([["report",2],["customers",6],["suspend",11],["restore",11],["signout",11],

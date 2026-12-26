@@ -73,7 +73,7 @@ export function storage(env, send = fetch) {
       const data = await r.json();
       if (
         typeof data.body !== "string" ||
-        !data.body.startsWith("p1.") ||
+        !(data.body.startsWith("p1.") || (data.customMetadata?.kind === "template" && data.body.startsWith("z1."))) ||
         !data.customMetadata ||
         (data.customMetadata.until !== undefined &&
           !/^\d+$/.test(data.customMetadata.until))

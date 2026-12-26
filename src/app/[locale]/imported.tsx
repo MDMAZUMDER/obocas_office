@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import DOMPurify from "dompurify";
 import type { Card } from "@/lib/card";
 import { useCopy } from "./shop";
@@ -22,39 +23,76 @@ export function Imported({
     intro: card.design?.intro || "",
     date: card.date || "",
   };
-  const source = card.design!.html!;
+  const ref = card.design!.html!;
+  const id = /^zip:([a-f0-9]{64})$/.exec(ref)?.[1];
+  const [asset, setAsset] = useState<{ id: string; html?: string }>();
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    (async () => {
+      const res = await fetch("/api/shop?archive=" + id, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw Error();
+      const { zip } = await res.json();
+      if (typeof zip !== "string" || zip.length > 11184812) throw Error();
+      const bytes = Uint8Array.from(atob(zip), (c) => c.charCodeAt(0));
+      const { unpack } = await import("@/lib/templateZip");
+      const { html } = await unpack(new File([bytes], "gift.zip"), []);
+      if (!controller.signal.aborted) setAsset({ id, html });
+    })().catch(() => {
+      if (!controller.signal.aborted) setAsset({ id });
+    });
+    return () => controller.abort();
+  }, [id]);
+  if (id && asset?.id !== id)
+    return <p role="status">{w("Loading…", "লোড হচ্ছে…", "جار التحميل…")}</p>;
+  if (id && !asset?.html)
+    return (
+      <p role="alert">
+        {w("Template unavailable", "টেমপ্লেট খোলা যায়নি", "التصميم غير متاح")}
+      </p>
+    );
+  const source = id ? asset!.html! : ref;
   // Treat stored gifts as untrusted too, even when they did not pass through the editor.
   const page = document.createElement("template");
-  page.innerHTML = DOMPurify.sanitize(source, {
-    FORCE_BODY: true,
-    USE_PROFILES: { html: true },
-    FORBID_TAGS: [
-      "form",
-      "input",
-      "textarea",
-      "select",
-      "video",
-      "audio",
-      "source",
-      "link",
-      "meta",
-      "base",
-      "template",
-    ],
-    FORBID_ATTR: [
-      "href",
-      "srcset",
-      "ping",
-      "action",
-      "formaction",
-      "autofocus",
-    ],
-  });
+  page.innerHTML = id
+    ? source
+    : DOMPurify.sanitize(source, {
+        FORCE_BODY: true,
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: [
+          "form",
+          "input",
+          "textarea",
+          "select",
+          "video",
+          "audio",
+          "source",
+          "link",
+          "meta",
+          "base",
+          "template",
+        ],
+        FORBID_ATTR: [
+          "href",
+          "srcset",
+          "ping",
+          "action",
+          "formaction",
+          "autofocus",
+        ],
+      });
   const nodes = document.createTreeWalker(page.content, NodeFilter.SHOW_TEXT);
   let remaining = 150000;
   while (nodes.nextNode()) {
     const node = nodes.currentNode;
-    if (node.parentElement?.tagName === "STYLE") continue;
+    if (
+      node.parentElement?.closest(
+        "style,script,noscript,xmp,noembed,noframes,plaintext",
+      )
+    )
+      continue;
     node.textContent =
       node.textContent?.replace(
         /{{(title|to|from|note|intro|date)}}/g,
@@ -83,11 +121,15 @@ export function Imported({
     <div className="imported-gift">
       <iframe
         title={title}
-        sandbox=""
+        key={id || "static"}
+        sandbox={id ? "allow-scripts" : ""}
         referrerPolicy="no-referrer"
         srcDoc={
           '<!doctype html><meta http-equiv="Content-Security-Policy" content="' +
           policy +
+          (id
+            ? "; script-src 'unsafe-inline' data:; font-src data:; media-src data: blob:; connect-src 'none'; worker-src 'none'"
+            : "") +
           '"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{overflow-wrap:anywhere}img{max-width:100%}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>' +
           body
         }
