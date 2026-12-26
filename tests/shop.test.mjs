@@ -567,7 +567,7 @@ test("Receiver readiness checks are independent and never credit an order",async
    assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
 });
 
-test("Receiver exact ID history is read-only and scoped to the paired wallet",async t=>{
+test("Receiver history without a credit stays unpaid and scoped to the paired wallet",async t=>{
  const {call,db,env}=setup(t);
  const payment={enabled:true,bkash:"01700000000",nagad:"01800000000",price:50};
  db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment}));
@@ -594,3 +594,36 @@ test("Receiver exact ID history is read-only and scoped to the paired wallet",as
  assert.deepEqual(await find(),{status:"missing"});
  assert.equal(db.prepare("SELECT count(*) n FROM payment_receipts").get().n,0);
 });
+
+for (const provider of ["bkash", "nagad"]) {
+  test(provider + " Receiver lookup retries only the specified authenticated credit once", async t => {
+    const {call,db,env}=setup(t);
+    const payment={enabled:true,bkash:"01700000000",nagad:"01800000000",price:600};
+    const receiver=payment[provider], sender="01912345678";
+    db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment}));
+    const {key}=await (await call("/api/shop",{action:"device"})).json();
+    async function lookup(tx){
+      const body=JSON.stringify({direction:"lookup",provider,tx});
+      const response=await worker.fetch(new Request(origin+"/api/payments/receipt",{method:"POST",headers:{
+        "Content-Type":"application/json","Content-Length":String(body.length),Authorization:"Bearer "+key
+      },body}),env);
+      assert.equal(response.status,200);
+      return (await response.json()).status;
+    }
+    const add=db.prepare("INSERT INTO payment_orders(id,owner,provider,receiver,amount,tx,sender,created) VALUES(?,?,?,?,600,?,?,unixepoch()-100)");
+    const credit=db.prepare("INSERT INTO payment_receipts(provider,tx,sender,receiver,amount,received) VALUES(?,?,?,?,?,unixepoch()+?)");
+    for(const [tx,from,sum,time] of [["WRONG123","01912345679",600,-1],["SHORT123",sender,599,-1],["EARLY123",sender,600,-200],["RIGHT123",sender,600,-1],["OTHER123",sender,600,-1]]){
+      add.run(tx,"customer",provider,receiver,tx,sender);
+      credit.run(provider,tx,from,receiver,sum,time);
+    }
+    add.run("duplicate","another",provider,receiver,"RIGHT123",sender);
+    for(const tx of ["WRONG123","SHORT123","EARLY123"])assert.equal(await lookup(tx),"pending");
+    assert.equal(await lookup("RIGHT123"),"paid");
+    db.exec("UPDATE payment_orders SET used='gift' WHERE id='RIGHT123'");
+    assert.equal(await lookup("RIGHT123"),"used");
+    const rows=db.prepare("SELECT id,source FROM payment_orders WHERE paid IS NOT NULL").all();
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].id,"RIGHT123");
+    assert.equal(rows[0].source,"app");
+  });
+}

@@ -1063,6 +1063,7 @@ test("wallet checkout waits for trusted confirmation", async ({
   await page.locator(".names input").first().fill("রিয়া");
   await page.locator(".names input").last().fill("নীল");
   await page.locator(".panel textarea").first().fill("Hello");
+  await page.locator(".gift-pin").fill("13579");
   const payment = page.locator(".panel .pay-block");
   await expect(payment).toHaveCount(0);
   const finish = page.locator("form.panel > button:last-child");

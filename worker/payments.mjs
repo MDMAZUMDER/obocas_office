@@ -48,15 +48,25 @@ async function digest(key) {
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
 }
+// A lookup can retry a missed match, but cannot supply evidence of a credit.
+// The partial payment_once index prevents concurrent retries from paying twice.
+const eligible = `o.paid IS NULL AND o.used IS NULL AND o.tx IS NOT NULL
+  AND o.created >= unixepoch()-86400 AND EXISTS (
+    SELECT 1 FROM payment_receipts r
+    WHERE r.tx=o.tx AND r.provider=o.provider AND r.receiver=o.receiver
+    AND r.sender=o.sender AND r.amount=o.amount
+    AND r.received BETWEEN o.created AND o.created+3600)`;
 async function reconcile(db, owner) {
-  await sql(
-    db,
-    `UPDATE OR IGNORE payment_orders AS o SET paid=unixepoch(),source='app'
- WHERE owner=? AND paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400 AND EXISTS(
- SELECT 1 FROM payment_receipts r WHERE r.tx=o.tx AND r.provider=o.provider AND r.receiver=o.receiver
- AND r.sender=o.sender AND r.amount=o.amount AND r.received BETWEEN o.created AND o.created+3600)`,
-    owner,
-  ).run();
+  await sql(db, `UPDATE OR IGNORE payment_orders AS o SET paid=unixepoch(),source='app'
+    WHERE o.owner=? AND ${eligible}`, owner).run();
+}
+async function reconcileTransaction(db, provider, tx, receiver) {
+  await sql(db, `UPDATE OR IGNORE payment_orders SET paid=unixepoch(),source='app'
+    WHERE id=(
+      SELECT o.id FROM payment_orders o
+      WHERE o.provider=? AND o.tx=? AND o.receiver=? AND ${eligible}
+      ORDER BY o.created, o.rowid LIMIT 1
+    )`, provider, tx, receiver).run();
 }
 export async function receipt(req, db) {
   const key = req.headers.get("Authorization") || "";
@@ -82,6 +92,7 @@ export async function receipt(req, db) {
     if (r.direction === "lookup") {
       if (!phone(bound) || bound !== payment?.[r.provider]) return reply({},403);
       if (!txid(r.tx)) return reply({},400);
+      if (payment.enabled) await reconcileTransaction(db, r.provider, r.tx, bound);
       const order = await sql(db,`
         SELECT paid, used IS NOT NULL AS redeemed, created
         FROM payment_orders WHERE provider=? AND tx=? AND receiver=?
@@ -142,14 +153,7 @@ export async function receipt(req, db) {
     ...args.slice(0, 5),
   ).first();
   if (!same) return reply({}, 409);
-  const claim = await sql(
-    db,
-    "SELECT owner FROM payment_orders WHERE provider=? AND tx=? AND sender=? AND receiver=? AND amount=? AND created BETWEEN ? AND ? AND paid IS NULL ORDER BY created LIMIT 1",
-    ...args.slice(0, 5),
-    r.received - 3600,
-    r.received,
-  ).first();
-  if (claim) await reconcile(db, claim.owner);
+  await reconcileTransaction(db, r.provider, r.tx, r.receiver);
   return reply({ accepted: true });
 }
 export async function checkout(req, db, owner, settings) {

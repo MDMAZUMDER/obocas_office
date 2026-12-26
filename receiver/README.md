@@ -26,7 +26,7 @@ Automatic processing is off by default on new installations. The server and key 
 
 ### Receiver 0.5
 
-Select a provider and enter the full transaction ID under পুরোনো পেমেন্ট খুঁজুন. This read-only lookup returns the status of an Obocas order for the current paired receiving number. It does not access provider history, verify funds or approve payments. A missing record alone is never a reason to request another transfer.
+Select a provider and enter the full transaction ID under পুরোনো পেমেন্ট খুঁজুন. Tap আইডি যাচাই করুন to retry automatic matching against an existing authenticated credit for the paired wallet. The server checks the provider, receiving number, transaction ID, sender, exact amount and transfer window before returning the order status. An ID alone never proves receipt. This does not query the wallet provider. A missing record alone is never a reason to request another transfer.
 
 ### Receiver 0.6
 
