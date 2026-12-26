@@ -1682,11 +1682,16 @@ test("desktop ZIP drop outside upload box",async({browser,browserName},info)=>{
     }
     await drop("bad.zip",{"readme.md":strToU8("test")});
     await expect(page.locator(".zip-import [role=alert]")).toContainText("index.html");
+    await expect(page.locator(".zip-selected")).toContainText("bad.zip");
+    await page.locator(".sections button").nth(9).click();
     await drop("good.zip",{
       "site/README.md":strToU8("demo"),
       "site/index.html":strToU8('<title>Desktop</title><h1>Waiting</h1><script src="/app.js"></script>'),
       "site/app.js":strToU8('document.querySelector("h1").textContent="Ready"')
     });
+    await expect(page.locator(".zip-selected")).toContainText("good.zip");
+    await expect(page.locator(".zip-import strong[aria-live]")).toContainText("Desktop");
+    await page.locator(".sections button").nth(7).click();
     await expect(page.frameLocator(".pattern-editor iframe").locator("h1")).toHaveText("Ready");
   } finally {await page.close()}
 });

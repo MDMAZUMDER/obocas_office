@@ -416,26 +416,9 @@ export default function Admin() {
                     }}
                   >
                     <fieldset className="sheet" disabled={busy}>
-                      {tab === 9 && (
-                        <Catalog canPrice={can(13)} config={config} edit={edit} titles={titles} />
-                      )}
-                      {tab === 8 && (
-                        <PaymentAdmin owner={role==="super"}
-                          secret={key}
-                          config={config.payment}
-                          items={[
-                            ...titles.map((title, i) => ({
-                              id: String(i),
-                              title,
-                            })),
-                            ...config.templates,
-                          ]}
-                          change={(payment) => edit({ payment })}
-                          revision={revision}
-                        />
-                      )}
-                      {tab === 7 && (
+                      {can(7) && [0,7,9].includes(tab) && (
                         <TemplateBuilder
+                          uploadOnly={tab!==7}
                           storeZip={async file=>{
                             const {encode}=await import("@/lib/templateZip");
                             const res=await fetch("/api/shop?archive=new",{
@@ -453,6 +436,24 @@ export default function Admin() {
                           hidden={config.hidden}
                           titles={titles}
                           change={(templates) => edit({ templates })}
+                        />
+                      )}
+                      {tab === 9 && (
+                        <Catalog canPrice={can(13)} config={config} edit={edit} titles={titles} />
+                      )}
+                      {tab === 8 && (
+                        <PaymentAdmin owner={role==="super"}
+                          secret={key}
+                          config={config.payment}
+                          items={[
+                            ...titles.map((title, i) => ({
+                              id: String(i),
+                              title,
+                            })),
+                            ...config.templates,
+                          ]}
+                          change={(payment) => edit({ payment })}
+                          revision={revision}
                         />
                       )}
                       {tab === 5 && (

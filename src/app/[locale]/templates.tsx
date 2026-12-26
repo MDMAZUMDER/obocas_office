@@ -79,6 +79,7 @@ export function TemplateShelf({
 export function TemplateBuilder({
   upload,
   storeZip,
+  uploadOnly = false,
   dirty,
   initialId = "",
   items,
@@ -87,6 +88,7 @@ export function TemplateBuilder({
   change,
 }: {
   items: Template[];
+  uploadOnly?: boolean;
   storeZip?: (file: File) => Promise<string>;
   upload?: (items: Template[]) => Promise<void>;
   dirty?: boolean;
@@ -118,11 +120,19 @@ export function TemplateBuilder({
   }
   const [over, highlight] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
+  const [selected, selectFile] = useState<File>();
   const [result, report] = useState("");
   useEffect(() => {
     if (!upload) return;
     function drag(e: DragEvent) {
-      if (!e.dataTransfer?.types.includes("Files")) return;
+      if (
+        !e.dataTransfer ||
+        (!e.dataTransfer.types.includes("Files") &&
+          !Array.from(e.dataTransfer.items ?? []).some(
+            (i) => i.kind === "file",
+          ))
+      )
+        return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
       highlight(true);
@@ -133,7 +143,12 @@ export function TemplateBuilder({
     function drop(e: DragEvent) {
       highlight(false);
       const data = e.dataTransfer;
-      if (!data || (!data.files.length && !data.types?.includes("Files")))
+      if (
+        !data ||
+        (!data.files.length &&
+          !data.types?.includes("Files") &&
+          !Array.from(data.items ?? []).some((i) => i.kind === "file"))
+      )
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -158,6 +173,7 @@ export function TemplateBuilder({
   });
   async function publish(file?: File) {
     if (!upload || !storeZip || loading) return;
+    selectFile(file);
     report("");
     if (dirty)
       return warn(
@@ -257,18 +273,20 @@ export function TemplateBuilder({
   }
   return (
     <div className="pattern-editor">
-      <div className="pattern-actions">
-        <strong>
-          {w("My templates", "আমার টেমপ্লেট", "تصاميمي")} · {items.length}/32
-        </strong>
-        <button
-          type="button"
-          disabled={items.length >= 32}
-          onClick={() => add()}
-        >
-          ＋ {w("New template", "নতুন টেমপ্লেট", "تصميم جديد")}
-        </button>
-      </div>
+      {!uploadOnly && (
+        <div className="pattern-actions">
+          <strong>
+            {w("My templates", "আমার টেমপ্লেট", "تصاميمي")} · {items.length}/32
+          </strong>
+          <button
+            type="button"
+            disabled={items.length >= 32}
+            onClick={() => add()}
+          >
+            ＋ {w("New template", "নতুন টেমপ্লেট", "تصميم جديد")}
+          </button>
+        </div>
+      )}
       {upload && (
         <div ref={zone} className="zip-import">
           {over && (
@@ -312,18 +330,41 @@ export function TemplateBuilder({
               )}
             </small>
           )}
-          <input
-            type="file"
-            name="templateZip"
-            aria-label="ZIP"
-            accept=".zip,application/zip"
-            disabled={dirty || loading || items.length >= 32}
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              await publish(file);
-            }}
-          />
+          <label className="zip-picker">
+            {w("Choose ZIP file", "ZIP ফাইল বেছে নিন", "اختر ملف ZIP")}
+            <input
+              type="file"
+              name="templateZip"
+              aria-label="ZIP"
+              disabled={loading}
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                if (file) void publish(file);
+              }}
+              onClick={(e) => {
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+          {selected && (
+            <span className="zip-selected" dir="auto">
+              {selected.name} · {Math.ceil(selected.size / 1024)} KB
+            </span>
+          )}
+          {selected &&
+            invalid &&
+            !loading &&
+            !dirty &&
+            /\.zip$/i.test(selected.name) &&
+            selected.size <= 8388608 && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => publish(selected)}
+              >
+                {w("Retry upload", "আবার আপলোড করুন", "أعد الرفع")}
+              </button>
+            )}
           {loading && (
             <small>
               {w("Checking ZIP…", "ZIP যাচাই হচ্ছে…", "جارٍ التحقق…")}
@@ -332,7 +373,7 @@ export function TemplateBuilder({
           {invalid && <p role="alert">{invalid}</p>}
         </div>
       )}
-      {!item ? (
+      {uploadOnly ? null : !item ? (
         <p>
           {w(
             "Start with an animation, then choose a color and write your own greeting.",
