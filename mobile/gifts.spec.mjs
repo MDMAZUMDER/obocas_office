@@ -1661,3 +1661,32 @@ test("ZIP edition drop publishes large isolated JS", async ({page})=>{
   await button.tap();
   await expect(button).toHaveText("Isolated");
 });
+
+test("desktop ZIP drop outside upload box",async({browser,browserName},info)=>{
+  test.skip(browserName!=="chromium","Uses desktop Chromium file drag protocol");
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  try {
+    const staff=await signed(page);
+    await page.goto(origin+"/bn/admin/");
+    await page.locator(".unlock input[name=password]").fill(staff);
+    await page.locator(".unlock > button:first-of-type").click();
+    await page.locator(".sections button").nth(7).click();
+    await expect(page.locator(".zip-import")).toBeVisible();
+    const client=await page.context().newCDPSession(page);
+    async function drop(name,entries){
+      const path=info.outputPath(name);
+      (await import("node:fs")).writeFileSync(path,zipSync(entries));
+      for(const type of ["dragEnter","dragOver","drop"]){
+        await client.send("Input.dispatchDragEvent",{type,x:36,y:80,data:{items:[],files:[path],dragOperationsMask:1}});
+      }
+    }
+    await drop("bad.zip",{"readme.md":strToU8("test")});
+    await expect(page.locator(".zip-import [role=alert]")).toContainText("index.html");
+    await drop("good.zip",{
+      "site/README.md":strToU8("demo"),
+      "site/index.html":strToU8('<title>Desktop</title><h1>Waiting</h1><script src="/app.js"></script>'),
+      "site/app.js":strToU8('document.querySelector("h1").textContent="Ready"')
+    });
+    await expect(page.frameLocator(".pattern-editor iframe").locator("h1")).toHaveText("Ready");
+  } finally {await page.close()}
+});

@@ -647,4 +647,6 @@ button[aria-pressed=true] .wallet-mark{background:currentColor;box-shadow:inset 
 .zip-cover{width:100%;overflow:hidden;border-radius:14px}
 .zip-cover .imported-gift iframe{height:230px;pointer-events:none}
 .zip-import small{overflow-wrap:anywhere}
-.zip-import{border:2px dashed #df92ae}.zip-import.dragging{background:#ffe2ef;border-color:#b42060}.zip-import.dragging>*{pointer-events:none}
+.zip-import{border:2px dashed #df92ae}
+.zip-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#fff4f9ef;color:#981045;border:5px dashed #cf3675;font-size:clamp(18px,3vw,32px);font-weight:bold;pointer-events:auto;text-align:center}
+.zip-import [role=alert]{overflow-wrap:anywhere;color:#9b1248}

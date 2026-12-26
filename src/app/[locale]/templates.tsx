@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { type Template, useCopy, useShop } from "./shop";
 import { Film, Cover } from "./cinema";
 import { Opening } from "./opening";
@@ -98,7 +98,7 @@ export function TemplateBuilder({
   const w = useCopy(),
     [id, pick] = useState(initialId);
   const [loading, setLoading] = useState(false),
-    [invalid, warn] = useState(false);
+    [invalid, warn] = useState("");
   const item = items.find((t) => t.id === id) ?? items[0];
   function add(source?: Template) {
     const next: Template = {
@@ -117,24 +117,137 @@ export function TemplateBuilder({
     pick(next.id);
   }
   const [over, highlight] = useState(false);
+  const zone = useRef<HTMLDivElement>(null);
+  const [result, report] = useState("");
+  useEffect(() => {
+    if (!upload) return;
+    function drag(e: DragEvent) {
+      if (!e.dataTransfer?.types.includes("Files")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      highlight(true);
+    }
+    function leave(e: DragEvent) {
+      if (!e.relatedTarget) highlight(false);
+    }
+    function drop(e: DragEvent) {
+      highlight(false);
+      const data = e.dataTransfer;
+      if (!data || (!data.files.length && !data.types?.includes("Files")))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      zone.current?.scrollIntoView({ block: "center" });
+      const files = data.files.length
+        ? Array.from(data.files)
+        : Array.from(data.items ?? [])
+            .filter((i) => i.kind === "file")
+            .map((i) => i.getAsFile());
+      void publish(files.length === 1 ? (files[0] ?? undefined) : undefined);
+    }
+    window.addEventListener("dragenter", drag, true);
+    window.addEventListener("dragover", drag, true);
+    window.addEventListener("dragleave", leave, true);
+    window.addEventListener("drop", drop, true);
+    return () => {
+      window.removeEventListener("dragenter", drag, true);
+      window.removeEventListener("dragover", drag, true);
+      window.removeEventListener("dragleave", leave, true);
+      window.removeEventListener("drop", drop, true);
+    };
+  });
   async function publish(file?: File) {
-    if (!upload || !storeZip || dirty || loading || items.length >= 32) return;
-    if (!file || !/\.zip$/i.test(file.name)) return warn(true);
+    if (!upload || !storeZip || loading) return;
+    report("");
+    if (dirty)
+      return warn(
+        w(
+          "Save edits before uploading.",
+          "আগের পরিবর্তন সেভ করে আবার ZIP দিন।",
+          "احفظ التعديلات أولاً",
+        ),
+      );
+    if (items.length >= 32)
+      return warn(
+        w(
+          "32 templates already saved.",
+          "৩২টি টেমপ্লেট পূর্ণ হয়েছে।",
+          "تم بلوغ حد 32 تصميماً",
+        ),
+      );
+    if (!file || !/\.zip$/i.test(file.name))
+      return warn(
+        w(
+          "Drop one ZIP file.",
+          "একবারে একটি ZIP ফাইল দিন।",
+          "اختر ملف ZIP واحداً",
+        ),
+      );
+    if (file.size > 8388608)
+      return warn(
+        w(
+          "ZIP exceeds 8 MB.",
+          "ZIP ফাইল ৮ এমবির বেশি।",
+          "حجم الملف أكبر من 8 MB",
+        ),
+      );
     setLoading(true);
-    warn(false);
+    warn("");
+    let error = w(
+      "Check ZIP and local assets.",
+      "ZIP ও ভেতরের ফাইলগুলো পরীক্ষা করুন।",
+      "تحقق من ملف ZIP",
+    );
     try {
       const next = await (
         await import("@/lib/templateZip")
-      ).unpack(file, hidden, storeZip);
+      ).unpack(file, hidden, async (f) => {
+        error = w(
+          "Upload failed. Check your login and connection.",
+          "আপলোড হয়নি। লগইন ও ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+          "تعذر الرفع، تحقق من الاتصال",
+        );
+        return storeZip(f);
+      });
+      error = w(
+        "Couldn't save. Check admin status.",
+        "প্রকাশ হয়নি। অ্যাডমিনের সেভ বার্তা দেখুন।",
+        "تعذر الحفظ",
+      );
       if (
         new TextEncoder().encode(JSON.stringify([next, ...items])).length >
-        1100000
+          1100000 &&
+        !next.html?.startsWith("zip:")
       )
-        throw Error();
+        next.html = "zip:" + (await storeZip(file));
       await upload([next, ...items]);
       pick(next.id);
-    } catch {
-      warn(true);
+      report(w("Published", "প্রকাশিত হয়েছে", "تم النشر") + " · " + next.title);
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      warn(
+        code === "index"
+          ? w(
+              "Include one index.html.",
+              "ZIP-এ একটি index.html রাখুন।",
+              "أضف ملف index.html واحداً",
+            )
+          : code.startsWith("asset:")
+            ? w(
+                "Missing or external file",
+                "ফাইল নেই বা বাইরের লিংক",
+                "ملف مفقود أو خارجي",
+              ) +
+              " · " +
+              code.slice(6, 106)
+            : code === "size"
+              ? w(
+                  "Extracted limit is 20 MB.",
+                  "খোলার পর সর্বোচ্চ ২০ এমবি।",
+                  "الحد بعد الفك 20 MB",
+                )
+              : error,
+      );
     } finally {
       setLoading(false);
     }
@@ -157,23 +270,17 @@ export function TemplateBuilder({
         </button>
       </div>
       {upload && (
-        <div
-          className={"zip-import" + (over ? " dragging" : "")}
-          onDragOver={(e) => {
-            e.preventDefault();
-            highlight(true);
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node))
-              highlight(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            highlight(false);
-            const files = e.dataTransfer.files;
-            void publish(files.length === 1 ? files[0] : undefined);
-          }}
-        >
+        <div ref={zone} className="zip-import">
+          {over && (
+            <div className="zip-overlay">
+              {w(
+                "Drop one ZIP to publish",
+                "প্রকাশ করতে একটি ZIP এখানে ছাড়ুন",
+                "أفلت ملف ZIP للنشر",
+              )}
+            </div>
+          )}
+          {result && <strong aria-live="polite">{result}</strong>}
           <strong>
             {w("Upload and publish ZIP", "ZIP আপলোড ও প্রকাশ", "رفع ونشر ZIP")}
           </strong>
@@ -222,15 +329,7 @@ export function TemplateBuilder({
               {w("Checking ZIP…", "ZIP যাচাই হচ্ছে…", "جارٍ التحقق…")}
             </small>
           )}
-          {invalid && (
-            <p role="alert">
-              {w(
-                "Check the ZIP format, local files and size. See the example.",
-                "ZIP-এর ফরম্যাট, ফাইল ও আকার পরীক্ষা করুন। নমুনা দেখুন।",
-                "تحقق من الملفات وحجم ZIP.",
-              )}
-            </p>
-          )}
+          {invalid && <p role="alert">{invalid}</p>}
         </div>
       )}
       {!item ? (

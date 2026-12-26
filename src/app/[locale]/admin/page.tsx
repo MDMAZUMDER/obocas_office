@@ -228,6 +228,7 @@ export default function Admin() {
       refresh((n) => n + 1);
       unlock(secret);
       if (action !== "overview") say(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
+      return true;
     } catch(e) {
       say(e instanceof Error&&e.message==="429"?w("Too many attempts. Wait before retrying.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।","محاولات كثيرة، انتظر قليلاً."):failed);
     } finally {
@@ -446,7 +447,7 @@ export default function Admin() {
                             if(!/^[a-f0-9]{64}$/.test(id)) throw Error();
                             return id;
                           }}
-                          upload={async items=>{await manage(key,"save","",items)}}
+                          upload={async items=>{if(!await manage(key,"save","",items))throw Error()}}
                           dirty={dirty}
                           items={config.templates}
                           hidden={config.hidden}

@@ -53,18 +53,19 @@ export async function unpack(
       paths.add(f.name);
       if (f.name.endsWith("/") || /(^|\/)(__MACOSX|\.)/.test(f.name))
         return false;
+      if ((size += f.originalSize) > 20 * 1024 * 1024) throw Error("size");
+      if (/\.(md|map|ico|db|webmanifest)$/i.test(f.name)) return false;
       if (
         !/\.(html|css|js|mjs|woff2?|ttf|svg|mp4|webm|ogg|mp3|wav|png|jpe?g|webp|gif|json|txt)$/i.test(
           f.name,
-        ) ||
-        (size += f.originalSize) > 20 * 1024 * 1024
+        )
       )
         throw Error();
       return true;
     },
   });
   const pages = Object.keys(zip).filter((k) => /(^|\/)index\.html$/i.test(k));
-  if (pages.length !== 1) throw Error();
+  if (pages.length !== 1) throw Error("index");
   const root = pages[0].slice(0, -10);
   const read = (path: string) =>
     new TextDecoder("utf8", { fatal: true }).decode(zip[path]);
@@ -72,14 +73,17 @@ export async function unpack(
     ? JSON.parse(read(root + "template.json"))
     : {};
   function resolve(file: string, base = root) {
-    const url = new URL(file, "https://zip.invalid/" + base);
+    const url = new URL(
+      /^\/(?!\/)/.test(file) ? "/" + root + file.slice(1) : file,
+      "https://zip.invalid/" + base,
+    );
     const path = decodeURIComponent(url.pathname.slice(1));
     if (
       url.origin !== "https://zip.invalid" ||
       !path.startsWith(root) ||
       !Object.hasOwn(zip, path)
     )
-      throw Error();
+      throw Error("asset:" + file);
     return path;
   }
   let budget = 32 * 1024 * 1024;
@@ -123,6 +127,11 @@ export async function unpack(
   const container = document.createElement("template");
   container.innerHTML = read(pages[0]);
   const doc = container.content;
+  doc
+    .querySelectorAll(
+      'meta[http-equiv="X-UA-Compatible" i],meta[http-equiv="Content-Type" i]',
+    )
+    .forEach((n) => n.remove());
   if (doc.querySelector("iframe,object,embed,base,meta[http-equiv]"))
     throw Error();
   if (!doc.querySelector("*:not(script,link,style,title,meta)")) throw Error();
