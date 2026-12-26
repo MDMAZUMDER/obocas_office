@@ -1686,12 +1686,12 @@ test("desktop ZIP drop outside upload box",async({browser,browserName},info)=>{
     await page.locator(".sections button").nth(9).click();
     await drop("good.zip",{
       "site/README.md":strToU8("demo"),
-      "site/index.html":strToU8('<title>Desktop</title><h1>Waiting</h1><script src="/app.js"></script>'),
-      "site/app.js":strToU8('document.querySelector("h1").textContent="Ready"')
+      "site/index.html":strToU8('<title>Desktop</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Example"><h1>Waiting</h1><script src="/app.js"></script>'),
+      "site/app.js":strToU8('document.querySelector("h1").textContent=window.__PERSONALIZED__.senderName')
     });
     await expect(page.locator(".zip-selected")).toContainText("good.zip");
     await expect(page.locator(".zip-import strong[aria-live]")).toContainText("Desktop");
     await page.locator(".sections button").nth(7).click();
-    await expect(page.frameLocator(".pattern-editor iframe").locator("h1")).toHaveText("Ready");
+    await expect(page.frameLocator(".pattern-editor iframe").locator("h1")).toHaveText("Obocas");
   } finally {await page.close()}
 });

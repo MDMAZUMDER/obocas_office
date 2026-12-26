@@ -147,6 +147,8 @@ export async function unpack(
       const src = n.getAttribute("src")!;
       if (n.localName === "script" && !/\.m?js$/i.test(resolve(src)))
         throw Error();
+      if (n.localName === "script" && read(resolve(src)).includes("window.__PERSONALIZED__"))
+        n.setAttribute("data-gift-fields", "window.__PERSONALIZED__");
       n.setAttribute("src", image(src));
     });
   const title =
@@ -158,7 +160,13 @@ export async function unpack(
     .querySelectorAll("style")
     .forEach((n) => (n.textContent = css(n.textContent || "")));
   doc.querySelectorAll("link").forEach((n) => {
-    if (n.rel !== "stylesheet") {
+    // Optional hosted fonts are unavailable in the offline sandbox.
+    if (
+      n.rel !== "stylesheet" ||
+      /^(?:https?:)?\/\/fonts\.googleapis\.com\//i.test(
+        n.getAttribute("href")?.trim() || "",
+      )
+    ) {
       n.remove();
       return;
     }

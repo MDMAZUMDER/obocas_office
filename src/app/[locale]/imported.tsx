@@ -116,7 +116,25 @@ export function Imported({
       filled.add(index);
     } else img.remove();
   });
-  const body = page.innerHTML;
+  // Only pass public gift fields to templates that use the personalization hook.
+  const personalized =
+    id && source.includes("window.__PERSONALIZED__")
+      ? "<script>window.__PERSONALIZED__=" +
+        JSON.stringify({
+          recipientName: values.to,
+          senderName: values.from,
+          message: values.intro || values.note,
+          letterText: values.note,
+          photos: (card.photos || [])
+            .slice(0, 4)
+            .filter((src) =>
+              /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(src),
+            ),
+          photoCaptions: card.captions?.slice(0, 4),
+        }).replace(/</g, "\\u003c") +
+        ";</script>"
+      : "";
+  const body = personalized + page.innerHTML;
   return (
     <div className="imported-gift">
       <iframe
