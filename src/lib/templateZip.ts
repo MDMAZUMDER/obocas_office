@@ -131,7 +131,7 @@ export async function unpack(
       throw Error();
     return source.replace(
       /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi,
-      (_, q, name) => 'url("' + image(name.trim(), base) + '")',
+      (_, q, name) => /^#[a-zA-Z_][\w.-]*$/.test(name.trim()) ? 'url(' + name.trim() + ')' : 'url("' + image(name.trim(), base) + '")',
     );
   }
   const container = document.createElement("template");

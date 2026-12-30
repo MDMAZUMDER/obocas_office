@@ -29,7 +29,7 @@ export function TemplatePreview({template,card}:{template:Template,card?:Card}){
   return <div className="tpl-preview">
     <div className="tpl-preview-stage">
       <div className="tpl-preview-frame">
-        <Imported preview card={c} title={nameOf(template,locale)}/>
+        <Imported preview demo={!card} card={c} title={nameOf(template,locale)}/>
       </div>
     </div>
   </div>;
@@ -92,16 +92,18 @@ export function SchemaForm({template,card,set,busy}:{template:Template,card:Card
               onChange={e=>{void photos(Array.from(e.target.files||[]),max,i);e.target.value=""}}/>
           </label>;
           return <div key={f.key} className="schema-field">
-            <span>{w("Photos","ছবি","الصور")}{req} · {(images.length).toLocaleString(locale)}/{max.toLocaleString(locale)}</span>
+            <span>{label}{req} · {(images.length).toLocaleString(locale)}/{max.toLocaleString(locale)}</span>
             {images.length<max&&picker()}
             {reading&&<span role="status">{w("Loading…","ছবি যোগ হচ্ছে…","جار التحميل…")}</span>}
             {error&&<span role="alert">{error}</span>}
             {images.map((src,i)=><div key={i} className="schema-photo">
               <img src={src} alt={String(i+1)}/>
-              <input maxLength={160} aria-label={w("Caption","ক্যাপশন","تعليق")+" "+(i+1)}
+              {slugOf(template)==="love-code-surprise" && i<2
+                ? <span>{i===0?w("Recipient","প্রাপক","المستلم"):w("Sender","প্রেরক","المرسل")}</span>
+                : <input maxLength={f.maxLength||160} aria-label={w("Caption","ক্যাপশন","تعليق")+" "+(i+1)}
                 placeholder={w("Caption","ছবির ক্যাপশন","تعليق الصورة")+" "+(i+1)}
                 value={card.captions?.[i]||""}
-                onChange={e=>{const captions=images.map((_,j)=>card.captions?.[j]||"");captions[i]=e.target.value;set({...card,captions})}}/>
+                onChange={e=>{const captions=images.map((_,j)=>card.captions?.[j]||"");captions[i]=e.target.value;set({...card,captions})}}/>}
               <div>{picker(i)}
                 <button type="button" className="plain" disabled={reading} onClick={()=>{
                   fail("");
@@ -128,7 +130,7 @@ export function SchemaForm({template,card,set,busy}:{template:Template,card:Card
           :f.type==="select"?<select name={f.key} value={value||""} onChange={e=>change(e.target.value)}>
               {(f.options||[]).map(o=><option key={o} value={o}>{o}</option>)}</select>
           :<input {...common} type={f.type==="number"?"number":f.type==="date"?"date":f.type==="pin"?"text":f.type==="music"||f.type==="url"?"url":"text"}
-              inputMode={f.type==="pin"?"numeric":undefined} pattern={f.type==="pin"?"[0-9]{4,6}":undefined}
+              inputMode={f.type==="pin"?"numeric":undefined} pattern={f.type==="pin"?(f.maxLength===4?"[0-9]{4}":"[0-9]{4,6}"):undefined}
               aria-invalid={f.key==="musicUrl" && !!value.trim() && !musicUrl(value)}
               onBlur={f.key==="musicUrl"?()=>change(musicUrl(value)||value.trim()):undefined}
               min={f.min} max={f.max} dir={f.type==="pin"?"ltr":undefined}/>}

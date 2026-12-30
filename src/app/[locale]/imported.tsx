@@ -13,11 +13,13 @@ export function Imported({
   title,
   finish,
   preview = false,
+  demo = false,
 }: {
   card: Card;
   title: string;
   finish?: () => void;
   preview?: boolean;
+  demo?: boolean;
 }) {
   const w = useCopy();
   const locale=useLocale();
@@ -144,7 +146,7 @@ export function Imported({
     id && source.includes("window.__PERSONALIZED__")
       ? "<script>window.__PERSONALIZED__=" +
         JSON.stringify({
-          fields:custom,lang:locale,
+          fields:custom,lang:locale,demo,
           recipientName: values.to,
           senderName: values.from,
           message: values.intro || values.note,

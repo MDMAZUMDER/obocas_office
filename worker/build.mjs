@@ -20,6 +20,8 @@ for (const [file, data] of Object.entries(assets))
 mkdirSync("dist/server", { recursive: true });
 for (const folder of [".openai", "drizzle"])
   cpSync(folder, "dist/" + folder, { recursive: true });
+// Sites reads D1 migrations next to hosting.json.
+cpSync("drizzle", "dist/.openai/drizzle", { recursive: true });
 const { build } = await import("esbuild");
 const sw = readFileSync("worker/sw.js","utf8");
 const version = createHash("sha256").update(JSON.stringify(tags)).update(sw).digest("hex").slice(0,16);
