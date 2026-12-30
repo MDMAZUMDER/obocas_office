@@ -37,12 +37,10 @@ export async function checkDraft(page, origin, locale, width) {
     await expect(dialog.locator(".album-strip, img")).toHaveCount(0);
     const frame = dialog.frameLocator("iframe");
     await checkGate(dialog,width);
-    const dots = frame.locator("#progressDots > i");
-    await expect(dots.first()).toBeVisible();
-    assert(await dots.evaluateAll(items => items.every(dot => {
-      const {width, height} = dot.getBoundingClientRect();
-      return width > 0 && width <= 8 && height === width;
-    })));
+    await expect(frame.locator("#progressDots:visible, .carDots:visible")).toHaveCount(0);
+    for (const key of ["heartsSub", "shutter", "swipeHint", "flipsSub", "envSub", "scratchSub"]) {
+      await expect(frame.locator(`#giftView [data-i18n="${key}"]`)).toHaveCSS("clip-path", "inset(50%)");
+    }
     await expect(dialog.locator(".dialog-secondary")).toBeInViewport({ratio:1});
     if (value === "Masum") {
       await frame.locator("#gateYes").click();
@@ -51,6 +49,7 @@ export async function checkDraft(page, origin, locale, width) {
       await expect(hearts).toHaveCount(5);
       for (const heart of await hearts.all()) await heart.click();
       await frame.locator("#heartsNext").click();
+      await expect(frame.locator("#shutterBtn")).toHaveAccessibleName(/.+/);
       await frame.locator("#shutterBtn").click();
       const album = frame.locator("#photoImg");
       await expect(album).toBeVisible();

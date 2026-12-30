@@ -181,6 +181,11 @@ export function Imported({
     </button>
     <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const reveal = document.getElementById("scratchReveal");
+      if (reveal) {
+        reveal.removeAttribute("data-i18n");
+        reveal.textContent = ${JSON.stringify(w("Reveal", "খুলুন", "كشف"))};
+      }
       const toggle = document.getElementById("soundToggle");
       const warning = document.createElement("div");
       warning.setAttribute("role","alert");
@@ -233,6 +238,12 @@ export function Imported({
           '"><meta name="viewport" content="width=device-width,initial-scale=1"><style>#fullscreenBtn,.langs,#f-lang,#createYoursBtn,.createYours,#copyLinkBtn,#waBtn,.waBtn,#shareBox,.shareBox,a[href*="wa.me/"],a[href*="api.whatsapp.com/"],a[href^="whatsapp:"]{display:none!important}body{overflow-wrap:anywhere}img{max-width:100%}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>' +
           // Keep the nodes available for the archived template's event handlers.
           (anniversary ? `<style>
+            /* Retain localized hints for assistive technology, including the camera button name. */
+            #giftView :is([data-i18n="heartsSub"],[data-i18n="shutter"],[data-i18n="swipeHint"],
+                          [data-i18n="flipsSub"],[data-i18n="envSub"],[data-i18n="scratchSub"]){
+              position:absolute!important;width:1px!important;height:1px!important;
+              padding:0!important;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+            }
             #progressWrap,#progressDots,#giftView .carDots{display:none!important}
             @media(prefers-reduced-motion:no-preference){
               #giftView .screen.active{animation:giftFade .65s ease-out}
