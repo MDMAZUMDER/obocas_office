@@ -1,3 +1,4 @@
+import {ask} from "./ask";
 import { useState, useEffect, useRef } from "react";
 import { type Settings, useShop, useCopy } from "./shop";
 type Wallet = "bkash" | "nagad";
@@ -28,6 +29,7 @@ async function post(data: object, secret?: string) {
     body: JSON.stringify(data),
   });
   if (r.status===429) throw new Error("429:"+r.headers.get("Retry-After"));
+  if (!secret && r.status===400 && (await r.json()).error==="coupon")throw Error("coupon");
   if (!r.ok) throw Error();
   return r.json();
 }
@@ -54,14 +56,18 @@ export function Checkout({
     const timer=setTimeout(()=>delay(0),Math.max(0,resume-Date.now()));
     return ()=>clearTimeout(timer)
   },[resume])
+  const [invalidCoupon,invalid]=useState(false);
+  const [coupon,setCoupon]=useState("");
   const seq = useRef(0);
   async function run(action: string, provider?: Wallet) {
     if(resume>Date.now())return;
+    invalid(false);
     const current = ++seq.current;
     if (action !== "status") wait(true);
     try {
       const { order: o } = await post({
         action,
+        coupon:coupon.trim().toUpperCase(),
         item,
         amount: Number(sent),
         provider,
@@ -79,6 +85,7 @@ export function Checkout({
         phone(o?.sender || "");
       }
     } catch(e) {
+      if(current===seq.current && e instanceof Error && e.message==="coupon"){invalid(true);fail(false);return}
       if(current===seq.current && e instanceof Error && e.message.startsWith("429:")){
         delay(Date.now()+1000*(Number(e.message.slice(4))||60));
       }
@@ -114,6 +121,7 @@ export function Checkout({
     .join(":");
   return (
     <div className="pay-block">
+      {!order && <details><summary>{w("Coupon","কুপন","قسيمة")}</summary><input aria-label={w("Coupon","কুপন","قسيمة")} value={coupon} maxLength={24} onChange={e=>setCoupon(e.target.value)}/><small>{w("Choose a wallet to apply. Check the new total before transferring.","কুপন প্রয়োগ করতে মাধ্যম বাছুন। পাঠানোর আগে মোট টাকা দেখুন।","اختر المحفظة لتطبيق الخصم وتحقق من المجموع قبل التحويل.")}</small></details>}
       <div className="pay-top">
         <strong>
           {order?.paid
@@ -310,6 +318,7 @@ export function Checkout({
         </>
       )}
       {resume>0 && <p role="alert">{w("Retry after","আবার চেষ্টা করুন এই সময়ের পরে","حاول بعد")} {new Date(resume).toLocaleTimeString()} · {w("Do not pay again","আবার টাকা পাঠাবেন না","لا تدفع مرة أخرى")}</p>}
+      {invalidCoupon&&<p role="alert">{w("Coupon unavailable. Check or remove the code.","কুপন প্রযোজ্য নয়। কোড দেখুন বা মুছুন।","القسيمة غير متاحة. تحقق من الرمز أو احذفه.")}</p>}
       {!resume && error && (
         <button type="button" className="plain" onClick={() => run("status")}>
           {w(
@@ -341,13 +350,15 @@ export function PaymentAdmin({owner,
     [key, show] = useState(""),
     [error, fail] = useState(false),
     [busy, wait] = useState(false);
-  const initial = {provider:"",state:"",day:"",query:"",page:0};
+  const initial = {provider:"",state:"",receiptPage:0,match:"",query:"",page:0};
   const [filters,filter]=useState(initial);
   const [stamp,updated]=useState("");
   const serial=useRef(0);
   const [data, set] = useState<{
     rows: Order[];
-    totals: { count: number; total: number };
+    receipts: (Pick<Order,"sender"|"receiver"|"tx"|"amount"|"provider"|"item"|"paid"> & {received:number;matched:number;orderId:string|null})[];
+    receiptMore:boolean;
+    totals: {today:number;pending:number;started:number;claimed:number;issued:number; count: number; total: number };
     paired: boolean;
     more: boolean;
   }>();
@@ -383,12 +394,99 @@ export function PaymentAdmin({owner,
     return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",refresh)};
   },[data,busy,error,filters]);
   const changeFilter=(key:string,value:string)=>{
-    filter(old=>({...old,page:0,[key]:value}));
-    set(undefined);
+    filter(old=>({...old,page:0,receiptPage:0,[key]:value}));
   };
-  return (
-    <>
-      {owner && <>
+  const [copied,copy]=useState("");
+  const totals=data?.totals;
+  const money=(n:number)=>"৳"+n.toLocaleString("en-IN");
+  const time=(sec:number,full=false)=>new Date(sec*1000).toLocaleString(w("en-GB","bn-BD","ar"),{
+    timeZone:"Asia/Dhaka",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true,
+    ...(full?{year:"numeric",second:"2-digit"} as const:{})
+  });
+  const sender=w("Sender","প্রেরক","المرسل");
+  const receiver=w("Recipient","প্রাপক","المستلم");
+  const paid=w("Paid","পরিশোধিত","مدفوع");
+  const pending=w("Pending","অপেক্ষমাণ","معلق");
+  const expired=w("Expired","মেয়াদ শেষ","منتهي");
+  const matched=w("Matched","মিলেছে","مطابق");
+  const unmatched=w("Unmatched","মেলেনি","غير مطابق");
+  const search=w("TrxID or phone number","TrxID বা মোবাইল নম্বর","رقم العملية أو الهاتف");
+  function ledger(sms:boolean){
+    const pageKey=sms?"receiptPage":"page";
+    const page=filters[pageKey];
+    const more=sms?data?.receiptMore:data?.more;
+    const rows=sms?data?.receipts:data?.rows;
+    const title=sms?w("Incoming payments","টাকা আসার রেকর্ড","الأموال الواردة"):w("Transactions","লেনদেন","المعاملات");
+    const status=sms?"match":"state";
+    return <section className="book" aria-label={title}>
+      <div className="book-title"><strong>{title}</strong>
+        <select aria-label={title} value={filters[status]} onChange={e=>changeFilter(status,e.target.value)}>
+          <option value="">{w("All statuses","সব অবস্থা","كل الحالات")}</option>
+          {(sms?[["matched",matched],["unmatched",unmatched]]:[["paid",paid],["pending",pending],["expired",expired]]).map(([v,l])=><option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+      <div className="entry headings"><span>{sms?w("Sender / merchant","প্রেরক / ব্যবসায়ী","المرسل / التاجر"):sender}</span><span>TrxID</span><span>{w("Amount","পরিমাণ","المبلغ")}</span><span>{sms?w("SMS time","এসএমএসের সময়","وقت الرسالة"):w("Paid / created","পরিশোধ / শুরু","الدفع / الإنشاء")}</span><span>{w("Status","অবস্থা","الحالة")}</span></div>
+      {rows?.map(o=>{
+        const receipt="received" in o;
+        const outgoing=receipt && o.provider==="bkash" && o.tx==="DIQ5WPNRTJ" && o.sender==="LINK 3 TECHNOLOGIES";
+        const ok=receipt?o.matched:o.paid;
+        const label=receipt?(ok?matched:unmatched):ok?paid:o.created<Date.now()/1000-86400?expired:pending;
+        const id=receipt?o.orderId:o.id;
+        const item=items.find(i=>i.id===o.item)?.title||o.item;
+        const token=String(sms)+o.provider+o.tx+id;
+        return <details key={token}>
+            <summary className="entry">
+              <span><bdi dir="ltr">{o.sender||"—"}</bdi><small>{names[o.provider]}</small>{outgoing&&<strong>{w("Outgoing · test","টাকা পাঠানো · পরীক্ষা","دفع صادر · اختبار")}</strong>}</span>
+              <span dir="ltr">{o.tx}<button type="button" className="duplicate" aria-label={w("Copy","কপি","نسخ")+" TrxID "+o.tx} onClick={async e=>{e.preventDefault();
+            try{await navigator.clipboard.writeText(o.tx);copy(token);setTimeout(()=>copy(""),1700)}
+            catch{window.prompt("TrxID",o.tx)}
+          }}>{copied===token?"✓":<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4H4v12h1"/></svg>}</button></span>
+              <b dir="ltr">{money(o.amount)}</b>
+              <time>{time(receipt?o.received:o.paid||o.created)}{item&&<small>{item}</small>}</time>
+              <span className={ok?"confirmed":"unconfirmed"}>{label}</span>
+            </summary>
+            <div className="audit">
+              <span>{outgoing?w("Merchant","ব্যবসায়ী","التاجر"):sender} <bdi>{o.sender}</bdi></span><span>{outgoing?w("Shop wallet","দোকানের ওয়ালেট","محفظة المتجر"):receiver} <bdi>{o.receiver||"—"}</bdi></span>
+              <span>TrxID <bdi>{o.tx}</bdi></span>
+              <span>{outgoing?w("Sent","পাঠানো হয়েছে","تم الإرسال"):receipt?w("Received","প্রাপ্তি","الاستلام"):w("Created","অর্ডার শুরু","الإنشاء")} {time(receipt?o.received:o.created,true)}</span>
+              {!!o.paid&&<span>{paid} · {time(o.paid,true)}</span>}
+              {item&&<span>{item}</span>}
+              {id&&<span>{w("Order","অর্ডার","الطلب")} <bdi>{id}</bdi></span>}
+              {!receipt&&<span>{w("Customer","ক্রেতা","العميل")} <bdi>{o.ref}</bdi></span>}
+            </div>
+          </details>
+      })}
+      {!rows?.length&&<div className="empty">{error?w("Refresh to retry","আবার রিফ্রেশ করুন","أعد التحديث"):!data?"…":w("No records found","কোনো রেকর্ড পাওয়া যায়নি","لا توجد سجلات")}</div>}
+      {(page>0||more)&&<div className="book-pages">
+        <button type="button" disabled={!page||busy} onClick={()=>filter({...filters,[pageKey]:page-1})}>{w("Previous","আগের","السابق")}</button>
+        {page+1}
+        <button type="button" disabled={!more||busy} onClick={()=>filter({...filters,[pageKey]:page+1})}>{w("Next","পরের","التالي")}</button>
+      </div>}
+    </section>
+  }
+  return <div className="cash">
+    <div className="metrics">
+      {[
+        [w("Today’s income","আজকের আয়","دخل اليوم"),totals?money(totals.today):"—"],
+        [w("Paid orders","পরিশোধিত অর্ডার","الطلبات المدفوعة"),totals?.count??"—"],
+        [w("Pending claims","অপেক্ষমাণ দাবি","طلبات معلقة"),totals?.pending??"—"],
+        [w("Receiver key","রিসিভার কী","مفتاح الاستقبال"),!data?"—":data.paired?w("Paired","সংযুক্ত","مرتبط"):w("Unpaired","বিচ্ছিন্ন","غير مرتبط")]
+      ].map(([label,value])=><div key={label}>{label}<strong>{value}</strong></div>)}
+    </div>
+    <div className="lookup">
+      <input type="search" aria-label={search} placeholder={search} maxLength={64} value={filters.query} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}} onChange={e=>changeFilter("query",e.target.value)}/>
+      <select aria-label={w("Wallet","মাধ্যম","المحفظة")} value={filters.provider} onChange={e=>changeFilter("provider",e.target.value)}>
+        <option value="">{w("All wallets","সব মাধ্যম","كل المحافظ")}</option>
+        {wallets.map(v=><option key={v} value={v}>{names[v]}</option>)}
+      </select>
+      <button type="button" disabled={busy} onClick={()=>load()}>↻ {w("Refresh","রিফ্রেশ","تحديث")}</button>
+    </div>
+    <small>{w("Dhaka time","ঢাকা সময়","توقيت دكا")} · {stamp}</small>
+    {ledger(false)}
+    {ledger(true)}
+    {owner&&<details className="preferences">
+      <summary>{w("Payment settings","পেমেন্ট সেটিংস","إعدادات الدفع")}</summary>
+      <div className="settings-body">
       <label>
         <input
           type="checkbox"
@@ -414,9 +512,9 @@ export function PaymentAdmin({owner,
         </summary>
         <p>
           {w(
-            "Leave blank to use the standard price.",
-            "খালি রাখলে সাধারণ মূল্য প্রযোজ্য হবে।",
-            "اتركه فارغاً للسعر الأساسي.",
+            "Each public custom template needs a price.",
+            "প্রতিটি প্রকাশ্য কাস্টম টেমপ্লেটের দাম দিন।",
+            "حدد سعر كل تصميم مخصص عام.",
           )}
         </p>
         <div className="business-fields">
@@ -428,7 +526,7 @@ export function PaymentAdmin({owner,
                 type="number"
                 min={1}
                 max={25000}
-                placeholder={"৳" + config.price}
+                placeholder={id.startsWith("t")?"৳":"৳" + config.price}
                 value={config.prices?.[id] ?? ""}
                 onChange={(e) => {
                   const prices = { ...config.prices };
@@ -545,31 +643,6 @@ export function PaymentAdmin({owner,
           "استخدم حسابات مصرحاً بها للمدفوعات التجارية فقط.",
         )}
       </small>
-      <div className="receiver-download">
-        <div>
-          <strong>Obocas Receiver</strong>
-          <small>
-            Android 11+ · {w("Test build", "পরীক্ষামূলক সংস্করণ", "نسخة تجريبية")}{" "}
-            · v0.6
-          </small>
-        </div>
-        <a href="/api/receiver/ObocasReceiver-test.apk">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-          </svg>
-          {w("Download APK", "APK ডাউনলোড করুন", "تنزيل APK")}
-        </a>
-      </div>
       <details>
         <summary>
           {w("Connect receiver app", "রিসিভার অ্যাপ সংযোগ", "ربط التطبيق")}{" "}
@@ -585,9 +658,9 @@ export function PaymentAdmin({owner,
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             if (
-              confirm(
+              await ask(
                 w(
                   "Replace the app key?",
                   "নতুন কী তৈরি করবেন? আগেরটি বাতিল হবে।",
@@ -605,9 +678,9 @@ export function PaymentAdmin({owner,
           <button
             type="button"
             className="plain"
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
+                await ask(
                   w("Disconnect app?", "সংযোগ বাতিল করবেন?", "قطع الاتصال؟"),
                 )
               )
@@ -618,67 +691,16 @@ export function PaymentAdmin({owner,
           </button>
         )}
       </details>
-      </>}
-      <div className="pay-block ledger">
-        <div className="pay-top">
-          <strong>{w("Payment history","পেমেন্টের ইতিহাস","سجل المدفوعات")}</strong>
-          <button type="button" className="plain" disabled={busy} onClick={()=>load()}>↻ {w("Refresh","রিফ্রেশ","تحديث")}</button>
-        </div>
-        <div className="ledger-total">
-          <span>{w("All verified payments","মোট যাচাইকৃত পেমেন্ট","المدفوعات المؤكدة")} · {data?.totals.count??"—"}</span>
-          <b>৳{data?.totals.total.toLocaleString("en-IN")??"—"}</b>
-        </div>
-        <div className="ledger-filters">
-          <label>{w("Wallet","মাধ্যম","المحفظة")}
-            <select value={filters.provider} onChange={e=>changeFilter("provider",e.target.value)}>
-              <option value="">{w("All wallets","সব মাধ্যম","كل المحافظ")}</option>
-              {wallets.map(v=><option key={v} value={v}>{names[v]}</option>)}
-            </select>
-          </label>
-          <label>{w("Status","অবস্থা","الحالة")}
-            <select value={filters.state} onChange={e=>changeFilter("state",e.target.value)}>
-              <option value="">{w("All","সব","الكل")}</option>
-              <option value="pending">{w("Pending","অপেক্ষমাণ","معلق")}</option>
-              <option value="automatic">{w("Receiver verified","রিসিভারে যাচাই","تأكيد التطبيق")}</option>
-              <option value="manual">{w("Admin verified","অ্যাডমিন যাচাই","تأكيد المشرف")}</option>
-              <option value="expired">{w("Expired","মেয়াদ শেষ","منتهي")}</option>
-            </select>
-          </label>
-          <label>{w("Order date · Dhaka","অর্ডারের তারিখ · ঢাকা","تاريخ الطلب · دكا")}
-            <input type="date" value={filters.day} onChange={e=>changeFilter("day",e.target.value)}/>
-          </label>
-          <label>{w("Transaction ID","ট্রানজেকশন আইডি","رقم العملية")}
-            <input type="search" maxLength={64} dir="ltr" placeholder="TrxID" value={filters.query} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}} onChange={e=>changeFilter("query",e.target.value)}/>
-          </label>
-        </div>
-        <div className="pay-top">
-          <small>{w("Updated","আপডেট","آخر تحديث")} · {stamp||"—"} (Dhaka)</small>
-          <button className="plain" type="button" onClick={()=>{filter(initial);set(undefined);if(filters===initial)void load()}}>{w("Reset filters","ফিল্টার মুছুন","مسح الفلاتر")}</button>
-        </div>
-        {data?.rows.length===0&&<small>{w("No matching payments","কোনো লেনদেন পাওয়া যায়নি","لا توجد نتائج")}</small>}
-        {error && (
-          <p role="alert">
-            {w(
-              "Check the transaction and retry.",
-              "লেনদেন মিলিয়ে আবার চেষ্টা করুন।",
-              "تحقق من العملية وحاول مجدداً.",
-            )}
-          </p>
-        )}
-        <Transactions
-          rows={data?.rows || []}
-          busy={busy}
-          items={items}
-
-        />
-        {(filters.page>0||data?.more)&&<div className="pay-top">
-          <button disabled={busy||!filters.page} type="button" className="plain" onClick={()=>filter({...filters,page:filters.page-1})}>{w("Previous","আগের","السابق")}</button>
-          <span>{filters.page+1}</span>
-          <button disabled={busy||!data?.more} type="button" className="plain" onClick={()=>filter({...filters,page:filters.page+1})}>{w("Next","পরের","التالي")}</button>
-        </div>}
+      <fieldset><legend>{w("Store coupon · reusable","কুপন · বারবার ব্যবহারযোগ্য","قسيمة متعددة الاستخدام")}</legend>
+      <label><input type="checkbox" checked={!!config.coupon} onChange={e=>change({...config,coupon:e.target.checked?{code:"",discount:1,until:0}:null})}/>{w("Enable","চালু","تفعيل")}</label>
+      {config.coupon&&<>
+      <label>{w("Code","কোড","الرمز")}<input required pattern="[A-Z0-9_\-]{3,24}" value={config.coupon.code} onChange={e=>change({...config,coupon:{...config.coupon!,code:e.target.value.toUpperCase()}})}/></label>
+      <label>{w("Discount","ছাড়","الخصم")} ৳<input required type="number" min="1" max="24999" value={config.coupon.discount||""} onChange={e=>change({...config,coupon:{...config.coupon!,discount:Number(e.target.value)}})}/></label>
+      <label>{w("Last day","শেষ দিন","آخر يوم")} UTC<input required type="date" value={config.coupon.until?new Date(config.coupon.until*1000-1).toISOString().slice(0,10):""} onChange={e=>change({...config,coupon:{...config.coupon!,until:e.target.valueAsNumber/1000+86400||0}})}/></label></>}
+      </fieldset>
       </div>
-    </>
-  );
+    </details>}
+  </div>
 }
 
 function Transactions({

@@ -33,6 +33,16 @@ function validHeroes(heroes) {
       return str(value, limits[match[2].replace(/\d$/, "")] ?? 32);
     }));
 }
+const networks = {facebook:"facebook.com",instagram:"instagram.com",youtube:"youtube.com",tiktok:"tiktok.com"};
+function profileLink(key, value) {
+  if (!value) return true;
+  try {
+    const u = new URL(value);
+    return u.protocol==="https:" && !u.username && !u.password && !u.port &&
+      [networks[key],"www."+networks[key]].includes(u.hostname) &&
+      /^\/@?[\w.-]+(?:\/[\w.-]+)?\/?$/.test(u.pathname) && !u.search && !u.hash;
+  } catch { return false; }
+}
 export async function shop(db) {
   const row = await db
     .prepare("SELECT version,value FROM shop_settings WHERE id=?")
@@ -40,9 +50,19 @@ export async function shop(db) {
     .first();
   if (!row) return { version: 0 };
   const settings = JSON.parse(row.value);
+  // Legacy demo identity was never confirmed by the owner.
+  if (!settings.identityVerified) Object.assign(settings,{brand:"",address:"",registration:"",phone:""});
   // Previously saved guides included a benefits strip.
   for (const [lang, blocks] of Object.entries(settings.guides ?? {})) {
     settings.guides[lang] = blocks.filter((b) => b.kind !== "trust");
+  }
+  // New template system migration: package identity for pre-rebuild records.
+  for(const t of settings.templates??[]){
+    if(t.id==="tfb9e6856d4d443a1"){
+      t.slug??="anniversary-surprise"; t.category??="anniversary";
+      t.names??={bn:"অ্যানিভার্সারি সারপ্রাইজ",en:"Anniversary Surprise",ar:"مفاجأة ذكرى الزواج"};
+    }
+    t.slug??=t.id; t.category??="gift";
   }
   return { ...settings, version: row.version };
 }
@@ -53,17 +73,21 @@ export async function manage(req, env, actor, staff=false) {
     if (archive !== null) {
       if (!/^[a-f0-9]{64}$/.test(archive)) return reply({},400);
       const object = await env.BUCKET.get(archive);
-      if (!object) return reply({},404);
+      if (!object) {
+        const bundled = await db.prepare("SELECT zip FROM template_archives WHERE id=?").bind(archive).first();
+        return bundled ? reply({zip:bundled.zip}) : reply({},404);
+      }
       const body = await new Response(object.body).text();
       return body.startsWith("z1.") ? reply({zip:body.slice(3)}) : reply({},404);
     }
     const settings = await shop(db);
     if (settings.templates)
       settings.templates = settings.templates.filter(
-        (t) => t.live && !settings.hidden.includes(t.theme),
+        (t) => t.live && settings.payment?.prices?.[t.id]>0,
       );
+    for(const t of settings.templates??[])delete t.versions;
     if (!settings.payment?.enabled) delete settings.payment;
-    if(settings.payment)delete settings.payment.accounts;
+    if(settings.payment){delete settings.payment.accounts;delete settings.payment.coupon;}
     return reply(settings);
   }
   if (!safe(req, archive === "new" ? 11200000 : 1400000) || !env.SUPPORT_DIGEST) return reply({}, 403);
@@ -200,6 +224,15 @@ export async function manage(req, env, actor, staff=false) {
       .bind(input.item)
       .run();
   } else if (input?.action === "save") {
+    const identity = {};
+    for (const key of ["addressEn","addressAr","telephone","dbid","tin","vat",...Object.keys(networks)]) {
+      const v = input[key] ?? "";
+      if (!str(v,160) || (Object.hasOwn(networks,key) && !profileLink(key,v)) ||
+          (key==="telephone" && v && !/^\+?\d{8,15}$/.test(v)) ||
+          (["tin","vat","dbid"].includes(key) && v && !/^[\p{L}\p{M}\p{N} .()_/-]{1,64}$/u.test(v)))
+        return reply({},400);
+      identity[key]=v.trim();
+    }
     const designs = input.designs ?? {};
     if (
       typeof designs !== "object" ||
@@ -236,8 +269,8 @@ export async function manage(req, env, actor, staff=false) {
       Array.isArray(copy) ||
       Object.entries(copy).some(
         ([k, v]) =>
-          !/^(en|ar|bn)-(theme-([0-9]|1[0-9]|20)|policy-[1-4])$/.test(k) ||
-          !str(v, k.includes("-theme-") ? 42 : 900),
+          !/^(en|ar|bn)-(theme-([0-9]|1[0-9]|20)|policy-[1-4]|seo)$/.test(k) ||
+          !str(v, k.includes("-theme-") ? 42 : k.endsWith("-seo") ? 160 : 900),
       )
     )
       return reply({}, 400);
@@ -266,9 +299,9 @@ export async function manage(req, env, actor, staff=false) {
       ![brand, address, registration, en, bn, ar].every((v) => str(v, 160)) ||
       ![aboutEn, aboutBn, aboutAr].every((v) => str(v, 500)) ||
       !str(email, 120) ||
-      !/^[-+.\w]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ||
+      email && !/^[-+.\w]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ||
       !str(phone, 15) ||
-      !/^\d{8,15}$/.test(phone) ||
+      (phone && (!/^[1-9]\d{7,14}$/.test(phone) || /^(?:880160{8}|966551829436)$/.test(phone))) ||
       !theme(featured) ||
       !validHeroes(heroes) ||
       (homeTheme !== undefined && !["classic","ribbon"].includes(homeTheme)) ||
@@ -298,14 +331,24 @@ export async function manage(req, env, actor, staff=false) {
           str(t.note.replace(/\n/g, ""), 600) &&
           typeof t.color === "string" &&
           /^#[a-f0-9]{6}$/i.test(t.color) &&
-          (Object.keys(t).length === 7 && !("html" in t) || (Object.keys(t).length === 8 && typeof t.html==="string" && t.html.length>0 && t.html.length<=350000)),
+          Object.keys(t).every(k=>["id","live","theme","title","intro","note","color","html","versions","slug","names","descriptions","category","sections","fields"].includes(k)) &&
+          (t.slug===undefined||/^[a-z0-9][a-z0-9-]{0,63}$/.test(t.slug)) &&
+          (t.category===undefined||/^[a-z0-9][a-z0-9-]{0,39}$/.test(t.category)) &&
+          [t.names,t.descriptions].every(v=>v===undefined||(v&&typeof v==="object"&&Object.entries(v).every(([k,x])=>["bn","en","ar"].includes(k)&&str(x,1200)))) &&
+          (t.sections===undefined||(Array.isArray(t.sections)&&t.sections.length<=12&&JSON.stringify(t.sections).length<=60000)) &&
+          (t.fields===undefined||(Array.isArray(t.fields)&&t.fields.length<=40&&JSON.stringify(t.fields).length<=60000)) &&
+          (!("versions" in t) || (Array.isArray(t.versions)&&t.versions.length<=10&&t.versions.every(v=>typeof v==="string"&&/^zip:[a-f0-9]{64}$/.test(v)))) &&
+          (!("html" in t) || (typeof t.html==="string" && t.html.length>0 && t.html.length<=350000)),
       ) ||
-      new Set(templates.map((t) => t.id)).size !== templates.length
+      new Set(templates.map((t) => t.id)).size !== templates.length || new Set(templates.map(t=>t.slug).filter(Boolean)).size !== templates.filter(t=>t.slug).length
     )
       return reply({}, 400);
     const payment = input.payment ?? (await shop(db)).payment;
+    if (templates.some(t=>t.live && !(payment?.prices?.[t.id]>0))) return reply({error:"price"},400);
     if (payment !== undefined && !validPay(payment)) return reply({}, 400);
     const value = JSON.stringify({
+      ...identity,
+      identityVerified:true,
       designs,
       payment,
       templates,

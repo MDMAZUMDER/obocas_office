@@ -1,12 +1,14 @@
 "use client";
-import { Bar, Foot, useShop } from "../shop";
+import { Bar, Foot, useShop, hasWhatsApp } from "../shop";
 
+import { useLocale } from "next-intl";
 import { Account } from "../account";
 import { useWords } from "../extras";
 import "./support.css";
 
 export default function Support() {
   const w = useWords();
+  const l = useLocale();
   const { email, phone } = useShop();
   return (
     <div className="studio help-page">
@@ -31,7 +33,7 @@ export default function Support() {
               </p>
             </section>
             <div className="channels">
-              {[false, true].map((isWhatsApp) => (
+              {[false, true].filter(wa => wa ? hasWhatsApp(phone) : email.trim()).map((isWhatsApp) => (
                 <section key={String(isWhatsApp)}>
                   <svg
                     viewBox="0 0 32 32"
@@ -76,6 +78,9 @@ export default function Support() {
                   )}
                 </section>
               ))}
+            </div>
+            <div className="complaint-link">
+              <a href={"/"+l+"/complaints/"}>{w("File a complaint","অভিযোগ জানান","تقديم شكوى")}</a>
             </div>
             <button className="plain review-link" onClick={() => open("help")}>
               {w("Leave a review", "রিভিউ দিন", "أضف تقييماً")}

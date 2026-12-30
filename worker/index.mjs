@@ -1,3 +1,4 @@
+import { social } from "./social.mjs";
 import {adminLogin,staffSession} from "./admin.mjs";
 import { receipt, checkout, publish } from "./payments.mjs";
 import { shop, manage } from "./shop.mjs";
@@ -7,8 +8,7 @@ import {edgeLimit,limit} from "./limits.mjs";
 export default {
   async fetch(request, env) {
     const limited=await edgeLimit(request,env);
-    if(limited)return limited;
-    const result=await handle(request,env);
+    const result=limited || await handle(request,env);
     const response=new Response(result.body,result);
     const h=response.headers;
     h.set("X-Content-Type-Options","nosniff");
@@ -17,6 +17,8 @@ export default {
     h.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
     if(!h.has("Content-Security-Policy"))h.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
     if(new URL(request.url).pathname.startsWith("/api/"))h.set("Cache-Control","private, no-store");
+    if(h.get("Content-Type")?.startsWith("text/html") && !h.has("Cache-Control"))
+      h.set("Cache-Control","private, no-cache, must-revalidate");
     return response;
   }
 };
@@ -25,6 +27,24 @@ async function handle(request,env){
       return receipt(request, env.DB);
     const pathName=new URL(request.url).pathname;
     if(["/api/admin/login","/api/admin/logout"].includes(pathName))return adminLogin(request,env);
+    if (request.method === "GET" || request.method === "HEAD") {
+      const legacyIdeas = /^\/(?:(bn|en|ar)\/)?anniversary-gift-ideas\/?$/.exec(pathName);
+      if (legacyIdeas) {
+        const target = new URL(request.url);
+        target.pathname = "/" + (legacyIdeas[1] || "bn") + "/ideas/";
+        return Response.redirect(target, 301);
+      }
+      const script = pathName === "/sw.js";
+      const shell = /^\/_next\/static\/shell\/([a-f0-9]{16})(\/(bn|ar|en)\/(?:templates\/|detail\/|edit\/)?)$/.exec(pathName);
+      if (script || (shell && shell[1]===shellVersion)) {
+        const body = script ? assets[pathName] : assets[shell[2]+"index.html"];
+        return new Response(request.method==="HEAD"?null:body,{headers:{
+          "Content-Type":(script?"text/javascript":"text/html")+"; charset=utf-8",
+          "Cache-Control":script?"no-cache":"public, no-cache, must-revalidate",
+          ...(script?{}:{"X-Obocas-Shell":shellVersion,"X-Robots-Tag":"noindex"})
+        }});
+      }
+    }
     const staff=await staffSession(request,env,pathName);
     if(staff && staff!==true && pathName.startsWith("/api/receiver/"))return Response.json({},{status:403});
     if(pathName==="/api/receiver/ObocasSMSImport.apk" && request.method==="GET"){
@@ -99,6 +119,18 @@ async function handle(request,env){
           "X-Frame-Options": "DENY",
         },
       });
+    if(path==="/sitemap.xml"){
+      const pages=["","templates/","ideas/","about/","terms/","privacy/","shipping/","refund/","support/"];
+      if(env.DB){
+        const store=await shop(env.DB);
+        for(const t of store.templates??[]){
+          if(t.live && store.payment?.prices?.[t.id]>0 && /^[a-z0-9][a-z0-9-]*$/.test(t.slug))
+            pages.push("templates/"+t.slug+"/");
+        }
+      }
+      const urls=["bn","en","ar"].flatMap(l=>pages.map(page=>`<url><loc>https://obocas.com/${l}/${page}</loc></url>`));
+      return respond(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`,200,"application/xml");
+    }
     if (/^\/api\/boxes\/[a-f0-9]{64}$/.test(path)) {
       const id = path.slice(11);
       if (request.method === "GET") {
@@ -166,15 +198,21 @@ async function handle(request,env){
       }
       return respond("", 405);
     }
+    const tplRoute=/^\/(ar|bn|en)\/(edit|templates)\/[a-z0-9][a-z0-9-]*\/?$/.exec(path);
     const file =
       path === "/"
         ? "/index.html"
-        : /^\/(ar|bn|en)(?:\/(?:pink|support|gifts|open|profile|admin))?\/?$/.test(
+        : tplRoute
+          ? "/"+tplRoute[1]+"/"+(tplRoute[2]==="edit"?"edit":"detail")+"/index.html"
+        : /^\/(ar|bn|en)(?:\/(?:templates|ideas|about|privacy|terms|shipping|refund|complaints|pink|anniversary|support|gifts|open|profile|admin|edit|detail))?\/?$/.test(
               path,
             )
           ? path.replace(/\/$/, "") + "/index.html"
-          : path;
+          : path.startsWith("/_next/static/") ? path.replaceAll("%5B","[").replaceAll("%5D","]") : path;
     if (!Object.hasOwn(assets, file)) return respond("Not found", 404);
+    if(file==="/obocas-gift-v1.jpg")return new Response(request.method==="HEAD"?null:Uint8Array.from(atob(assets[file]),c=>c.charCodeAt(0)),{
+      headers:{"Content-Type":"image/jpeg","Cache-Control":"public,max-age=31536000,immutable"}
+    });
     if (/\.woff2?$/.test(file))
       return new Response(
         request.method === "HEAD"
@@ -194,20 +232,41 @@ async function handle(request,env){
         : file.endsWith(".js")
           ? "text/javascript"
           : "text/plain";
-    const response = respond(assets[file], 200, type);
+    if(tplRoute && env.DB){
+      const [,lang,section]=tplRoute;
+      const slug=path.split("/")[3];
+      const store=await shop(env.DB);
+      const item=store.templates?.find(t=>t.live && t.slug===slug && store.payment?.prices?.[t.id]>0);
+      if(!item)return respond(assets[file],404,type);
+      const label=section==="edit"?{en:"Personalize",bn:"সাজান",ar:"تخصيص"}:{en:"Preview",bn:"প্রিভিউ",ar:"معاينة"};
+      const title=(item.names?.[lang]||item.title).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+      const url=l=>`https://obocas.com/${l}/${section}/${slug}/`;
+      const links=["bn","en","ar"].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l)}">`).join("");
+      return respond(social(assets[file],new URL(url(lang)).pathname,item).replace(/<title>[^<]*<\/title>/,()=>
+        `<title>${label[lang]} · ${title} · OBocas</title><link rel="canonical" href="${url(lang)}">${links}`),200,type);
+    }
+    const home=/^\/(bn|ar|en)\/index\.html$/.exec(file);
+    if(home && env.DB){
+      const description=(await shop(env.DB)).copy?.[home[1]+"-seo"];
+      if(description){
+        const safe=description.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+        return respond(social(assets[file],path,null,description).replace(/<meta name="description" content="[^"]*"/,()=>'<meta name="description" content="'+safe+'"'),200,type);
+      }
+    }
+    const response = respond(type==="text/html"?social(assets[file],file.replace(/index\.html$/,"")):assets[file], 200, type);
     if (request.method === "GET" || request.method === "HEAD") {
-      if (file.startsWith("/_next/static/chunks/") && /\.(js|css)$/.test(file))
+      if (/^\/_next\/static\/(chunks|css)\//.test(file) && /\.(js|css)$/.test(file))
         response.headers.set(
           "Cache-Control",
           "public, max-age=31536000, immutable",
         );
       else if (
-        /^\/(bn|ar|en)\/(pink\/|support\/)?index\.html$/.test(file) &&
+        /^\/(bn|ar|en)\/(pink\/|support\/|templates\/|edit\/|detail\/)?index\.html$/.test(file) &&
         !new URL(request.url).search
       ) {
         response.headers.set(
           "Cache-Control",
-          "private, max-age=30, must-revalidate",
+          "private, no-cache, must-revalidate",
         );
         response.headers.set("ETag", tags[file]);
         if (request.headers.get("If-None-Match") === tags[file])

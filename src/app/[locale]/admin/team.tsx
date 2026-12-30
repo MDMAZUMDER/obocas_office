@@ -1,3 +1,5 @@
+import { useFeedback } from "../feedback";
+import {ask} from "../ask";
 import PasswordField from "./password";
 import {useState,useEffect,useRef} from "react";
 import {useCopy} from "../shop";
@@ -6,7 +8,7 @@ type EventRow={id:number;at:number;action:string;target:string;detail:string};
 type User={created:number|null;last_login:number|null;sessions:number;username:string;permissions:number[];enabled:number};
 export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
   const w=useCopy();
-  const [users,set]=useState<User[]>([]), [busy,wait]=useState(false), [msg,say]=useState("");
+  const [users,set]=useState<User[]>([]), [busy,wait]=useState(false), [feedback, say, confirmSave] = useFeedback();
   const [events,history]=useState<EventRow[]>([]);
   const [query,search]=useState(""),[filter,choose]=useState("all");
   const [mode,open]=useState("");
@@ -43,7 +45,7 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
       if(!r.ok)throw Error();
       const data=await r.json();set(data.users);history(data.events);
       if(action==="remove" && id===reset)open("");
-      if(action!=="list")say(w("Saved","সেভ হয়েছে","تم الحفظ"));
+      if(action!=="list")confirmSave(w("Saved","সেভ হয়েছে","تم الحفظ"));
       return true;
     }catch{say(w("Check the ID and your access.","আইডি ও অনুমতি যাচাই করুন।","تحقق من المعرف والصلاحيات"));return false}
     finally{wait(false)}
@@ -53,10 +55,10 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
   const online=users.filter(u=>u.sessions>0).length;
   return <div className="team-list" ref={editor}>
     <div className="team-buttons">
-      <button className="add-staff" disabled={busy} onClick={()=>start("create")}>＋ {actions.create}</button>
-      <button className="plain" disabled={busy} onClick={()=>send("list")}>{w("Refresh","রিফ্রেশ","تحديث")}</button>
+      <button className="add-staff" disabled={busy} onClick={() =>start("create")}>＋ {actions.create}</button>
+      <button className="plain" disabled={busy} onClick={() =>send("list")}>{w("Refresh","রিফ্রেশ","تحديث")}</button>
     </div>
-    <div role="status">{msg}</div>
+    {feedback}
     {mode && <form key={mode+reset} className="sheet team-editor" onSubmit={async e=>{
       e.preventDefault();
       const d=new FormData(e.currentTarget),id=String(d.get("username")||"");
@@ -69,7 +71,7 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
       {mode!=="rename"&&<PasswordField label={w("Password · 8–12 characters","পাসওয়ার্ড · ৮–১২ অক্ষর","كلمة المرور · ٨–١٢ حرفًا")} name="pass" pattern=".{8,12}" autoComplete="new-password"/>}
       {mode==="create"&&fields()}
       <button disabled={busy}>{actions[mode]}</button>
-      <button type="button" className="plain" disabled={busy} onClick={()=>open("")}>{w("Cancel","বাতিল","إلغاء")}</button>
+      <button type="button" className="plain" disabled={busy} onClick={() =>open("")}>{w("Cancel","বাতিল","إلغاء")}</button>
     </form>}
     <div className="team-filter">
       <input type="search" aria-label={w("Search ID","আইডি খুঁজুন","بحث")} placeholder={w("Search ID","আইডি খুঁজুন","بحث")} value={query} onChange={e=>search(e.target.value)}/>
@@ -92,11 +94,11 @@ export default function Team({secret,tabs}:{secret:string;tabs:string[]}){
         </form>
       </details>
       <div className="team-buttons">
-        <button disabled={busy} className="plain" onClick={()=>start("rename",u.username)}>{actions.rename}</button>
-        <button disabled={busy} className="plain" onClick={()=>start("reset",u.username)}>{change}</button>
-        <button disabled={busy} className="plain" onClick={()=>send("enabled",u.username,!u.enabled)}>{u.enabled?actions.disable:actions.enable}</button>
-        {u.sessions>0&&<button disabled={busy} className="plain" onClick={()=>send("logoutAll",u.username)}>{actions.logoutAll}</button>}
-        <button disabled={busy} className="plain staff-delete" onClick={()=>{if(confirm(u.username+" — "+w("Delete permanently and end all sessions?","স্থায়ীভাবে মুছে সব সেশন বন্ধ করবেন?","حذف نهائي وإنهاء الجلسات؟")))void send("remove",u.username)}}>{actions.remove}</button>
+        <button disabled={busy} className="plain" onClick={() =>start("rename",u.username)}>{actions.rename}</button>
+        <button disabled={busy} className="plain" onClick={() =>start("reset",u.username)}>{change}</button>
+        <button disabled={busy} className="plain" onClick={() =>send("enabled",u.username,!u.enabled)}>{u.enabled?actions.disable:actions.enable}</button>
+        {u.sessions>0&&<button disabled={busy} className="plain" onClick={() =>send("logoutAll",u.username)}>{actions.logoutAll}</button>}
+        <button disabled={busy} className="plain staff-delete" onClick={async () =>{if(await ask(u.username+" — "+w("Delete permanently and end all sessions?","স্থায়ীভাবে মুছে সব সেশন বন্ধ করবেন?","حذف نهائي وإنهاء الجلسات؟")))void send("remove",u.username)}}>{actions.remove}</button>
       </div>
     </div>)}
     <details className="sheet team-history">

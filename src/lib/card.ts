@@ -1,4 +1,6 @@
 export type Card = {
+  custom?:Record<string,string>;
+  language?:string;
   theme: number;
   edition?:2;
   moon?: boolean;
@@ -86,6 +88,8 @@ export async function readCard(
     throw Error();
   if(card.edition!==undefined&&card.edition!==2)throw Error();
   if(card.audience!==undefined&&(!Number.isSafeInteger(card.audience)||card.audience<1||card.audience>10000000000))throw Error();
+  if(card.custom!==undefined && (!card.custom || typeof card.custom!=="object" || Array.isArray(card.custom) ||
+    Object.keys(card.custom).length>90 || Object.entries(card.custom).some(([k,v])=>!/^[a-zA-Z][a-zA-Z0-9_]{0,35}$/.test(k)||typeof v!=="string"||v.length>1500)))throw Error();
   if (card.design !== undefined) {
     const d = card.design;
     if(d.html!==undefined && (typeof d.html!=="string"||d.html.length>350000))throw Error();
@@ -171,6 +175,12 @@ export async function prepareGift(
   if (body.length > 12000000) throw Error();
   return { token, body, limited };
 }
+export function giftUrl(locale: string, token: string) {
+  if (!/^(bn|en|ar)$/.test(locale) || !/^[kgn][\w-]{22}$/.test(token))
+    throw Error("Invalid gift link");
+  return `https://obocas.com/${locale}/#${token}`;
+}
+
 export async function publishGift(
   { token, body, limited }: Awaited<ReturnType<typeof prepareGift>>,
   order?: string,

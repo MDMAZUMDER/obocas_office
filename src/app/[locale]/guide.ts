@@ -38,9 +38,9 @@ export function initialGuide(lang: string): Block[] {
     mode: "auto",
   });
   const descriptions = w(
-    "Preview the opening, then choose a theme to personalize.|Enter their name and write a letter. Add a photo or a favorite song.|Check the preview, create your gift and share the link or QR code.",
-    "‘দেখুন’ চাপলে গিফটটি কেমন খুলবে তা দেখতে পাবেন। পছন্দ হলে ‘সাজান’ চাপুন।|প্রাপকের নাম লিখুন। নিজের কথায় চিঠি লিখে প্রিয় ছবি বা গান যোগ করুন।|প্রিভিউ দেখে গিফট তৈরি করুন। তারপর লিংক বা কিউআর কোড পাঠিয়ে দিন।",
-    "جرّب فتح الهدية ثم اختر القالب الذي يعجبك.|اكتب اسم المستلم ورسالتك وأضف صورة أو أغنية.|راجع المعاينة ثم أنشئ الهدية وشارك الرابط أو رمز QR.",
+    "Preview the opening, then choose a theme to personalize.|Enter their name and write a letter. Add a favorite photo.|Sign in after previewing. Once payment is verified, share the link or QR code.",
+    "‘দেখুন’ চাপলে গিফটটি কেমন খুলবে তা দেখতে পাবেন। পছন্দ হলে ‘সাজান’ চাপুন।|প্রাপকের নাম লিখুন। নিজের কথায় চিঠি লিখে প্রিয় ছবি যোগ করুন।|প্রিভিউ দেখে লগইন করুন। পেমেন্ট যাচাই হলে লিংক বা কিউআর কোড পাঠিয়ে দিন।",
+    "جرّب فتح الهدية ثم اختر القالب الذي يعجبك.|اكتب اسم المستلم ورسالتك وأضف صورة.|سجّل الدخول بعد المعاينة. بعد تأكيد الدفع شارك الرابط أو رمز QR.",
   ).split("|");
   return [
     block(

@@ -112,3 +112,10 @@ test("Google gate, verified identity, public recipient, session revocation", asy
   assert.equal((await call("/api/session", sid)).status, 401);
   db.close();
 });
+
+test("catalog, gift information and sitemap are public with Google enabled", async () => {
+  const env = { GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com" };
+  for (const path of ["obocas-gift-v1.jpg","sitemap.xml", "en/templates/", "bn/ideas/", "ar/privacy/", "bn/terms/", "en/shipping/", "ar/refund/", "en/about/", "bn/complaints/"]) {
+    assert.equal(await googleGate(new Request("https://obocas.test/" + path), env), null, path);
+  }
+});

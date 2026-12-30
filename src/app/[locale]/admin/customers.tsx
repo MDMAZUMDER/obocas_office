@@ -1,3 +1,5 @@
+import { useFeedback } from "../feedback";
+import {ask} from "../ask";
 import { History } from "../payments";
 import { useState, useEffect } from "react";
 import { useLocale } from "next-intl";
@@ -32,7 +34,7 @@ export default function Customers({
     ),
     [error, fail] = useState(false);
   const [busy, wait] = useState(false),
-    [message, say] = useState("");
+    [feedback, say, confirmSave] = useFeedback();
   const labels = {
     suspend: w("Suspend", "স্থগিত করুন", "تعليق"),
     restore: w("Reactivate", "চালু করুন", "إعادة التفعيل"),
@@ -45,7 +47,7 @@ export default function Customers({
   async function control(c: Customer, action: keyof typeof labels) {
     if (
       busy ||
-      !confirm((c.name || "") + " #" + c.ref + " — " + labels[action] + "?")
+      !await ask((c.name || "") + " #" + c.ref + " — " + labels[action] + "?")
     )
       return;
     wait(true);
@@ -57,7 +59,7 @@ export default function Customers({
         body: JSON.stringify({ action, ref: c.ref }),
       });
       if (!r.ok) throw Error();
-      say("#" + c.ref + " · " + w("Updated", "আপডেট হয়েছে", "تم التحديث"));
+      confirmSave("#" + c.ref + " · " + w("Updated", "আপডেট হয়েছে", "تم التحديث"));
     } catch {
       say(
         w(
@@ -335,7 +337,7 @@ export default function Customers({
           </button>
         )}
       </div>
-      <p role="status">{message}</p>
+      {feedback}
     </section>
   );
 }

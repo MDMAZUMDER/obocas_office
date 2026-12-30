@@ -30,6 +30,7 @@ export async function googleGate(req, env, auth = {}) {
   const client = env.GOOGLE_CLIENT_ID;
   if (!client) return p === "/api/session" ? json({ enabled: false }) : null;
   const get = req.method === "GET";
+  if ((get || req.method === "HEAD") && p === "/obocas-gift-v1.jpg") return null;
   const q = new URL(req.url).searchParams;
   const intent = /^(?:[0-9]|1[0-9]|20|t[a-f0-9]{16})$/.test(q.get("create") ?? "")
     ? "?create=" + q.get("create")
@@ -38,9 +39,10 @@ export async function googleGate(req, env, auth = {}) {
       : q.get("staff") === "1"
         ? "?staff=1"
         : "";
-  if (get && !intent && /^\/(en|bn|ar)(?:\/(pink|support))?\/?$/.test(p))
+  if (get && !intent && /^\/(en|bn|ar)(?:\/(templates|ideas|about|privacy|terms|shipping|refund|complaints|pink|anniversary|support|edit|detail))?\/?$/.test(p)) return null;
+  if (get && /^\/(en|bn|ar)\/(edit|templates)\/[a-z0-9][a-z0-9-]*\/?$/.test(p))
     return null;
-  if (get && (p === "/api/member" || p === "/api/shop")) return null;
+  if (get && (p === "/sitemap.xml" || p === "/api/member" || p === "/api/shop")) return null;
   if (
     get &&
     (/^\/api\/(cards|boxes)\/[a-f0-9]{64}$/.test(p) ||
@@ -189,7 +191,7 @@ export async function googleGate(req, env, auth = {}) {
   }
   if (
     !get ||
-    !/^\/(en|bn|ar)(\/(pink|support|gifts|profile|admin))?\/?$/.test(p)
+    !/^\/(en|bn|ar)(\/(pink|anniversary|support|gifts|profile|admin))?\/?$/.test(p)
   )
     return fail();
   const lang = p.split("/")[1],

@@ -20,8 +20,10 @@ export function validPay(p) {
     (amount(p.price) || (!p.enabled && p.price === 0)) &&
     (!p.enabled || !!(p.bkash || p.nagad)) &&
     Object.keys(p).every((k) =>
-      ["enabled", "price", "bkash", "nagad", "prices", "accounts"].includes(k),
+      ["enabled", "price", "bkash", "nagad", "prices", "accounts", "coupon"].includes(k),
     ) &&
+    (p.coupon == null || (typeof p.coupon.code==="string" && /^[A-Z0-9_-]{3,24}$/.test(p.coupon.code) &&
+      amount(p.coupon.discount) && Number.isSafeInteger(p.coupon.until) && p.coupon.until>0)) &&
     (p.accounts === undefined ||
       (Array.isArray(p.accounts) &&
         p.accounts.length <= 40 &&
@@ -68,6 +70,9 @@ async function reconcileTransaction(db, provider, tx, receiver) {
       ORDER BY o.created, o.rowid LIMIT 1
     )`, provider, tx, receiver).run();
 }
+const receiptMatch = `o.paid IS NOT NULL AND o.provider=r.provider
+        AND o.tx=r.tx AND o.sender=r.sender AND o.receiver=r.receiver AND o.amount=r.amount
+        AND r.received BETWEEN o.created AND o.created+3600`;
 export async function receipt(req, db) {
   const key = req.headers.get("Authorization") || "";
   if (
@@ -126,20 +131,10 @@ export async function receipt(req, db) {
     r.received < now() - 86400
   )
     return reply({}, 400);
-  const active = await sql(
-    db,
-    "SELECT id FROM payment_orders WHERE provider=? AND receiver=? AND amount=? AND created BETWEEN ? AND ? LIMIT 1",
-    r.provider,
-    r.receiver,
-    r.amount,
-    r.received - 3600,
-    r.received,
-  ).first();
-  if (!active) return reply({ accepted: false });
   await sql(
     db,
     "DELETE FROM payment_receipts WHERE received<?",
-    now() - 172800,
+    now() - (6 * 365 + 2) * 86400, // Six years including leap days.
   ).run();
   const args = [r.provider, r.tx, r.sender, r.receiver, r.amount, r.received];
   await sql(
@@ -154,7 +149,10 @@ export async function receipt(req, db) {
   ).first();
   if (!same) return reply({}, 409);
   await reconcileTransaction(db, r.provider, r.tx, r.receiver);
-  return reply({ accepted: true });
+  const match = await sql(db, `
+    SELECT 1 FROM payment_receipts r JOIN payment_orders o ON ${receiptMatch}
+    WHERE r.provider=? AND r.tx=? LIMIT 1`, r.provider, r.tx).first();
+  return reply({ accepted: true, matched: !!match });
 }
 export async function checkout(req, db, owner, settings) {
   const config = settings.payment;
@@ -173,8 +171,15 @@ export async function checkout(req, db, owner, settings) {
   if(blocked)return blocked;
   const item = body.item ?? "";
   if (item !== "" && !validItem(item)) return reply({}, 400);
-  const price = config?.prices?.[item] ?? config?.price ?? 0;
+  let price = config?.prices?.[item] ?? config?.price ?? 0;
+  if(body.coupon && body.action==="start"){
+    const c=config?.coupon;
+    if(!c || c.code!==body.coupon || c.until<=now() || !amount(c.discount) || c.discount>=price)
+      return reply({error:"coupon"},400);
+    price-=c.discount;
+  }
   if (body.action === "start") {
+    if(item.startsWith("t") && !config?.prices?.[item])return reply({},400);
     if (
       !config?.enabled ||
       !wallet(body.provider) ||
@@ -235,12 +240,14 @@ export async function checkout(req, db, owner, settings) {
   const order = await sql(
     db,
     `SELECT id,provider,receiver,amount,tx,sender,created,paid FROM payment_orders
- WHERE owner=? AND (item=? OR (item='' AND amount=?)) AND used IS NULL AND (paid IS NOT NULL OR (tx IS NOT NULL AND created>=unixepoch()-86400) OR (created>=unixepoch()-3600 AND amount=? AND ((provider='bkash' AND receiver=?) OR (provider='nagad' AND receiver=?))))
+ WHERE owner=? AND (item=? OR (item='' AND amount=?)) AND used IS NULL AND (paid IS NOT NULL OR (tx IS NOT NULL AND created>=unixepoch()-86400) OR (created>=unixepoch()-3600 AND (amount=? OR id=? OR ?=1) AND ((provider='bkash' AND receiver=?) OR (provider='nagad' AND receiver=?))))
  ORDER BY (paid IS NOT NULL) DESC,(id=?) DESC,(provider=? AND receiver=? AND amount=?) DESC,created DESC,rowid DESC LIMIT 1`,
     owner,
     item,
     price,
     price,
+    typeof body.id === "string" ? body.id : "",
+    body.action==="status"?1:0,
     config?.bkash || "",
     config?.nagad || "",
     typeof body.id === "string" ? body.id : "",
@@ -287,7 +294,12 @@ export async function staffPay(db, body, actor) {
   const params=[actor,ref,ref];
   if(provider){conditions.push("provider=?");params.push(provider)}
   if(day){conditions.push("date(created,'unixepoch','+6 hours')=?");params.push(day)}
-  if(query.trim()){conditions.push("instr(upper(tx),upper(?))>0");params.push(query.trim())}
+  const search = "(instr(upper(tx),upper(?)) OR instr(sender,?) OR instr(receiver,?))";
+  const term=query.trim();
+  if(term){conditions.push(search);params.push(term,term,term)}
+  const {receiptPage=0,match=""}=body;
+  if(!Number.isSafeInteger(receiptPage)||receiptPage<0||receiptPage>1000000||
+     !["","matched","unmatched"].includes(match)) return reply({},400);
   if(state==="pending")conditions.push("paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400");
   if(state==="expired")conditions.push("paid IS NULL AND created<unixepoch()-86400");
   if(["automatic","manual","paid"].includes(state))conditions.push("paid IS NOT NULL");
@@ -302,12 +314,29 @@ export async function staffPay(db, body, actor) {
       ...params,size+1,page*size,
     ).all()
   ).results;
+  const receiptFilters = ["1"];
+  const values = [];
+  if(provider){receiptFilters.push("provider=?");values.push(provider)}
+  if(day){receiptFilters.push("date(received,'unixepoch','+6 hours')=?");values.push(day)}
+  if(term){receiptFilters.push(search);values.push(term,term,term)}
+  const receipts = ref ? [] : (await sql(db,
+    `SELECT * FROM (
+      SELECT r.provider,r.tx,r.sender,r.receiver,r.amount,r.received,
+        o.id AS orderId,o.item,o.paid,o.paid IS NOT NULL AS matched
+      FROM (SELECT * FROM payment_receipts WHERE ${receiptFilters.join(" AND ")}) r
+      LEFT JOIN payment_orders o ON ${receiptMatch}
+    ) WHERE (?='' OR matched=?) ORDER BY received DESC,provider,tx LIMIT ? OFFSET ?`,
+    ...values,match,Number(match==="matched"),size+1,receiptPage*size
+  ).all()).results;
   const totals = await db
     .prepare(
-      "SELECT count(*) AS count,coalesce(sum(amount),0) AS total FROM payment_orders WHERE paid IS NOT NULL",
+      `SELECT coalesce(sum(CASE WHEN paid>=unixepoch('now','+6 hours','start of day','-6 hours') THEN amount END),0) AS today,
+       count(CASE WHEN paid IS NULL AND tx IS NOT NULL AND created>=unixepoch()-86400 THEN 1 END) AS pending,
+       count(*) AS started,count(tx) AS claimed,count(paid) AS count,count(used) AS issued,coalesce(sum(CASE WHEN paid IS NOT NULL THEN amount END),0) AS total FROM payment_orders`,
     )
     .first();
   return reply({
+    receipts:receipts.slice(0,size),receiptMore:receipts.length>size,
     rows:rows.slice(0,size),
     more:rows.length>size,
     totals,

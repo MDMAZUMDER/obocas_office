@@ -1,84 +1,24 @@
+import { editableSections } from "@/lib/templateSchema.mjs";
+import {useLocale} from "next-intl";
+import {ask} from "./ask";
 import { useEffect, useState, useRef } from "react";
 import { type Template, useCopy, useShop } from "./shop";
-import { Film, Cover } from "./cinema";
-import { Opening } from "./opening";
-import { Drawing } from "./illustrations";
+import { CatalogCard, TemplatePreview, usePackage, slugOf } from "./template-system";
 
 function Sample({ item }: { item: Template }) {
-  return (
-    <Film
-      title={item.title}
-      card={{
-        theme: item.theme,
-        edition: 2,
-        from: "Obocas",
-        to: "",
-        note: item.note,
-        design: item,
-      }}
-    />
-  );
+  const pkg=usePackage(item);
+  return pkg?.html ? <TemplatePreview template={pkg}/> : <p>{item.title}</p>;
 }
-export function TemplateShelf({
-  items,
-  select,
-}: {
-  items: Template[];
-  select: (theme: number, t: Template) => void;
-}) {
-  const w = useCopy(),
-    [demo, show] = useState("");
-  const { payment } = useShop();
-  if (!items.length) return null;
-  return (
-    <section className="pattern-shelf">
-      <h3>{w("Special editions", "বিশেষ টেমপ্লেট", "تصاميم خاصة")}</h3>
-      <div>
-        {items.map((t) => (
-          <div key={t.id} className="pattern-card">
-            {demo === t.id ? (
-              <Sample item={t} />
-            ) : (
-              <div
-                style={{
-                  background: "linear-gradient(145deg," + t.color + "44,#fff)",
-                }}
-              >
-                {t.html && !t.html.startsWith("zip:") ? (
-                  <div className="zip-cover" inert>
-                    <Sample item={t} />
-                  </div>
-                ) : (
-                  <Cover id={t.theme} />
-                )}
-                <strong dir="auto">{t.title}</strong>
-              </div>
-            )}
-            {payment.enabled && (
-              <b>৳{payment.prices?.[t.id] ?? payment.price}</b>
-            )}
-            <div className="pattern-actions">
-              <button
-                className="plain"
-                onClick={() => show(demo === t.id ? "" : t.id)}
-              >
-                {demo === t.id
-                  ? w("Close", "বন্ধ", "إغلاق")
-                  : w("Preview", "দেখুন", "معاينة")}
-              </button>
-              <button onClick={() => select(t.theme, t)}>
-                {w("Personalize", "সাজান", "تخصيص")}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+export function TemplateShelf({items}:{items:Template[];select?:(theme:number,t:Template)=>void}){
+  if(!items.length)return null;
+  return <section className="pattern-shelf tpl-catalog">
+    <div>{items.map(t=><CatalogCard key={t.id} template={t}/>)}</div>
+  </section>;
 }
 export function TemplateBuilder({
   upload,
   storeZip,
+  prices, setPrice,
   uploadOnly = false,
   dirty,
   initialId = "",
@@ -88,6 +28,8 @@ export function TemplateBuilder({
   change,
 }: {
   items: Template[];
+  prices?:Record<string,number>;
+  setPrice?:(id:string,value:number)=>void;
   uploadOnly?: boolean;
   storeZip?: (file: File) => Promise<string>;
   upload?: (items: Template[]) => Promise<void>;
@@ -97,18 +39,22 @@ export function TemplateBuilder({
   titles: string[];
   change: (items: Template[]) => void;
 }) {
-  const w = useCopy(),
+  const locale = useLocale() as "bn"|"en"|"ar", w = useCopy(),
     [id, pick] = useState(initialId);
   const [loading, setLoading] = useState(false),
     [invalid, warn] = useState("");
   const item = items.find((t) => t.id === id) ?? items[0];
   function add(source?: Template) {
+    const base = source?.slug ? source.slug.slice(0, 52) + "-copy" : "new-template";
+    let slug = base;
+    for (let n = 2; items.some(t => t.slug === slug); n++) slug = base + "-" + n;
     const next: Template = {
-      theme: titles.findIndex((_, i) => !hidden.includes(i)),
-      intro: "",
-      note: "",
-      color: "#ef719d",
+      theme: 0,
+      names:{bn:"নতুন টেমপ্লেট",en:"New template",ar:"قالب جديد"},
+      descriptions:{bn:"",en:"",ar:""}, category:"gift", sections:[],
+      intro: "", note: "", color: "#ef719d",
       ...source,
+      slug,
       title: source
         ? source.title.slice(0, 50) + " (2)"
         : w("New template", "নতুন টেমপ্লেট", "تصميم جديد"),
@@ -236,9 +182,9 @@ export function TemplateBuilder({
         !next.html?.startsWith("zip:")
       )
         next.html = "zip:" + (await storeZip(file));
-      await upload([next, ...items]);
+      await upload([{...next,live:false}, ...items]);
       pick(next.id);
-      report(w("Published", "প্রকাশিত হয়েছে", "تم النشر") + " · " + next.title);
+      report(w("Draft saved · set price before publishing", "খসড়া সেভ হয়েছে · দাম দিন", "تم حفظ المسودة · حدد السعر") + " · " + next.title);
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
       warn(
@@ -268,6 +214,11 @@ export function TemplateBuilder({
       setLoading(false);
     }
   }
+  function replaceArchive(html:string){
+    if(html===item.html)return;
+    const versions=[...new Set([...(item.html?.startsWith("zip:")?[item.html]:[]),...(item.versions||[])])].filter(v=>v!==html).slice(0,10);
+    patch({html,versions});
+  }
   function patch(data: Partial<Template>) {
     change(items.map((t) => (t === item ? { ...t, ...data } : t)));
   }
@@ -292,21 +243,21 @@ export function TemplateBuilder({
           {over && (
             <div className="zip-overlay">
               {w(
-                "Drop one ZIP to publish",
-                "প্রকাশ করতে একটি ZIP এখানে ছাড়ুন",
-                "أفلت ملف ZIP للنشر",
+                "Drop a ZIP to save a draft",
+                "খসড়া রাখতে একটি ZIP এখানে ছাড়ুন",
+                "أفلت ملف ZIP لحفظ مسودة",
               )}
             </div>
           )}
           {result && <strong aria-live="polite">{result}</strong>}
           <strong>
-            {w("Upload and publish ZIP", "ZIP আপলোড ও প্রকাশ", "رفع ونشر ZIP")}
+            {w("Upload ZIP draft", "ZIP খসড়া আপলোড", "رفع مسودة ZIP")}
           </strong>
           <small>
             {w(
-              "Drop one trusted ZIP here or choose a file to publish. Include index.html and local CSS, JS and assets. 8 MB ZIP, 20 MB extracted.",
-              "প্রকাশ করতে বিশ্বস্ত ZIP এখানে ছেড়ে দিন বা বেছে নিন। index.html সহ CSS, JavaScript ও ছবি ZIP-এ রাখুন। সর্বোচ্চ ৮ এমবি, খোলার পর ২০ এমবি।",
-              "اسحب ZIP موثوقاً هنا للنشر أو اختر ملفاً مع index.html و CSS و JS محلية. 8 MB و20 MB بعد الفك.",
+              "Drop one trusted ZIP here or choose a file to save privately. Include index.html and local CSS, JS and assets. 8 MB ZIP, 20 MB extracted.",
+              "খসড়া রাখতে বিশ্বস্ত ZIP এখানে ছেড়ে দিন বা বেছে নিন। index.html সহ CSS, JavaScript ও ছবি ZIP-এ রাখুন। সর্বোচ্চ ৮ এমবি, খোলার পর ২০ এমবি।",
+              "اسحب ZIP موثوقاً هنا لحفظ مسودة أو اختر ملفاً مع index.html و CSS و JS محلية. 8 MB و20 MB بعد الفك.",
             )}
           </small>
           <button
@@ -384,6 +335,7 @@ export function TemplateBuilder({
       ) : (
         <>
           <select
+            disabled={!!initialId||loading}
             aria-label={w("Select template", "টেমপ্লেট বাছুন", "اختر تصميماً")}
             value={item.id}
             onChange={(e) => pick(e.target.value)}
@@ -397,6 +349,9 @@ export function TemplateBuilder({
               </option>
             ))}
           </select>
+          {setPrice && <label>{w("Price (৳)","মূল্য (৳)","السعر (৳)")}
+            <input type="number" min={1} max={25000} required={item.live} value={prices?.[item.id]??""} onChange={e=>setPrice(item.id,Number(e.target.value))}/>
+          </label>}
           <div className="pattern-work">
             <div>
               <label>
@@ -410,22 +365,20 @@ export function TemplateBuilder({
                   onChange={(e) => patch({ title: e.target.value })}
                 />
               </label>
-              <label>
-                {item.html
-                  ? w("Category theme", "ক্যাটাগরির থিম", "الفئة")
-                  : w("Opening animation", "খোলার অ্যানিমেশন", "حركة الفتح")}
-                <select
-                  name="animation"
-                  value={item.theme}
-                  onChange={(e) => patch({ theme: Number(e.target.value) })}
-                >
-                  {titles.map((title, i) => (
-                    <option key={i} disabled={hidden.includes(i)} value={i}>
-                      {title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <label>{w("Slug (URL)","স্লাগ (URL)","المعرّف")}
+                <input dir="ltr" pattern="[a-z0-9](?:[a-z0-9]|-)*" maxLength={64} value={item.slug||""}
+                  onChange={(e)=>patch({slug:e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-")})}/></label>
+              <label>{w("Category","ক্যাটাগরি","الفئة")}
+                <input dir="ltr" maxLength={40} value={item.category||""}
+                  onChange={(e)=>patch({category:e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-")})}/></label>
+              {(["bn","en","ar"] as const).map(l=><label key={l}>{w("Name","নাম","الاسم")} · {l}
+                <input dir="auto" maxLength={80} value={item.names?.[l]||""}
+                  onChange={(e)=>patch({names:{bn:item.names?.bn||"",en:item.names?.en||"",ar:item.names?.ar||"",[l]:e.target.value}})}/></label>)}
+              {(["bn","en","ar"] as const).map(l=><label key={"d"+l}>{w("Description","বিবরণ","الوصف")} · {l}
+                <textarea dir="auto" maxLength={1200} value={item.descriptions?.[l]||""}
+                  onChange={(e)=>patch({descriptions:{bn:item.descriptions?.bn||"",en:item.descriptions?.en||"",ar:item.descriptions?.ar||"",[l]:e.target.value}})}/></label>)}
+              {!!editableSections(item.sections).length&&<div className="schema-summary"><strong>{w("Form fields from package","প্যাকেজের ফর্মের ঘর","حقول النموذج")}</strong>
+                {editableSections(item.sections).map(sec=><p key={sec.id}>{sec.title[locale]}: {sec.fields.map(f=>f.key+" ("+f.type+(f.required?"*":"")+")").join(", ")}</p>)}</div>}
               <label>
                 {w("Opening greeting", "খোলার বার্তা", "تحية الافتتاح")}
                 <input
@@ -447,42 +400,39 @@ export function TemplateBuilder({
               </label>
               <label>
                 {w("Background tint", "পটভূমির রং", "لون الخلفية")}
-                <input
-                  type="color"
-                  value={item.color}
-                  onChange={(e) => patch({ color: e.target.value })}
-                />
+                <input dir="ltr" pattern="#[0-9a-fA-F]{6}" value={item.color}
+                  onChange={(e) => patch({ color: e.target.value })} />
               </label>
             </div>
             <div>
               <strong>
                 {w("Try the opening", "গিফট খুলে দেখুন", "جرّب الفتح")}
               </strong>
-              <Sample key={item.id + item.theme} item={item} />
+              <Sample key={item.id + item.theme + item.html?.slice(0,16)} item={item} />
+              {storeZip && <label>{w("Replace ZIP · save to apply","ZIP বদলান · এরপর সেভ করুন","استبدل ZIP ثم احفظ")}
+                <input type="file" accept=".zip" disabled={loading} onChange={async e=>{
+                  const file=e.target.files?.[0];e.target.value="";
+                  if(!file)return;
+                  setLoading(true);warn("");
+                  try{
+                    const {unpack}=await import("@/lib/templateZip");
+                    const meta=await unpack(file,[]);
+                    if(await ask(item.title+" · "+w("Replace ZIP?","ZIP বদলাবেন?","استبدال ZIP؟"))){
+                      const html="zip:"+await storeZip(file);
+                      const versions=[...new Set([...(item.html?.startsWith("zip:")?[item.html]:[]),...(item.versions||[])])].filter(v=>v!==html).slice(0,10);
+                      patch({html,versions,slug:meta.slug,names:meta.names,descriptions:meta.descriptions,category:meta.category,sections:meta.sections,fields:meta.fields,title:meta.title,intro:meta.intro,note:meta.note,color:meta.color});
+                    }
+                  }catch{warn(w("ZIP replacement failed","ZIP বদলানো যায়নি","فشل استبدال ZIP"))}
+                  finally{setLoading(false)}
+                }}/>
+              </label>}
+              {item.versions?.map((v,i)=><button key={v} type="button" className="plain" onClick={()=>replaceArchive(v)}>{w("Restore","ফেরান","استعادة")} {i+1} · {v.slice(4,12)}</button>)}
             </div>
           </div>
-          {hidden.includes(item.theme) ? (
-            <p>
-              {w(
-                "Hidden theme. Choose another animation.",
-                "থিমটি লুকানো আছে। অন্য অ্যানিমেশন বাছুন।",
-                "القالب مخفي. اختر حركة أخرى.",
-              )}
-            </p>
-          ) : (
-            <label className="pattern-live">
-              <input
-                type="checkbox"
-                checked={item.live}
-                onChange={(e) => patch({ live: e.target.checked })}
-              />
-              {w(
-                "Show in collection after saving",
-                "সংরক্ষণের পর সংগ্রহে দেখান",
-                "عرض في المجموعة بعد الحفظ",
-              )}
-            </label>
-          )}
+          <label className="pattern-live">
+            <input type="checkbox" checked={item.live} onChange={(e)=>patch({live:e.target.checked})}/>
+            {w("Live in catalog after saving","সংরক্ষণের পর ক্যাটালগে প্রকাশ্য","منشور في الكتالوج بعد الحفظ")}
+          </label>
           <div className="pattern-actions">
             <button
               type="button"
@@ -495,9 +445,9 @@ export function TemplateBuilder({
             <button
               type="button"
               className="plain"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
+                  await ask(
                     w(
                       "Remove this template?",
                       "টেমপ্লেটটি সরাবেন?",

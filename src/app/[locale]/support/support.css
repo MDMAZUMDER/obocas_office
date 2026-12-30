@@ -207,3 +207,6 @@ body .studio.help-page {
   line-height: 1.6;
   text-wrap: balance;
 }
+
+.channels section:only-child { grid-column: 1/-1; width: 100%; max-width: 404px; justify-self: center; }
+.complaint-link { text-align: center; color: #ad2057; text-decoration: underline; }

@@ -81,30 +81,6 @@ function Dots() {
     </div>
   );
 }
-function Feature({ i, label }: { i: number; label: string }) {
-  const paths = [
-    "M14 2 4 14h7l-1 8 10-12h-7z",
-    "M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 14v4m-6 3h6",
-    "M13 4H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z",
-    "M12 21C8 17 2 13 2 8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3c0 5-6 9-10 13Z",
-  ];
-  return (
-    <li>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      >
-        <path d={paths[i]} />
-      </svg>
-      {label}
-    </li>
-  );
-}
 export function Birthday({ choose }: { choose: (id: number) => void }) {
   const w = useWords(),
     [step, go] = useState(0);
@@ -119,12 +95,14 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
         : config.homeTheme) !== "ribbon",
     hero = config.heroes?.[legacy ? "classic" : "ribbon"] || {},
     lang = useLocale(),
-    id = config.featured,
+    featured = config.templates.find(t=>t.live && t.theme===config.featured && config.payment.prices[t.id]>0),
+    id = featured?.theme ?? config.featured,
     titles = useTitles(),
     story = lines(id, lang),
     look = config.designs[id],
     classic = id === 0 && !look,
     sample = look?.intro || story[1];
+  if(!config.loaded)return <section className="birthday-hero classic-hero" aria-busy="true"/>;
   const text = (key: string) => hero[lang + "-" + key];
   function primary() {
     if (hero.action === "collection") location.hash = "collection";
@@ -142,11 +120,6 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
     "এই যে, প্রিয়!",
     "مرحباً يا جميل!",
   );
-  const labels = w(
-    "Quick to create|Instant QR code|Easy to customize|Personal & meaningful",
-    "ঝটপট তৈরি|সঙ্গে কিউআর কোড|নিজের মতো সাজান|প্রিয়জনের জন্য",
-    "إنشاء سريع|رمز QR فوري|سهل التخصيص|لمسة شخصية",
-  ).split("|");
   return (
     <section
       className={
@@ -154,17 +127,6 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
       }
     >
       <div className="invitation">
-        <div className="tag">
-          <span aria-hidden="true">{legacy ? "☆" : "✦"}</span>
-          {text("tag") ||
-            (legacy
-              ? w(
-                  "Customizable template",
-                  "নিজের মতো সাজানোর থিম",
-                  "قالب قابل للتخصيص",
-                )
-              : w("Made personal", "নিজের মতো করে সাজান", "قالب قابل للتخصيص"))}
-        </div>
         {classic ? (
           <>
             <h1>
@@ -176,39 +138,18 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
                     : w("Wishes", "শুভেচ্ছা", "سعيد"))}
               </em>
             </h1>
-            <p>
-              {text("description") ||
-                (legacy
-                  ? w(
-                      "Make their birthday a little sweeter with a wish, a photo and your song.",
-                      "একটা ছবি, প্রিয় গান আর আপনার নিজের কথায় সাজান জন্মদিনের চমক।",
-                      "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
-                    )
-                  : w(
-                      "Turn your photos and a personal note into a birthday surprise.",
-                      "প্রিয় ছবি আর নিজের কথায় সাজান জন্মদিনের চমক। পাঠিয়ে দিন একটি লিংকে।",
-                      "صورة وأغنية وكلمات منك لمفاجأة ميلاد تظل في الذاكرة.",
-                    ))}{" "}
-              <span>♡</span>
-            </p>
           </>
         ) : (
           <div className="featured-copy" aria-live="polite">
             <h1>
-              {text("title") || titles[id]}
+              {text("title") || (featured?.names?.[lang as "en"|"bn"|"ar"] || titles[id])}
               {text("accent") && <em>{text("accent")}</em>}
             </h1>
-            <p>{text("description") || `“${sample}”`}</p>
           </div>
         )}
-        <ul>
-          {labels.map((label, i) => (
-            <Feature label={text("feature" + i) || label} i={i} key={i} />
-          ))}
-        </ul>
         <button className="make" onClick={primary}>
           ✧　{text("cta") || w("Make it yours", "গিফট তৈরি করুন", "صمّم هديتك")}　
-          <span>→</span>
+          {featured && <bdi> · ৳{config.payment.prices[featured.id]}</bdi>} <span>{lang==="ar"?"←":"→"}</span>
         </button>
       </div>
       <div className="showcase">
@@ -307,7 +248,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
             <small>
               {text("intro" + step) ||
                 [
-                  classic ? intro : titles[id],
+                  classic ? intro : (featured?.names?.[lang as "en"|"bn"|"ar"] || titles[id]),
                   w(
                     "A little note for you",
                     "তোমার জন্য চিঠি",
@@ -336,7 +277,7 @@ export function Birthday({ choose }: { choose: (id: number) => void }) {
               <button onClick={() => (step === 2 ? choose(id) : go(step + 1))}>
                 {text("next" + step) ||
                   [
-                    w("Yayyy Show Me!", "দেখি তো!", "أرني!"),
+                    w("Show me!", "দেখি তো!", "أرني!"),
                     w("Yes!", "হ্যাঁ!", "نعم!"),
                     w("Make mine", "আমিও বানাব", "صمّم هديتي"),
                   ][step]}

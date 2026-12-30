@@ -60,7 +60,7 @@ export default function Catalog({canPrice,
               type="number"
               min={1}
               max={25000}
-              placeholder={String(payment.price)}
+              required={!!custom?.live} placeholder={custom?"৳":String(payment.price)}
               value={payment.prices?.[id] ?? ""}
               onChange={(e) => {
                 const prices = { ...payment.prices };
@@ -200,7 +200,7 @@ export default function Catalog({canPrice,
                   {!g.live || hidden.includes(g.theme)
                     ? w("Hidden", "গোপন", "مخفي")
                     : w("Live", "প্রকাশিত", "منشور")}{" "}
-                  · ৳{payment.prices?.[g.id] ?? payment.price}
+                  · {payment.prices?.[g.id] ? "৳"+payment.prices[g.id] : "—"}
                 </small>
                 <b>{w("Edit", "সম্পাদনা", "تعديل")}</b>
               </button>

@@ -1,6 +1,7 @@
 import { unzipSync, zipSync, strToU8 } from "fflate";
 import DOMPurify from "dompurify";
 import type { Template } from "@/app/[locale]/shop";
+import { normalizePackage, allFields } from "./templateSchema.mjs";
 
 export function example() {
   const html = `<!doctype html><html><head><title>রঙিন চিঠি</title><link rel="stylesheet" href="style.css"></head>
@@ -8,10 +9,17 @@ export function example() {
 <details><summary>চিঠি খুলি</summary><p>{{note}}</p><strong>— {{from}}</strong></details></main><script src="gift.js"></script></body></html>`;
   const css = `body{margin:0;background:radial-gradient(circle,#fff7ea,#ffd4e4);color:#622243;font:18px/1.65 system-ui;text-align:center;display:grid;place-items:center;min-height:100vh}main{padding:22px}img{width:128px;aspect-ratio:1;object-fit:cover;border-radius:50%}div{font:78px Georgia;color:#c22157;animation:beat 1s ease-in-out infinite alternate}summary{cursor:pointer;padding:12px 26px;border-radius:40px;color:white;background:#b92054}p{white-space:pre-wrap}details[open] p{animation:rise .7s}@keyframes beat{to{transform:scale(1.13)}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}`;
   const meta = {
-    title: "রঙিন চিঠি",
-    intro: "তোমার জন্য একটি চিঠি",
-    note: "তোমার প্রতিটি দিন হাসিতে ভরে উঠুক।",
-    color: "#ffadc6",
+    slug: "colorful-letter", category: "letter", color: "#ffadc6",
+    name: {bn:"রঙিন চিঠি",en:"Colorful Letter",ar:"رسالة ملونة"},
+    description: {bn:"ছোট্ট রঙিন চিঠি",en:"A small colorful letter",ar:"رسالة ملونة صغيرة"},
+    intro: "তোমার জন্য একটি চিঠি", note: "তোমার প্রতিটি দিন হাসিতে ভরে উঠুক।",
+    sections: [{id:"letter",title:{bn:"চিঠি",en:"Letter",ar:"الرسالة"},fields:[
+      {key:"to",type:"text",required:true,label:{bn:"যার জন্য",en:"Recipient",ar:"المستلم"}},
+      {key:"from",type:"text",required:true,label:{bn:"আপনার নাম",en:"Your name",ar:"اسمك"}},
+      {key:"message",type:"textarea",label:{bn:"শুরুর লেখা",en:"Opening",ar:"المقدمة"}},
+      {key:"letter",type:"textarea",required:true,label:{bn:"চিঠি",en:"Letter",ar:"الرسالة"}},
+      {key:"photos",type:"photos",maxItems:1,label:{bn:"ছবি",en:"Photo",ar:"الصورة"}},
+    ]}],
   };
   const bytes = zipSync({
     "index.html": strToU8(html),
@@ -72,6 +80,8 @@ export async function unpack(
   const meta = zip[root + "template.json"]
     ? JSON.parse(read(root + "template.json"))
     : {};
+  const pkg=normalizePackage(meta, meta.title||file.name.slice(0,-4));
+  const fields=allFields(pkg.sections);
   function resolve(file: string, base = root) {
     const url = new URL(
       /^\/(?!\/)/.test(file) ? "/" + root + file.slice(1) : file,
@@ -152,7 +162,7 @@ export async function unpack(
       n.setAttribute("src", image(src));
     });
   const title =
-    meta.title ||
+    pkg.names.bn || meta.title ||
     doc.querySelector("title")?.textContent?.trim() ||
     file.name.slice(0, -4);
   doc.querySelectorAll("title,meta").forEach((n) => n.remove());
@@ -238,7 +248,7 @@ export async function unpack(
     hidden.includes(theme)
   )
     throw Error();
-  if (save && (interactive || new TextEncoder().encode(html).length > 350000))
+  if (save && (fields || interactive || new TextEncoder().encode(html).length > 350000))
     html = "zip:" + (await save(file));
   return {
     id: "t" + crypto.randomUUID().replaceAll("-", "").slice(0, 16),
@@ -247,8 +257,9 @@ export async function unpack(
     intro: meta.intro ?? "",
     note: meta.note ?? "",
     color: meta.color ?? "#ef719d",
-    html,
-    live: true,
+    html, fields, slug:pkg.slug, names:pkg.names, descriptions:pkg.descriptions,
+    category:pkg.category, sections:pkg.sections,
+    live: false,
   };
 }
 

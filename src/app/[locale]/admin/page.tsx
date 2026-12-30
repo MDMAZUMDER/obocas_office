@@ -1,4 +1,6 @@
 "use client";
+import { useFeedback } from "../feedback";
+import {ask} from "../ask";
 import HeroEditor from "./hero-editor";
 import SlipPanel from "./slips";
 import "./panel.css";
@@ -66,9 +68,9 @@ export default function Admin() {
     [config, set] = useState(defaults),
     [counts, count] = useState<Record<string, number>>({}),
     [box, inbox] = useState<Shelf>({ gifts: [] }),
-    [status, say] = useState(""),
+    [feedback, say, confirmSave] = useFeedback(),
     [busy, wait] = useState(false),
-    [tab, select] = useState(0),
+    [tab, select] = useState(-2),
     [dirty, mark] = useState(false);
   const [sessions, list] = useState<
     { id: string; name: string; expires: number }[]
@@ -133,6 +135,17 @@ export default function Admin() {
     w("Digital gifts", "ডিজিটাল গিফট", "الهدايا الرقمية"),
     w("Admin team","অ্যাডমিন টিম","فريق الإدارة"),
   ];
+  const dashboard=w("Dashboard","ড্যাশবোর্ড","لوحة التحكم");
+  const groups=[
+    {label:dashboard, ids:role==="super"?[-2]:[],icon:1},
+    {label:tabs[7],ids:[7,9],icon:9},
+    {label:w("Orders & payments","অর্ডার ও পেমেন্ট","الطلبات والمدفوعات"),ids:[8],icon:8},
+    {label:tabs[6],ids:[6,3],icon:6},
+    {label:w("Home & content","হোমপেজ ও কনটেন্ট","الرئيسية والمحتوى"),ids:[1,5],icon:0},
+    {label:w("Settings","সেটিংস","الإعدادات"),ids:[0,2,4,10],icon:10},
+  ].map(g=>({...g,ids:g.ids.filter(i=>can(i)&&(i!==10||role==="super"))})).filter(g=>g.ids.length);
+  const active=groups.find(g=>g.ids.includes(tab));
+  function navigate(i:number){select(i);say("");window.scrollTo(0,0)}
   const stats: Record<string, string> = {
     members: w("Accounts", "অ্যাকাউন্ট", "الحسابات"),
     saved: w("Bookmarks", "সেভ করা", "المحفوظات"),
@@ -169,7 +182,7 @@ export default function Admin() {
     count({});
     set(defaults);
     mark(false);
-    select(0);
+    select(-2);
     say("");
   }
   useEffect(() => {
@@ -227,7 +240,7 @@ export default function Admin() {
       }
       refresh((n) => n + 1);
       unlock(secret);
-      if (action !== "overview") say(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
+      if (action !== "overview") confirmSave(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
       return true;
     } catch(e) {
       say(e instanceof Error&&e.message==="429"?w("Too many attempts. Wait before retrying.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।","محاولات كثيرة، انتظر قليلاً."):failed);
@@ -264,9 +277,8 @@ export default function Admin() {
           dir="auto"
           type={id === "email" ? "email" : "text"}
           maxLength={id.startsWith("about") ? 500 : 160}
-          required={id === "email" || id === "phone"}
           pattern={id === "phone" ? "[0-9]{8,15}" : undefined}
-          value={config[id]}
+          value={config[id] ?? ""}
           onChange={(e) => edit({ [id]: e.target.value })}
         />
       </label>
@@ -292,10 +304,10 @@ export default function Admin() {
               <button
                 disabled={busy}
                 className="plain"
-                onClick={() => {
+                onClick={async () => {
                   if (
                     !dirty ||
-                    confirm(
+                    await ask(
                       w(
                         "Discard edits?",
                         "পরিবর্তন বাদ দেবেন?",
@@ -358,6 +370,20 @@ export default function Admin() {
           </form>
         ) : (
           <>
+            <div className="panel-body">
+              <nav className="sections" aria-label={w("Management","পরিচালনা","الإدارة")}>
+                {groups.map(g=><button key={g.icon} className="plain" disabled={busy}
+                  aria-pressed={active===g} onClick={()=>navigate(active===g?tab:g.ids[0])}>
+                  <Icon index={g.icon}/>{g.label}
+                </button>)}
+              </nav>
+              <div className="panel-content">
+                <h2>{active?.label??w("No tasks assigned","এখনও কোনো কাজ দেওয়া হয়নি","لم يتم تعيين مهام")}</h2>
+                {active && active.ids.length>1 && <div className="subnav">
+                  {active.ids.map(i=><button className="plain" key={i} disabled={busy}
+                    aria-pressed={tab===i} onClick={()=>navigate(i)}>{tabs[i]}</button>)}
+                </div>}
+                {tab===-2 && <>
             <div className="summary">
               {Object.entries(counts).map(([k, n]) => (
                 <div key={k}>
@@ -378,28 +404,33 @@ export default function Admin() {
                 </div>
               ))}
             </div>
-            <div className="panel-body">
-              {" "}
-              <div className="sections">
-                {tabs.map((label, i) => can(i) && (
-                  <button
-                    className="plain"
-                    key={i}
-                    aria-pressed={tab === i}
-                    disabled={busy}
-                    onClick={() => {
-                      select(i);
-                      say("");
-                    }}
-                  >
-                    <Icon index={i} />
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="panel-content">
-                <h2>{tab<0?w("No tasks assigned","এখনও কোনো কাজ দেওয়া হয়নি","لم يتم تعيين مهام"):tabs[tab]}</h2>
-                {tab===8 && role==="super" && <SlipPanel secret={key} pending={pending} clear={()=>setPending(null)}/> }
+                  <h3>{w("Quick actions","দ্রুত কাজ","إجراءات سريعة")}</h3>
+                  <div className="shortcuts">
+                    {[[7,w("Manage templates","টেমপ্লেট পরিচালনা","إدارة القوالب")],
+                      [8,w("Check payments","পেমেন্ট দেখুন","مراجعة المدفوعات")],
+                      [3,w("Moderate reviews","রিভিউ যাচাই","مراجعة التقييمات")],
+                      [1,w("Edit homepage","হোমপেজ সম্পাদনা","تعديل الرئيسية")]].map(([i,label])=>
+                      <button key={i} className="plain" disabled={busy} onClick={()=>navigate(Number(i))}>
+                        <Icon index={Number(i)}/>{label}<span>{lang==="ar"?"←":"→"}</span>
+                      </button>)}
+                  </div>
+                </>}
+                {tab===0&&role==="super"&&<button type="button" className="plain" onClick={async()=>{
+                  try{
+                    const files:Record<string,string>={};
+                    for(const t of config.templates)for(const ref of [t.html,...(t.versions||[])]){
+                      if(!ref?.startsWith("zip:")||files[ref])continue;
+                      const res=await fetch("/api/shop?archive="+ref.slice(4));
+                      const data=await res.json();
+                      if(!res.ok||!data.zip)throw Error();
+                      files[ref]=data.zip;
+                    }
+                    const a=document.createElement("a");
+                    a.href=URL.createObjectURL(new Blob([JSON.stringify({settings:config,files})],{type:"application/json"}));
+                    a.download="obocas-settings-"+config.version+".json";a.click();
+                    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+                  }catch{say(w("Export failed","এক্সপোর্ট ব্যর্থ","تعذر التصدير"))}
+                }}>{w("Export settings & templates · keep private","সেটিংস ও টেমপ্লেট ডাউনলোড · গোপন রাখুন","تصدير الإعدادات والقوالب · احفظ الملف بسرية")}</button>}
                 {tab === 2 && (
                   <Business
                     secret={key}
@@ -409,15 +440,21 @@ export default function Admin() {
                   />
                 )}
                 {tab<0 || (tab===2 && role!=="super") ? null : tab < 3 || tab === 5 || tab === 7 || tab === 8 || tab === 9 ? (
-                  <form
+                  <><form
                     onSubmit={(e) => {
                       e.preventDefault();
                       manage(key, "save");
                     }}
                   >
                     <fieldset className="sheet" disabled={busy}>
-                      {can(7) && [0,7,9].includes(tab) && (
+                      {can(7) && tab===7 && (
                         <TemplateBuilder
+                          prices={config.payment.prices}
+                          setPrice={can(13)?(id,value)=>{
+                            const prices={...config.payment.prices};
+                            if(value)prices[id]=value;else delete prices[id];
+                            edit({payment:{...config.payment,prices}});
+                          }:undefined}
                           uploadOnly={tab!==7}
                           storeZip={async file=>{
                             const {encode}=await import("@/lib/templateZip");
@@ -564,21 +601,31 @@ export default function Admin() {
                             )}
                             {field(
                               "address",
-                              w("Address", "ঠিকানা", "العنوان"),
+                              "ঠিকানা · বাংলা",
                             )}
                             {field(
                               "registration",
                               w(
-                                "Trade licence / DBID",
-                                "ট্রেড লাইসেন্স / DBID",
-                                "الرخصة / DBID",
+                                "Trade licence",
+                                "ট্রেড লাইসেন্স",
+                                "الرخصة",
                               ),
                             )}
                             {field(
                               "email",
                               w("Support email", "সাপোর্ট ইমেইল", "بريد الدعم"),
                             )}
-                            {field("phone", "WhatsApp")}
+                            {field("addressEn","Address · English")}
+                            {field("addressAr","العنوان · العربية")}
+                            {field("telephone",w("Phone","ফোন","الهاتف"))}
+                            {field("phone",w("WhatsApp · country code, digits only","হোয়াটসঅ্যাপ · দেশ কোডসহ শুধু সংখ্যা","واتساب · أرقام مع رمز الدولة"))}
+                            {field("dbid","DBID / UBID")}
+                            {field("tin","TIN")}
+                            {field("vat","VAT / BIN")}
+                            {field("facebook","Facebook · https://www.facebook.com/…")}
+                            {field("instagram","Instagram · https://www.instagram.com/…")}
+                            {field("youtube","YouTube · https://www.youtube.com/…")}
+                            {field("tiktok","TikTok · https://www.tiktok.com/…")}
                           </div>
                           <label>
                             <input
@@ -599,9 +646,11 @@ export default function Admin() {
                           {field("aboutEn", "English")}
                           {field("aboutAr", "العربية")}
                           {translations(true)}
+                          <label>{w("Homepage SEO description","হোমপেজের SEO বিবরণ","وصف الصفحة الرئيسية لمحركات البحث")} · {language}
+                          <textarea maxLength={160} value={config.copy[language+"-seo"]||""} onChange={e=>edit({copy:{...config.copy,[language+"-seo"]:e.target.value}})}/></label>
                         </>
                       )}
-                      <button hidden={tab===8 && role!=="super"}
+                      <button hidden={tab===8 && (role!=="super" || !dirty)}
                         disabled={
                           !dirty ||
                           config.templates.some((t) => !t.title.trim())
@@ -617,6 +666,8 @@ export default function Admin() {
                       </button>
                     </fieldset>
                   </form>
+                {tab===8 && role==="super" && <SlipPanel secret={key} pending={pending} clear={()=>setPending(null)}/> }
+                </>
                 ) : tab === 6 ? (
                   <Customers controlAllowed={can(11)} secret={key} revision={revision} finance={role==="super"} />
                 ) : tab===10 && role==="super" ? (
@@ -636,8 +687,8 @@ export default function Admin() {
                         <button
                           className="plain"
                           disabled={busy}
-                          onClick={() =>
-                            confirm(
+                          onClick={async () =>
+                            await ask(
                               w(
                                 "End this session?",
                                 "এই সেশন বন্ধ করবেন?",
@@ -676,8 +727,8 @@ export default function Admin() {
                         <button
                           disabled={busy}
                           className="plain"
-                          onClick={() =>
-                            confirm(
+                          onClick={async () =>
+                            await ask(
                               w(
                                 "Remove review?",
                                 "রিভিউ সরাবেন?",
@@ -701,7 +752,7 @@ export default function Admin() {
             </div>
           </>
         )}
-        <p role="status">{busy ? "…" : status}</p>
+        {busy ? <span role="status">…</span> : feedback}
       </div>
     </div>
   );

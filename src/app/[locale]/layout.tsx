@@ -49,7 +49,28 @@ export default async function LocaleLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(/^#(?:[kgn][a-zA-Z0-9_-]{22}$|[vp]1[.])/.test(location.hash))document.documentElement.setAttribute("data-gift-link","")`,
+            __html: `if(/^#(?:[kgn][a-zA-Z0-9_-]{22}$|[vp]1[.])/.test(location.hash))document.documentElement.setAttribute("data-gift-link","")
+if(/^\\/(bn|en|ar)(\\/(templates|edit|detail)(\\/[a-z0-9-]+)?)?\\/?$/.test(location.pathname)&&!location.search){
+ window.shopRequest=fetch("/api/shop",{cache:"no-store"}).catch(()=>null);
+}
+if("serviceWorker" in navigator){
+ const sw=navigator.serviceWorker;
+ let controlled=!!sw.controller,reloading=false;
+ sw.addEventListener("controllerchange",()=>{
+   if(!sw.controller||reloading)return;
+   if(!controlled){controlled=true;return}
+   reloading=true;
+   location.reload()
+ });
+ window.addEventListener("load",()=>sw.register("/sw.js",{updateViaCache:"none"}).then(reg=>{
+ reg.update().catch(()=>{});
+ return sw.ready
+ }).then(r=>{
+ if(!window.shopRequest)return;
+ const c=navigator.connection;
+ if(!c?.saveData&&!/2g/.test(c?.effectiveType))r.active?.postMessage(location.pathname.split("/")[1])
+ }).catch(()=>{}),{once:true})
+}`,
           }}
         />
       </head>

@@ -6,7 +6,7 @@ if (createHash("sha256").update(apk).digest("hex") !==
   throw Error("Unexpected receiver APK. Verify the new build before publishing.");
 const importer = readFileSync("sms-import/ObocasSMSImport.apk");
 if(createHash("sha256").update(importer).digest("hex")!=="54ce41c459486e0d95a82b085286337ec84d66b26fd108f85358ec3234687f6c")throw Error("Check SMS Import APK");
-const assets = { importer:importer.toString("base64"), receiverApk: apk.toString("base64") },
+const assets = { "/obocas-gift-v1.jpg":readFileSync("public/obocas-gift-v1.jpg").toString("base64"), importer:importer.toString("base64"), receiverApk: apk.toString("base64") },
   tags = {};
 for (const path of readdirSync("out", { recursive: true })) {
   if (/\.woff2?$/.test(path))
@@ -21,7 +21,13 @@ mkdirSync("dist/server", { recursive: true });
 for (const folder of [".openai", "drizzle"])
   cpSync(folder, "dist/" + folder, { recursive: true });
 const { build } = await import("esbuild");
+const sw = readFileSync("worker/sw.js","utf8");
+const version = createHash("sha256").update(JSON.stringify(tags)).update(sw).digest("hex").slice(0,16);
+assets["/sw.js"] = (await import("esbuild")).transformSync(sw,{
+  define:{BUILD:JSON.stringify(version)}, minify:true
+}).code;
 await build({
+  minify: true,
   entryPoints: ["worker/index.mjs"],
   outfile: "dist/server/index.js",
   bundle: true,
@@ -30,7 +36,7 @@ await build({
   target: "es2022",
   banner: {
     js:
-      "const assets=" +
+      "const shellVersion="+JSON.stringify(version)+", assets=" +
       JSON.stringify(assets) +
       ", tags=" +
       JSON.stringify(tags) +

@@ -22,6 +22,7 @@ function setup(t) {
     "0010_payment_item",
     "0011_abuse_limits",
     "0018_selected_slips",
+    "0019_heart_tree",
   ])
     db.exec(readFileSync("drizzle/" + f + ".sql", "utf8"));
   const staff = secret(),
@@ -120,6 +121,9 @@ test("admin requires both session and staff access, settings validate and confli
     { templates: [{ ...preset, color: "url(example)" }] },
     { templates: [{ ...preset, theme: 21 }] },
     { hidden: [5] },
+    { facebook:"https://facebook.com.example.org/demo" },
+    { instagram:"javascript:alert(1)" },
+    { telephone:"call" },
     { phone: "tel:1" },
     { email: "broken" },
     { copy: { bad: "x" } },
@@ -130,14 +134,19 @@ test("admin requires both session and staff access, settings validate and confli
       (await call("/api/shop", { ...value, ...change })).status,
       400,
     );
+  assert.equal((await call("/api/shop", value)).status,400,"public template requires an explicit price");
+  value.payment={enabled:true,price:600,bkash:"01700000000",nagad:"",prices:{[preset.id]:299}};
+  Object.assign(value,{telephone:"+8801700000000",addressEn:"Sample",phone:"",youtube:"https://www.youtube.com/@demo"});
   const saved = await (await call("/api/shop", value)).json();
+  assert.equal(saved.settings.youtube,value.youtube);
+  assert.equal(saved.settings.phone,"");
   assert.equal(saved.settings.version, 1);
   assert.equal(saved.sessions.length, 1);
   assert.equal(saved.sessions[0].id, hash(other));
   assert.equal((await call("/api/shop", value)).status, 409);
   const data = await (await call("/api/shop", undefined, "", secret())).json();
   assert.equal(data.homeTheme, "ribbon");
-  assert.deepEqual(data.templates, [preset]);
+  assert.deepEqual(data.templates, [{...preset,slug:preset.id,category:"gift"}]);
   assert.equal(data.copy["bn-theme-2"], "ফুল");
   assert(!data.sessions && !data.stats);
   assert.equal((await call("/api/cards/" + secret(), {})).status, 503);
@@ -334,6 +343,18 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     );
   };
   for (const provider of ["bkash", "nagad"]) {
+    const testCredit = {
+      provider, sender: "01900000000", tx: "TEST1234", amount: 1,
+      direction: "credit", received: Math.floor(Date.now() / 1000),
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      assert.deepEqual(await (await report(testCredit)).json(), { accepted: true, matched: false });
+    }
+    assert.equal((await report({ ...testCredit, amount: 2 })).status, 409);
+    const unmatched = await (await call("/api/shop", {
+      action: "payments", provider, query: testCredit.tx, match: "unmatched",
+    })).json();
+    assert.deepEqual(unmatched.receipts.map(r => [r.tx, r.amount]), [[testCredit.tx, 1]]);
     // Simulate separate checkout windows for the two full abuse scenarios.
     db.exec("UPDATE abuse_limits SET expires=0");
     const item = provider === "bkash" ? "1" : "2",
@@ -385,9 +406,13 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
     }
     assert.equal((await (await report({provider,direction:"check"})).json()).active,true);
     if (provider === "nagad") await wallet(claim);
+    for (const days of [181,2191,2193]) {
+      db.prepare("INSERT INTO payment_receipts VALUES(?,?,?,?,?,?)")
+        .run(provider,"OLD"+days,sender,payment[provider],amount,order.created-days*86400);
+    }
     delete credit.receiver;
-    assert.equal((await report(credit)).status, 200);
-    assert.equal((await report(credit)).status, 200);
+    assert.deepEqual(await (await report(credit)).json(), { accepted: true, matched: provider === "nagad" });
+    assert.deepEqual(await (await report(credit)).json(), { accepted: true, matched: provider === "nagad" });
     assert.ok(
       (await wallet(provider === "nagad" ? { action: "status", item } : claim))
         .order.paid,
@@ -401,6 +426,13 @@ test("wallet credits match provider, time, receiver, sender, amount and TrxID on
       .prepare("SELECT owner FROM payment_orders WHERE id=?")
       .get(order.id).owner;
     const history=await (await call("/api/shop",{action:"payments",ref:owner.slice(0,12)})).json();
+    assert.deepEqual(history.receipts,[]);
+    const older=await (await call("/api/shop",{action:"payments",provider,query:"old",match:"unmatched"})).json();
+    assert.deepEqual(older.receipts.map(r=>r.tx),["OLD181","OLD2191"]);
+    const ledger=await (await call("/api/shop",{action:"payments",query:credit.sender,provider,match:"matched"})).json();
+    assert.ok(ledger.receipts.some(r=>r.orderId===order.id && r.matched && r.tx===credit.tx && r.received===credit.received));
+    assert.ok(ledger.rows.some(r=>r.id===order.id));
+    assert.ok(ledger.totals.today>=order.amount);
     assert.ok(history.rows.some(r=>r.id===order.id&&r.paid));
     assert.ok(history.rows.every(r=>r.ref===owner.slice(0,12)));
     const use = (who, sku = item) =>
@@ -627,3 +659,35 @@ for (const provider of ["bkash", "nagad"]) {
     assert.equal(rows[0].source,"app");
   });
 }
+
+test("coupon is private, server priced, time bounded and never zero",async t=>{
+ const {call,db}=setup(t);
+ const item="t1234567890abcdef";
+ const payment={enabled:true,bkash:"01700000000",nagad:"",price:600,prices:{[item]:299}};
+ const save=(discount,until=2e9)=>db.prepare("INSERT OR REPLACE INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment:{...payment,coupon:{code:"TEST",discount,until}},hidden:[],templates:[{id:item,theme:1,live:true}]}));
+ const start=coupon=>call("/api/payments",{action:"start",provider:"bkash",item,coupon,amount:1});
+ save(50);
+ assert.equal((await (await call("/api/shop")).json()).payment.coupon,undefined);
+ assert.equal((await start("BAD")).status,400);
+ const {order}=await (await start("TEST")).json();
+ assert.equal(order.amount,249);
+ assert.equal((await (await call("/api/payments",{action:"status",item,id:order.id})).json()).order.amount,249);
+ save(299);
+ assert.equal((await start("TEST")).status,400);
+ save(50,1);
+ assert.equal((await start("TEST")).status,400);
+});
+
+test("Owner outgoing SMS appears once as an unmatched merchant payment", async t => {
+  const {call,db}=setup(t);
+  const migration=readFileSync("drizzle/0024_owner_sms.sql","utf8");
+  db.exec(migration);
+  assert.equal(db.prepare("SELECT receiver FROM payment_receipts").get().receiver,"");
+  db.exec("DELETE FROM payment_receipts");
+  db.prepare("INSERT INTO shop_settings VALUES(1,1,?)").run(JSON.stringify({payment:{bkash:"01700000000"}}));
+  db.exec(migration);
+  db.exec(migration);
+  const {receipts}=await (await call("/api/shop",{action:"payments",match:"unmatched"})).json();
+  assert.deepEqual(receipts.map(r=>[r.provider,r.tx,r.sender,r.receiver,r.amount,r.received,r.matched,r.orderId]),
+    [["bkash","DIQ5WPNRTJ","LINK 3 TECHNOLOGIES","01700000000",30,1790436852,0,null]]);
+});

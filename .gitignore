@@ -54,3 +54,4 @@ wrangler.production.json
 *.keystore
 *.jks
 !.env.cloudflare.example
+/sms-preview.png

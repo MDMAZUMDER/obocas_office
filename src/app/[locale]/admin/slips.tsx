@@ -1,3 +1,4 @@
+import {ask} from "../ask";
 import {useState,useEffect} from "react";
 import {useCopy} from "../shop";
 
@@ -33,8 +34,8 @@ export default function SlipPanel({secret,pending,clear}:{secret:string,pending:
  <input required maxLength={40} value={label} onChange={e=>name(e.target.value)} placeholder={w("Sender name or number","প্রেরকের নাম বা নম্বর","اسم المرسل أو رقمه")}/>
  <button>{w("Add","যোগ করুন","إضافة")}</button></form>
  {data.senders.map(s=><div key={s.id}><strong>{s.provider} · {s.label}</strong>
- <button onClick={()=>request("toggle",{id:s.id})}>{s.active?w("Disable","বন্ধ করুন","تعطيل"):w("Enable","চালু করুন","تفعيل")}</button>
- <button onClick={()=>{if(confirm(s.label+" · "+w("Remove?","মুছবেন?","حذف؟")))void request("remove",{id:s.id})}}>{w("Remove","মুছুন","حذف")}</button></div>)}
+ <button onClick={() =>request("toggle",{id:s.id})}>{s.active?w("Disable","বন্ধ করুন","تعطيل"):w("Enable","চালু করুন","تفعيل")}</button>
+ <button onClick={async () =>{if(await ask(s.label+" · "+w("Remove?","মুছবেন?","حذف؟")))void request("remove",{id:s.id})}}>{w("Remove","মুছুন","حذف")}</button></div>)}
  {pending && <article><b>{pending[0]} · ৳{pending[1]}</b><p>{pending[2].replace("T"," ")} · Dhaka</p>
  <form onSubmit={e=>{e.preventDefault();void request("import",{id:String(new FormData(e.currentTarget).get("sender")),tx:pending[0],amount:Number(pending[1]),occurred:Date.parse(pending[2]+"+06:00")/1000})}}>
  <select required name="sender" defaultValue=""><option value="">{w("Choose sender","প্রেরক বাছুন","اختر المرسل")}</option>
@@ -44,6 +45,6 @@ export default function SlipPanel({secret,pending,clear}:{secret:string,pending:
  <p>{w("Matches do not authorize payments.","তথ্য মিললেও পেমেন্ট অনুমোদিত হবে না।","التطابق لا يؤكد الدفع.")}</p>
  {data.rows.map(r=><article key={r.provider+r.tx}><b>{r.tx} · ৳{r.amount}</b><p>{r.provider} · {r.label} · {date(r.occurred)} Dhaka</p>
  <strong>{r.used?w("Already paid","আগেই পরিশোধিত","مدفوع"):r.matches===1?w("Match · review","মিলেছে · যাচাই করুন","مطابق · راجع"):r.matches?w("Multiple claims","একাধিক দাবি","عدة طلبات"):w("No match","মেলেনি","غير مطابق")}</strong></article>)}
- <div>{page>0&&<button onClick={()=>request("list",{},page-1)}>←</button>}<button onClick={()=>request("list",{},page)}>{w("Refresh","রিফ্রেশ","تحديث")}</button>{data.more&&<button onClick={()=>request("list",{},page+1)}>→</button>}</div>
+ <div>{page>0&&<button onClick={() =>request("list",{},page-1)}>←</button>}<button onClick={() =>request("list",{},page)}>{w("Refresh","রিফ্রেশ","تحديث")}</button>{data.more&&<button onClick={() =>request("list",{},page+1)}>→</button>}</div>
  </fieldset></details>
 }

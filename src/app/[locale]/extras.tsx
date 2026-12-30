@@ -81,7 +81,7 @@ export function Library({ select }: { select: (n: number) => void }) {
           <input
             className="search"
             type="search"
-            placeholder={w("Search themes", "থিম খুঁজুন", "ابحث في القوالب")}
+            aria-label={w("Search gifts","গিফট খুঁজুন","ابحث عن هدية")} placeholder={w("Search gifts", "থিম খুঁজুন", "ابحث في القوالب")}
             value={query}
             onChange={(e) => {
               expand(true);
@@ -113,7 +113,7 @@ export function Library({ select }: { select: (n: number) => void }) {
           </div>
           <div className="little-help">
             {" "}
-            <details>
+            {links.length > 0 && <details>
               <summary>
                 {w(
                   "My gifts on this device",
@@ -143,7 +143,7 @@ export function Library({ select }: { select: (n: number) => void }) {
                   </button>
                 </div>
               ))}
-            </details>
+            </details>}
             <details>
               <summary>
                 {w("Gift ideas & help", "আইডিয়া ও সহায়তা", "أفكار ومساعدة")}
@@ -369,12 +369,14 @@ function data(file: File): Promise<string> {
   });
 }
 export function Editor({
+  tailored,
   card,
   set,
   busy,
 }: {
   card: Card;
   set: (c: Card) => void;
+  tailored?:boolean;
   busy: (b: boolean) => void;
 }) {
   const w = useWords(),
@@ -384,7 +386,7 @@ export function Editor({
     fail("");
     busy(true);
     try {
-      if (files.length > 6 || files.reduce((a, b) => a + b.size, 0) > 6000000)
+      if (files.length > (tailored?4:6) || files.reduce((a, b) => a + b.size, 0) > 6000000)
         throw Error();
       const types = {
         photos: ["image/jpeg", "image/png", "image/webp"],
@@ -412,15 +414,15 @@ export function Editor({
     <>
       <details className="extras">
         <summary>
-          {w("Photos, music & video", "ছবি, গান ও ভিডিও", "صور وموسيقى وفيديو")}{" "}
+          {tailored?w("Photo album · up to 4","ছবির অ্যালবাম · সর্বোচ্চ ৪","ألبوم · حتى ٤ صور"):w("Photos, music & video", "ছবি, গান ও ভিডিও", "صور وموسيقى وفيديو")}{" "}
           · 6 MB
         </summary>
-        {(["photos", "song", "movie"] as const).map((key, i) => (
+        {(["photos", "song", "movie"] as const).slice(0,tailored?1:3).map((key, i) => (
           <div key={key}>
             <label>
               {
                 [
-                  w("Photos × 6", "ছবি × ৬", "٦ صور"),
+                  tailored?"JPEG · PNG · WebP":w("Photos × 6", "ছবি × ৬", "٦ صور"),
                   "MP3 · WAV · OGG · M4A",
                   "MP4 · WebM",
                 ][i]
@@ -470,7 +472,7 @@ export function Editor({
         ))}
         {error && <p role="alert">{error}</p>}
       </details>
-      <details className="extras">
+      <details hidden={tailored} className="extras">
         <summary>
           {w(
             "Font, date, timeline & six notes",
@@ -575,7 +577,7 @@ export function Story({ card }: { card: Card }) {
         <div className="wall">
           {card.photos.map((src, i) => (
             <button className="plain" key={i} onClick={() => pick(i)}>
-              <img src={src} alt={card.captions?.[i] || String(i + 1)} />
+              <img decoding="async" loading="lazy" src={src} alt={card.captions?.[i] || String(i + 1)} />
               {card.captions?.[i]}
             </button>
           ))}
@@ -757,108 +759,42 @@ function GiftBackdrop({ id }: { id: number }) {
 export function PinkLibrary({
   select,
 }: {
-  select: (n: number, template?: Template) => void;
+  select?: (n: number, template?: Template) => void;
 }) {
   const store = useShop();
-  const w = useWords(),
-    titles = useTitles();
-  const looks = useShop().designs;
-  const locale = useLocale();
-  const [group, filter] = useState(0),
-    [demo, show] = useState(-1),
-    [links, keep] = useState<string[]>([]);
-  useEffect(() => {
-    if (new URLSearchParams(location.search).get("preview") === "moon") show(0);
-    if (new URLSearchParams(location.search).get("preview") === "birthday2") show(1);
+  const w=useWords(), locale=useLocale();
+  const [links,keep]=useState<string[]>([]);
+  useEffect(()=>{
     try {
       keep(historyLinks());
     } catch {}
   }, []);
   const [query, search] = useState("");
-  const groups = [
-    titles.map((_, i) => i),
-    ...Array.from({ length: 7 }, (_, n) => [n * 3, n * 3 + 1, n * 3 + 2]),
-  ];
-  const presets = store.templates.filter(
-    (t) =>
-      groups[group].includes(t.theme) &&
-      t.title.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const visible = groups[group].filter((i) => !store.hidden.includes(i));
-  const matches = visible.filter((i) =>
-    titles[i].toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const rail = useRef<HTMLDivElement>(null);
-  const [expanded, expand] = useState(false);
-  const [edges, track] = useState({ start: true, end: false });
-  function measure() {
-    const el = rail.current;
-    if (!el) return;
-    const left = Math.abs(el.scrollLeft);
-    track({
-      start: left < 2,
-      end: left + el.clientWidth >= el.scrollWidth - 2,
-    });
-  }
-  useEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    el.scrollLeft = 0;
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [query, group, expanded, matches.length]);
-  function move(direction: number) {
-    const el = rail.current;
-    if (!el) return;
-    const width = el.firstElementChild?.getBoundingClientRect().width ?? 0;
-    el.scrollBy({
-      left:
-        (width + parseFloat(getComputedStyle(el).columnGap)) *
-        direction *
-        (getComputedStyle(el).direction === "rtl" ? -1 : 1),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-  }
+  const [category,setCategory]=useState("");
+  const live=store.templates.filter(t=>t.live && store.payment.prices?.[t.id]>0);
+  const categoryName=(c:string)=>c==="anniversary"?w("Anniversary","বিবাহবার্ষিকী","ذكرى الزواج"):c;
+  const categories=[...new Set(live.map(t=>t.category||"gift"))];
+  const presets=live.filter(t=>(!category||(t.category||"gift")===category)&&
+    [...Object.values(t.names||{}),t.title,t.category,categoryName(t.category||"gift")].join(" ").toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
   return (
-    <section className="library" id="collection">
+    <section className={select?"library featured-library":"library all-library"} id="collection">
       <div className="catalog-heading">
         <div>
           <small>{w("The collection", "থিমের সংগ্রহ", "المجموعة")}</small>
-          <h2>{w("Find their gift", "কার জন্য কী উপহার?", "اختر هديتهم")}</h2>
+          <h2>{select?w("Featured gifts","নির্বাচিত গিফট","هدايا مختارة"):w("All templates","সব টেমপ্লেট","كل القوالب")}</h2>
         </div>
-        <input
+        {select?<a className="tpl-btn primary" href={`/${locale}/templates/`}>{w("Browse all","সব দেখুন","عرض الكل")} →</a>:live.length>0 && <input
           className="search"
           type="search"
-          placeholder={w("Search themes", "থিম খুঁজুন", "ابحث في القوالب")}
+          aria-label={w("Search gifts","গিফট খুঁজুন","ابحث عن هدية")} placeholder={w("Search gifts", "থিম খুঁজুন", "ابحث في القوالب")}
           value={query}
           onChange={(e) => {
             search(e.target.value);
-            filter(0);
+
           }}
-        />
+        />}
       </div>
-      <div className="collection-nav">
-        <div className="filters">
-          {w(
-            "All|Birthday|Love|Anniversary|Friends|Family|Achievement|Creators",
-            "সব|জন্মদিন|ভালোবাসা|বার্ষিকী|বন্ধুত্ব|পরিবার|সাফল্য|সোশ্যাল মিডিয়া",
-            "الكل|ميلاد|حب|ذكرى|أصدقاء|عائلة|نجاح|صناع المحتوى",
-          )
-            .split("|")
-            .map((x, i) => (
-              <button
-                key={i}
-                aria-pressed={i === group}
-                onClick={() => filter(i)}
-              >
-                {x}
-              </button>
-            ))}
-        </div>
+      {links.length > 0 && <div className="collection-nav">
         <div className="little-help">
           {" "}
           <details>
@@ -889,194 +825,19 @@ export function PinkLibrary({
               </div>
             ))}
           </details>
-          <details>
-            <summary>
-              {w("Gift ideas & help", "আইডিয়া ও সহায়তা", "أفكار ومساعدة")}
-            </summary>
-            <p>
-              {w(
-                "Choose a theme. Add photos and a song, then share the link or print the QR. Try a timeline for anniversaries and six folded notes for someone far away. Anyone with an unlocked link can read it. Save the password separately.",
-                "থিম বেছে ছবি ও গান যোগ করুন। লিংক পাঠান বা কিউআর প্রিন্ট করুন। বর্ষপূর্তিতে টাইমলাইন আর দূরের প্রিয়জনের জন্য ছয়টি চিরকুট দিন। পাসওয়ার্ড না থাকলে লিংক পেলেই পড়া যাবে। পাসওয়ার্ড আলাদা করে রাখুন।",
-                "اختر قالباً وأضف الصور والموسيقى ثم شارك الرابط أو اطبع الرمز. جرّب الخط الزمني للذكرى وست رسائل لمن تشتاق إليه. أي شخص لديه الرابط المفتوح يستطيع قراءته. احفظ كلمة المرور منفصلة.",
-              )}
-            </p>
-          </details>
         </div>
-      </div>
+      </div>}
+      {categories.length>1&&<div className="tpl-categories" role="group">
+        <button type="button" className="plain" aria-pressed={!category} onClick={()=>setCategory("")}>{w("All","সব","الكل")}</button>
+        {categories.map(c=><button key={c} type="button" className="plain" aria-pressed={category===c} onClick={()=>setCategory(c)}>{categoryName(c)}</button>)}
+      </div>}
       <TemplateShelf items={presets} select={select} />
-      <div className="gift-strip">
-        <div
-          ref={rail}
-          onScroll={measure}
-          className={"gift-track" + (expanded ? " expanded" : "")}
-        >
-          {matches.map((i) => {
-            const preview = () => {
-              show(i);
-            };
-            return (
-              <article className={"gift-product theme" + i} key={i}>
-                <button
-                  type="button"
-                  style={paperStyle(looks[i])}
-                  className="plain tile"
-                  aria-label={w("Preview", "দেখুন", "معاينة") + " " + titles[i]}
-                  onClick={preview}
-                >
-                  {i === store.featured && (
-                    <b className="gift-pick">
-                      ♥ {w("Featured", "বিশেষ পছন্দ", "مختار")}
-                    </b>
-                  )}
-                  <GiftBackdrop id={i} />
-                  <Cover id={i} />
-                </button>
-                <div className="product-heading">
-                  <h3>{titles[i]}</h3>
-                  <strong>
-                    {store.payment.enabled
-                      ? "৳" + (store.payment.prices?.[i] ?? store.payment.price)
-                      : w("Free", "ফ্রি", "مجاناً")}
-                  </strong>
-                </div>
-                <p className="product-note">
-                  {looks[i]?.intro || lines(i, locale)[1]}
-                </p>
-                <div className="product-buttons">
-                  <button className="plain" onClick={preview}>
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      aria-hidden="true"
-                    >
-                      <path d="M2 12Q12 -4 22 12Q12 28 2 12Z" />
-                      <circle cx="12" cy="12" r="3.5" />
-                    </svg>
-                    {w("Preview", "দেখুন", "معاينة")}
-                  </button>
-                  <button className="personalize" onClick={() => select(i)}>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5M4 15l5 5" />
-                    </svg>
-                    {w("Personalize", "সাজান", "تخصيص")}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {!expanded &&
-          !(edges.start && edges.end) &&
-          matches.length > 1 &&
-          [-1, 1].map((d) => (
-            <button
-              key={d}
-              className={
-                "plain product-arrow " + (d === 1 ? "forward" : "back")
-              }
-              aria-label={
-                d === 1
-                  ? w("Next gift", "পরের গিফট", "الهدية التالية")
-                  : w("Previous gift", "আগের গিফট", "الهدية السابقة")
-              }
-              disabled={d === 1 ? edges.end : edges.start}
-              onClick={() => move(d)}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="m7 4 6 6-6 6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          ))}
-      </div>
-      {matches.length > 1 && (expanded || !(edges.start && edges.end)) && (
-        <button
-          className="plain view-gifts"
-          aria-expanded={expanded}
-          onClick={() => {
-            if (expanded) rail.current?.scrollIntoView({ block: "start" });
-            expand(!expanded);
-          }}
-        >
-          {expanded
-            ? w("Show fewer", "কম দেখুন", "عرض أقل")
-            : w("View all", "সব দেখুন", "عرض الكل") +
-              " (" +
-              matches.length +
-              ")"}
-        </button>
-      )}
-      {!matches.length && !presets.length && (
+      {store.loaded && !presets.length && (
         <p>
-          {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")}
+          {w("No matching gifts", "এই নামে থিম পাওয়া যায়নি", "لا توجد نتائج")} {live.length>0&&<button type="button" className="plain" onClick={()=>{search("");setCategory("")}}>{w("Clear filters","ফিল্টার মুছুন","مسح الفلاتر")}</button>}
         </p>
       )}
       <HomeSections />
-      {demo >= 0 && (
-        <dialog
-          className="sample film-modal"
-          ref={(el) => {
-            if (el && !el.open) el.showModal();
-          }}
-          onClose={() => show(-1)}
-        >
-          <div className="film-dialog">
-            <button
-              type="button"
-              className="plain dismiss-film"
-              aria-label={w("Close", "বন্ধ করুন", "إغلاق")}
-              onClick={() => show(-1)}
-            >
-              ×
-            </button>
-            <Film
-              key={demo}
-              title={titles[demo]}
-              card={{
-                theme: demo,
-                moon: demo === 0,
-                party: demo === 1,
-                edition: 2,
-                to: "",
-                from: "Obocas",
-                note: looks[demo]?.note || lines(demo, locale)[3],
-              }}
-            />
-            <button
-              onClick={() => {
-                select(demo);
-                show(-1);
-              }}
-            >
-              {w("Personalize", "নিজের মতো সাজান", "تخصيص")}
-            </button>
-          </div>
-        </dialog>
-      )}
     </section>
   );
 }
@@ -1126,105 +887,31 @@ function GiftGuide() {
   );
 }
 
+import { FaqSchema } from "./benefits";
 import { initialGuide } from "./guide";
 function HomeSections() {
   const lang = useLocale(),
     store = useShop();
   const blocks = store.guides[lang] ?? initialGuide(lang);
-  const [reviews, set] = useState<import("@/lib/member").Review[]>([]);
   useEffect(() => {
-    fetch("/api/member")
-      .then((r) => r.json())
-      .then((o) => set(o.reviews || []))
-      .catch(() => set([]));
-  }, []);
-  useEffect(() => {
-    if (store.loaded && ["#how", "#faq"].includes(location.hash))
+    if (store.loaded && location.hash === "#faq")
       document.querySelector(location.hash)?.scrollIntoView();
   }, [store.loaded]);
+  const faq = blocks.find(b => b.visible && b.kind === "faq");
+  const rows = faq?.rows.filter(r => r.title.trim() && r.body.trim());
+  if (!store.loaded || !faq || !rows?.length) return null;
   return (
-    <div className="pink-guide" hidden={!store.loaded}>
-      {blocks
-        .filter((b) => b.visible)
-        .map((b) => {
-          const heading = (
-            <>
-              {b.label && <small>{b.label}</small>}
-              {b.title && <h2>{b.title}</h2>}
-            </>
-          );
-          if (b.kind === "how")
-            return (
-              <section key={b.kind} className="steps" id="how">
-                {heading}
-                <div>
-                  {b.rows.map((r, i) => (
-                    <section key={i}>
-                      <div>
-                        <Drawing id={r.art} />
-                        <b>{(i + 1).toLocaleString(lang)}</b>
-                      </div>
-                      <h3>{r.title}</h3>
-                      <p>{r.body}</p>
-                    </section>
-                  ))}
-                </div>
-                <a className="make-link" href="#collection">
-                  {lang === "bn"
-                    ? "থিম বেছে নিন"
-                    : lang === "ar"
-                      ? "اختر قالباً"
-                      : "Choose a theme"}
-                  <span aria-hidden="true">→</span>
-                </a>
-              </section>
-            );
-          if (b.kind === "faq")
-            return (
-              <div key={b.kind} className="guide" id="faq">
-                {heading}
-                {b.rows.map((r, i) => (
-                  <details key={i}>
-                    <summary>{r.title}</summary>
-                    <p>{r.body}</p>
-                  </details>
-                ))}
-              </div>
-            );
-          const live = b.mode !== "samples" && reviews.length > 0;
-          if (!live && b.mode === "approved") return null;
-          return (
-            <section
-              key={b.kind}
-              className={live ? "reviews" : "reviews stationery"}
-            >
-              {live ? (
-                <>
-                  <small>{b.liveLabel}</small>
-                  <h2>{b.liveTitle}</h2>
-                </>
-              ) : (
-                heading
-              )}
-              <div>
-                {live
-                  ? reviews.slice(0, b.limit).map((r) => (
-                      <blockquote key={r.id} dir="auto">
-                        {"★".repeat(r.stars)} · {r.message}
-                      </blockquote>
-                    ))
-                  : b.rows.map((r, i) => (
-                      <LetterSample
-                        key={i}
-                        title={r.title}
-                        body={r.body}
-                        index={i}
-                      />
-                    ))}
-              </div>
-            </section>
-          );
-        })}
+    <div className="pink-guide">
+      <div className="guide" id="faq">
+        {faq.title.trim() && <h2>{faq.title}</h2>}
+        <FaqSchema rows={rows}/>
+        {rows.map((r, i) => (
+          <details key={i}>
+            <summary>{r.title}</summary>
+            <p>{r.body}</p>
+          </details>
+        ))}
+      </div>
     </div>
   );
 }

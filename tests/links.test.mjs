@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { saveGift, loadGift, seal } from "../src/lib/card.ts";
+import { giftUrl, saveGift, loadGift, seal } from "../src/lib/card.ts";
 import worker from "../worker/index.mjs";
 test("encrypted short links, legacy links and passwords", async (t) => {
   const db = new DatabaseSync(":memory:");
@@ -100,4 +100,14 @@ test("all themes and encrypted media take the object storage route", async (t) =
   await assert.rejects(
     loadGift(await seal({ ...card, photos: ["javascript:bad"] }, ""), ""),
   );
+});
+
+test("sharing accepts only short OBocas gift URLs", () => {
+  const token = "g" + "a".repeat(22);
+  for (const locale of ["bn", "en", "ar"])
+    assert.equal(giftUrl(locale, token), `https://obocas.com/${locale}/#${token}`);
+  for (const value of ["about:srcdoc?lang=en", "data:text/html,x", token + "?to=x"]) {
+    assert.throws(() => giftUrl("en", value));
+    assert.throws(() => giftUrl(value, token));
+  }
 });

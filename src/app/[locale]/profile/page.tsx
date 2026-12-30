@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "../feedback";
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Bar, Foot, useShop, useCopy } from "../shop";
@@ -23,7 +24,7 @@ export default function Profile() {
     titles = useTitles(),
     shop = useShop();
   const [info, set] = useState<Info | null>(null),
-    [message, say] = useState(""),
+    [feedback, say, confirmSave] = useFeedback(),
     [busy, wait] = useState(false);
   const failed = w("Please try again", "আবার চেষ্টা করুন", "حاول مجددًا");
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function Profile() {
         return;
       }
       set(await r.json());
-      say(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
+      confirmSave(w("Saved", "সেভ হয়েছে", "تم الحفظ"));
     } catch {
       say(failed);
     } finally {
@@ -62,7 +63,7 @@ export default function Profile() {
     }
   }
   return (
-    <div className="studio">
+    <div className="studio profile-page">
       <Bar route="profile/" />
       <div className="room">
         <h1>{w("My profile", "আমার প্রোফাইল", "ملفي الشخصي")}</h1>
@@ -220,7 +221,7 @@ export default function Profile() {
             </fieldset>
           </form>
         )}
-        <p role="status">{message}</p>
+        {feedback}
       </div>
       <Foot />
     </div>

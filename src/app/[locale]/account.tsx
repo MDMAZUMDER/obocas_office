@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "./feedback";
 import { useEffect, useRef, useState } from "react";
 import { createKey, member, type Shelf } from "@/lib/member";
 import { historyLinks, useWords } from "./extras";
@@ -34,7 +35,7 @@ export function Account({
     [showKey, show] = useState(false);
   const [data, update] = useState(empty),
     [busy, wait] = useState(false),
-    [status, notify] = useState(""),
+    [feedback, notify, confirmSave] = useFeedback(),
     [local, setLocal] = useState<string[]>([]);
   const [google, setGoogle] = useState<{ key: string; name: string } | null>(
     null,
@@ -70,9 +71,9 @@ export function Account({
         } catch {}
       }
       if (action === "create") show(true);
-      if (action === "save") notify(sent);
+      if (action === "save") confirmSave(sent);
       if (action === "review")
-        notify(
+        confirmSave(
           w(
             "Submitted for review",
             "পর্যালোচনার জন্য পাঠানো হয়েছে",
@@ -361,7 +362,7 @@ export function Account({
                         navigator.clipboard
                           .writeText(key)
                           .then(() =>
-                            notify(w("Copied", "কপি হয়েছে", "تم النسخ")),
+                            confirmSave(w("Copied", "কপি হয়েছে", "تم النسخ")),
                           )
                           .catch(() =>
                             notify(
@@ -408,7 +409,7 @@ export function Account({
                                   );
                                   update(result);
                                 }
-                              notify(sent);
+                              confirmSave(sent);
                               type("");
                             } catch {
                               notify(
@@ -552,7 +553,7 @@ export function Account({
               </>
             )}
           </fieldset>
-          <div role="status">{busy ? "…" : status}</div>
+          {busy ? <span role="status">…</span> : feedback}
         </div>
       </dialog>
     </div>

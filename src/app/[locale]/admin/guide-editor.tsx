@@ -1,3 +1,4 @@
+import {ask} from "../ask";
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { initialGuide, type Block, type Row } from "../guide";
@@ -243,8 +244,8 @@ export default function GuideEditor({
       <button
         type="button"
         className="plain"
-        onClick={() => {
-          if (confirm(reset)) {
+        onClick={async () => {
+          if (await ask(reset)) {
             const next = { ...guides };
             delete next[lang];
             change(next);

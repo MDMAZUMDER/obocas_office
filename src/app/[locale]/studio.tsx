@@ -1,5 +1,7 @@
 "use client";
-import { Checkout } from "./payments";
+import {archive} from "@/lib/archive";
+import type {Field} from "./shop";
+
 import { paperStyle, Bar, Foot, useShop, type Template } from "./shop";
 import { Drawing } from "./illustrations";
 import { Opening } from "./opening";
@@ -10,6 +12,7 @@ import { Bear, Birthday } from "./birthday";
 import { Account } from "./account";
 import { useEffect, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { QRCodeCanvas } from "qrcode.react";
 import {
   Story,
@@ -21,7 +24,10 @@ import {
   useWords,
   historyLinks,
 } from "./extras";
-import { Card, loadGift, prepareGift, publishGift } from "@/lib/card";
+import { Card, giftUrl, loadGift, prepareGift, publishGift } from "@/lib/card";
+import { TemplatePreview, SchemaForm, reviewMissing, slugOf, nameOf } from "./template-system";
+import { defaultsFor } from "@/lib/templateSchema.mjs";
+const Checkout = dynamic(() => import("./payments").then(m => m.Checkout));
 
 function Parcel() {
   return (
@@ -49,9 +55,11 @@ function Parcel() {
 export default function Studio({
   pink = false,
   recipientOnly = false,
+  editRoute = false,
 }: {
   pink?: boolean;
   recipientOnly?: boolean;
+  editRoute?: boolean;
 }) {
   const shop = useShop();
   const Gallery = pink ? PinkLibrary : Library;
@@ -60,6 +68,10 @@ export default function Studio({
   const [draft, stage] = useState<Awaited<
     ReturnType<typeof prepareGift>
   > | null>(null);
+  const [archiveReady,ready]=useState(true);
+  const [fields,setFields]=useState<Field[]>();
+  const [pkg,setPkg]=useState<Template>();
+  const [missing,setMissing]=useState<string[]>([]);
   const [item, setItem] = useState("0");
   const [order, setOrder] = useState("");
   const [card, set] = useState<Card>({ theme: 0, from: "", to: "", note: "" });
@@ -68,9 +80,8 @@ export default function Studio({
     [password, pass] = useState(""),
     [url, share] = useState("");
   const [unlocked, unlock] = useState(false);
-  const editScroll = useRef(0);
+  const draftExamples=useRef<Record<string,string|undefined>>({});
   const qr = useRef<HTMLCanvasElement>(null);
-  const [phone, seePhone] = useState(false);
   const [testing, preview] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -172,26 +183,56 @@ export default function Studio({
     [remembered, remember] = useState(false);
   function editTheme(theme: number, template?: Template) {
     if(theme===1 && !template && lock==="none") chooseLock("pin");
+    preview(!!template?.html);
+    setFields(undefined); setPkg(template); setMissing([]);
+    ready(!template?.html?.startsWith("zip:"));
+    const applyPkg=(t:Template)=>{
+      setPkg({...template,...t,id:template!.id,live:template!.live,theme:template!.theme});
+      setFields(t.fields);
+      let draft:any=null;
+      try{draft=JSON.parse(localStorage.getItem("obocas-draft-"+template!.id)||"null")}catch{}
+      const defaults=defaultsFor(t.sections||[],locale);
+      const samples=t.slug==="anniversary-surprise"?{
+        headline:w("Happy anniversary","শুভ বিবাহবার্ষিকী","ذكرى زواج سعيدة"),
+        flips1:w("Your laugh","তোমার হাসি","ضحكتك"),flips2:w("Our late-night talks","আমাদের রাতের গল্প","أحاديثنا الليلية"),flips3:w("The way you listen","তুমি যেভাবে আমার কথা শোনো","حسن استماعك"),
+        secret:w("I choose you again","আবারও তোমাকেই বেছে নেব","أختارك من جديد"),
+        secretSub:w("Today and every day","আজ আর প্রতিদিন","اليوم وكل يوم")
+      }:{};
+      const restored={...draft?.custom};
+      for(const key of ["language","locale","lang"]) delete restored[key];
+      // Re-localize untouched examples while retaining personal edits.
+      const examples=draft?.examples||defaultsFor(t.sections||[],draft?.custom?.language||locale);
+      for(const [key,value] of Object.entries(examples))
+        if(restored[key]===value) delete restored[key];
+      draftExamples.current={...samples,...defaults};
+      set((prev)=>({...prev,
+        to:draft?.to||prev.to, from:draft?.from||prev.from,
+        note:(draft?.note===draft?.examples?.letter?undefined:draft?.note)??(defaults.letter||prev.note||(defaults.message?"":template!.note)||""),
+        photos:draft?.photos||prev.photos, captions:draft?.captions||prev.captions,
+        custom:{...samples,...defaults,...restored}}));
+      ready(true);
+    };
+    if(template?.sections)applyPkg(template);
+    else if(template?.html?.startsWith("zip:"))archive(template.html.slice(4)).then(applyPkg).catch(()=>fail(w("Template unavailable","টেমপ্লেট খোলা যায়নি","التصميم غير متاح")));
     setItem(template?.id ?? String(theme));
-    seePhone(false);
     set((prev) => ({
       ...prev,
       theme,
+      custom:template?.sections ? prev.custom : {}, language:locale,
       edition: 2,
       moon: theme === 0 && !template,
       party: theme === 1 && !template,
       audience: theme >= 18 ? prev.audience : undefined,
       design: template
         ? {
-            title: template.title,
+            title: template.id==="tfb9e6856d4d443a1"?w("Anniversary Surprise","অ্যানিভার্সারি সারপ্রাইজ","مفاجأة ذكرى الزواج"):template.title,
             html: template.html,
             intro: template.intro,
             color: template.color,
           }
         : undefined,
       note:
-        prev.note ||
-        template?.note ||
+        (template?.sections ? prev.note : prev.note || template?.note) ||
         (!template && shop.designs[theme]?.note) ||
         "",
     }));
@@ -212,56 +253,48 @@ export default function Studio({
   useEffect(() => {
     if (!shop.loaded) return;
     const query = new URLSearchParams(location.search);
-    const theme = query.get("create");
-    if (!location.hash && theme?.startsWith("t")) {
-      const preset = shop.templates.find((t) => t.id === theme);
-      if (preset && !shop.paused) editTheme(preset.theme, preset);
-      history.replaceState(null, "", location.pathname);
-    }
-    if (
-      !location.hash &&
-      theme !== null &&
-      /^(?:[0-9]|1[0-9]|20)$/.test(theme)
-    ) {
-      if (!shop.hidden.includes(Number(theme)) && !shop.paused)
-        editTheme(Number(theme));
-      history.replaceState(null, "", location.pathname);
+    const theme = query.get("edit") || query.get("create");
+    const slug = editRoute ? location.pathname.split("/").filter(Boolean).pop() : null;
+    if (!location.hash && (slug || theme?.startsWith("t"))) {
+      const preset = shop.templates.find((t) => slug ? slugOf(t)===slug : t.id === theme);
+      if (preset?.live && shop.payment.prices[preset.id]>0 && !shop.paused) editTheme(preset.theme, preset);
+      else if(slug) fail(w("Template unavailable","টেমপ্লেটটি পাওয়া যাচ্ছে না","القالب غير متاح"));
+      if(theme) history.replaceState(null, "", location.pathname);
     }
   }, [shop.loaded]);
+  useEffect(()=>{
+    if(archiveReady&&pkg&&!fragment&&!url){try{localStorage.setItem("obocas-draft-"+pkg.id,JSON.stringify({examples:draftExamples.current,to:card.to,from:card.from,note:card.note,custom:card.custom,photos:card.photos,captions:card.captions}))}catch{}}
+  },[archiveReady,pkg?.id,card.to,card.from,card.note,card.custom,card.photos,card.captions]);
   async function chooseTheme(theme: number, template?: Template) {
-    if (shop.paused || shop.hidden.includes(theme)) {
+    if (!template || shop.paused || shop.hidden.includes(theme)) {
       window.alert(
         w("Creation is paused.", "আপাতত গিফট তৈরি বন্ধ।", "الإنشاء متوقف مؤقتاً"),
       );
       return;
     }
-    try {
-      const response = await fetch("/api/session", { cache: "no-store" });
-      if (response.status === 401) {
-        location.assign(
-          location.pathname + "?create=" + (template?.id ?? theme),
-        );
-        return;
-      }
-      if (!response.ok) throw Error();
-      editTheme(theme, template);
-    } catch {
-      window.alert(w("Please retry.", "আবার চেষ্টা করুন।", "حاول مجددًا."));
-    }
+    editTheme(theme, template);
   }
+  const draftDialog = useRef<HTMLDialogElement>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const review=useRef<HTMLDialogElement>(null);
+  const [login,requireLogin]=useState(false);
   function switchStep(next: typeof draft) {
     stage(next);
     setOrder("");
     fail("");
     preview(false);
-    seePhone(false);
     requestAnimationFrame(() =>
       document
         .querySelector(".composer")
         ?.scrollIntoView({ behavior: "instant" }),
     );
   }
-  async function submit() {
+  function invalidMusic() {
+    const input = document.querySelector<HTMLInputElement>('input[name="musicUrl"][aria-invalid="true"]');
+    input?.focus();
+    return !!input;
+  }
+  async function submit(confirmed=false) {
     if (busy || (draft && !order)) return;
     wait(true);
     fail("");
@@ -273,6 +306,20 @@ export default function Studio({
         unlock(true);
         pass("");
       } else {
+        if(!draft&&pkg){
+          if (invalidMusic()) return;
+          const miss=reviewMissing(pkg,card);
+          if(miss.length){setMissing(miss.map(f=>f.label[locale as "bn"|"en"|"ar"]||f.label.en));
+            document.querySelector(".schema-form")?.scrollIntoView({behavior:"smooth"});return}
+          setMissing([]);
+        }
+        if(!draft){
+          if(pkg&&!confirmed){review.current?.showModal();return}
+          const session=await fetch("/api/session",{cache:"no-store"});
+          if(session.status===401){requireLogin(true);return}
+          if(!session.ok) throw Error();
+          requireLogin(false);
+        }
         const prepared =
           draft ??
           (await prepareGift(
@@ -290,19 +337,13 @@ export default function Studio({
           switchStep(prepared);
           return;
         }
-        const link =
-          location.origin +
-          "/" +
-          locale +
-          "/#" +
-          (await publishGift(
-            prepared,
-            shop.payment.enabled ? order : undefined,
-            item,
-          ));
+        const link = giftUrl(
+          locale,
+          await publishGift(prepared, shop.payment.enabled ? order : undefined, item),
+        );
         stage(null);
-        if (link.length > 2300) throw Error();
         setOrder("");
+        if(pkg)try{localStorage.removeItem("obocas-draft-"+pkg.id)}catch{}
         share(link);
         remember(false);
         copy(false);
@@ -431,6 +472,7 @@ export default function Studio({
         )}
       </section>
     );
+  if(editRoute&&browse&&!fragment)return <><Bar/><p role="status">{error||w("Loading…","লোড হচ্ছে…","جار التحميل…")}</p></>;
   return (
     <div
       className={
@@ -442,12 +484,7 @@ export default function Studio({
       }
     >
       {!pink && !fragment && browse && <Banner />}
-      {!fragment && <Bar route={pink ? "pink/" : ""} />}
-      {!fragment && browse && shop[locale as "bn" | "en" | "ar"] && (
-        <p className="shop-note" dir="auto">
-          {shop[locale as "bn" | "en" | "ar"]}
-        </p>
-      )}
+      {!fragment && <Bar route={editRoute&&pkg?"edit/"+slugOf(pkg)+"/":""} />}
       {!fragment && shop.paused && (
         <p className="shop-note">
           {w(
@@ -464,7 +501,12 @@ export default function Studio({
       )}
       {!fragment && browse ? (
         <>
-          {pink && <Birthday choose={chooseTheme} />}
+
+          {pink && <Birthday choose={() => {
+            const item = shop.templates.find(t => t.live && t.theme === shop.featured && shop.payment.prices[t.id] > 0);
+            if (item) location.assign(`/${locale}/edit/${slugOf(item)}/`);
+            else document.getElementById("collection")?.scrollIntoView();
+          }} />}
           <Gallery select={chooseTheme} />
         </>
       ) : (
@@ -474,61 +516,32 @@ export default function Studio({
             (fragment
               ? "recipient"
               : editing
-                ? "composer" + (phone ? " showing-phone" : "")
+                ? "composer" + (pkg ? " template-editor" : "")
                 : "")
           }
         >
           {editing ? (
             <>
-              <div className="preview-switch">
-                <button
-                  className="plain"
-                  aria-pressed={!phone}
-                  onClick={() => {
-                    if (!phone) return;
-                    seePhone(false);
-                    preview(false);
-                    requestAnimationFrame(() =>
-                      window.scrollTo({
-                        top: editScroll.current,
-                        behavior: "instant",
-                      }),
-                    );
-                  }}
-                >
-                  {w("Edit", "সাজান", "تعديل")}
+              {!draft && <button type="button" className="draft-preview-button" aria-haspopup="dialog"
+                onClick={() => {
+                  if (invalidMusic()) return;
+                  setPreviewOpen(true);
+                  draftDialog.current?.showModal();
+                }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+                {w("Preview", "প্রিভিউ", "معاينة")}
+              </button>}
+              <dialog ref={draftDialog} className="draft-preview"
+                aria-label={w("Preview", "প্রিভিউ", "معاينة")}
+                onClose={() => { setPreviewOpen(false); preview(false); }}>
+                <button type="button" className="dialog-secondary" aria-label={w("Back to editing", "সম্পাদনায় ফিরুন", "العودة للتعديل")} onClick={() => draftDialog.current?.close()}>
+                  ×
                 </button>
-                <button
-                  className="plain"
-                  aria-pressed={phone}
-                  onClick={() => {
-                    if (phone) return;
-                    editScroll.current = window.scrollY;
-                    seePhone(true);
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector(".composer")
-                        ?.scrollIntoView({ behavior: "instant" }),
-                    );
-                  }}
-                >
-                  {w("Mobile preview", "মোবাইল প্রিভিউ", "معاينة الهاتف")}
-                </button>
-              </div>
-              <aside className="live-device">
-                <div className="device-heading">
-                  <i />
-                  {w("Live preview", "লাইভ প্রিভিউ", "معاينة مباشرة")}
-                </div>
-                <div className="device-frame">
-                  <div
-                    className="device-screen"
-                    key={testing ? "opening" : "card"}
-                  >
-                    {gift}
-                  </div>
-                </div>
-                <button
+                <div className="draft-content">
+                  {previewOpen && (pkg?.html ? <TemplatePreview template={pkg} card={card}/> : <><div className="device-screen">{gift}</div>
+                  <button
                   type="button"
                   className="plain try-opening"
                   onClick={() => preview(!testing)}
@@ -536,8 +549,10 @@ export default function Studio({
                   {testing
                     ? w("Back to card", "কার্ডে ফিরুন", "العودة للبطاقة")
                     : w("Try the opening", "গিফট খুলে দেখুন", "جرّب فتح الهدية")}
-                </button>
-              </aside>
+                </button></>)}
+                </div>
+              </dialog>
+
             </>
           ) : (
             gift
@@ -546,6 +561,8 @@ export default function Studio({
             <section className="panel ready">
               <h1>{t("ready")}</h1>
               <p>{hint}</p>
+              {shop.payment.enabled&&<strong role="status">{w("Payment confirmed · Save your link and QR","পেমেন্ট নিশ্চিত · লিংক ও কিউআর রাখুন","تم تأكيد الدفع · احفظ الرابط والرمز")}</strong>}
+              {!limited&&<p>{w("No automatic expiry","নির্দিষ্ট মেয়াদ নেই","بلا انتهاء تلقائي")}</p>}
               {limited && (
                 <p>
                   {w(
@@ -688,22 +705,22 @@ export default function Studio({
             >
               <small>
                 {w(
-                  "Step 2 of 2 · Payment",
-                  "ধাপ ২/২ · পেমেন্ট",
-                  "الخطوة ٢ من ٢ · الدفع",
+                  "Step 2 of 2",
+                  "ধাপ ২/২",
+                  "الخطوة ٢ من ٢",
                 )}
               </small>
-              <h1>{w("Your gift is ready", "গিফট প্রস্তুত", "هديتك جاهزة")}</h1>
+              <h1>{w("Checkout", "পেমেন্ট", "الدفع")}</h1>
               <div className="checkout-summary">
-                <span aria-hidden="true">
+                {!pkg && <span aria-hidden="true">
                   {card.edition === 2 ? (
                     <Art id={card.theme} />
                   ) : (
                     <Drawing id={card.theme} />
                   )}
-                </span>
+                </span>}
                 <div>
-                  <strong dir="auto">{title}</strong>
+                  <strong dir="auto">{pkg ? nameOf(pkg,locale) : title}</strong>
                   <div>
                     <bdi>{card.to}</bdi>
                   </div>
@@ -717,14 +734,9 @@ export default function Studio({
                   {w("Edit", "সম্পাদনা", "تعديل")}
                 </button>
               </div>
-              <p>
-                {w(
-                  "Keep this page open. After payment, get your link and QR code.",
-                  "পেজটি খোলা রাখুন। পেমেন্ট যাচাই হলে লিংক ও কিউআর কোড পাবেন।",
-                  "أبقِ الصفحة مفتوحة. بعد التحقق احصل على الرابط ورمز QR.",
-                )}
-              </p>
               <Checkout item={item} ready={setOrder} />
+              <p>{limited?w("Link valid for 90 days","লিংকের মেয়াদ ৯০ দিন","الرابط صالح لمدة ٩٠ يومًا"):w("No automatic expiry","নির্দিষ্ট মেয়াদ নেই","بلا انتهاء تلقائي")}</p>
+              <p>{w("Already paid? Keep your TrxID and check status before paying again.","পেমেন্ট করেছেন? TrxID রাখুন। আবার দেওয়ার আগে স্ট্যাটাস দেখুন।","دفعت بالفعل؟ احتفظ برقم المعاملة وتحقق من الحالة قبل الدفع مجددًا.")} <a href={`/${locale}/support/`} target="_blank" rel="noopener">{w("Support","সহায়তা","الدعم")}</a></p>
               <button disabled={busy || !order}>
                 {busy
                   ? "…"
@@ -738,6 +750,9 @@ export default function Studio({
           ) : (
             <form
               className="panel"
+              onInvalidCapture={() => {
+                if (pkg && !draft) setMissing(reviewMissing(pkg, card).map(f => f.label[locale as "bn"|"en"|"ar"] || f.label.en));
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 void submit();
@@ -753,14 +768,27 @@ export default function Studio({
                           "الخطوة ١ من ٢ · تصميم الهدية",
                         ) +
                         " · ৳" +
-                        (shop.payment.prices?.[item] ?? shop.payment.price)
+                        shop.payment.prices[item]
                       : t("free")}
                   </small>
-                  <h1>{title}</h1>
+                  <h1>{pkg?nameOf(pkg,locale):title}</h1>
+                  {pkg&&<>
+                    <dialog className="gift-review" ref={review} aria-labelledby="review-title">
+                      <h2 id="review-title">{w("Review your gift","গিফট দেখে নিন","راجع هديتك")}</h2>
+                      <strong>{nameOf(pkg,locale)} · ৳{shop.payment.prices[item]}</strong>
+                      <p><bdi>{card.from}</bdi> {locale==="ar"?"←":"→"} <bdi>{card.to}</bdi></p>
+                      <blockquote dir="auto">{card.note}</blockquote>
+                      <p>{w("Photos","ছবি","الصور")} · {card.photos?.length||0} · {limited?w("90 days","৯০ দিন","٩٠ يوماً"):w("No automatic expiry","নির্দিষ্ট মেয়াদ নেই","بلا انتهاء تلقائي")}</p>
+                      <div className="review-actions">
+                        <button type="button" className="dialog-secondary" onClick={()=>review.current?.close()}>{w("Edit","সম্পাদনা","تعديل")}</button>
+                        <button type="button" onClick={()=>{review.current?.close();void submit(true)}}>{w("Checkout","পেমেন্টে যান","الدفع")}</button>
+                      </div>
+                    </dialog></>}
                   <button
                     className="plain change"
                     type="button"
                     onClick={() => {
+                      if(editRoute){location.assign("/"+locale+"/templates/");return}
                       preview(false);
                       showLibrary(true);
                       requestAnimationFrame(() =>
@@ -792,53 +820,28 @@ export default function Studio({
                       />
                     </label>
                   )}
+                  {pkg?.sections?.length ? <SchemaForm template={pkg} card={card} set={set} busy={wait}/> : (<>
                   <div className="names">
                     {(["to", "from"] as const).map((k) => (
-                      <label key={k}>
-                        {k === "to" && card.theme >= 18
-                          ? w(
-                              "Creator or page name",
-                              "ক্রিয়েটর বা পেজের নাম",
-                              "اسم الصفحة",
-                            )
-                          : t(k)}
-                        <input
-                          required
-                          pattern=".*\S.*"
-                          maxLength={40}
-                          value={card[k]}
-                          onChange={(e) =>
-                            set({ ...card, [k]: e.target.value })
-                          }
-                        />
+                      <label key={k}>{t(k)}
+                        <input required pattern=".*\S.*" maxLength={40} value={card[k]}
+                          onChange={(e) => set({ ...card, [k]: e.target.value })} />
                       </label>
                     ))}
                   </div>
-                  <label>
-                    {t("message")} · {card.note.length}/1500
-                    <textarea
-                      required
-                      maxLength={1500}
-                      rows={3}
-                      value={card.note}
-                      onChange={(e) => set({ ...card, note: e.target.value })}
-                    />
+                  <label>{t("message")} · {card.note.length}/1500
+                    <textarea required maxLength={1500} rows={3} value={card.note}
+                      onChange={(e) => set({ ...card, note: e.target.value })} />
                   </label>
-                  <fieldset disabled={busy}>
-                    <label className="limit">
-                      <input
-                        type="checkbox"
-                        checked={limited}
-                        onChange={(e) => limit(e.target.checked)}
-                      />
-                      {w(
-                        "Expire link in 90 days",
-                        "৯০ দিন পর লিংক বন্ধ করুন",
-                        "إيقاف الرابط بعد ٩٠ يوماً",
-                      )}
-                    </label>
-                    <Editor card={card} set={set} busy={wait} />
-                  </fieldset>
+                  <Editor card={card} set={set} busy={wait} />
+                  </>)}
+                  <label className="limit">
+                    <input type="checkbox" checked={limited} onChange={(e) => limit(e.target.checked)} />
+                    {w("Expire link in 90 days","৯০ দিন পর লিংক বন্ধ করুন","إيقاف الرابط بعد ٩٠ يوماً")}
+                  </label>
+                  {missing.length>0&&<div role="alert" className="missing-review">
+                    <strong>{w("Please complete:","এগুলো পূরণ করুন:","يرجى إكمال:")}</strong>
+                    <ul>{missing.map(m=><li key={m}>{m}</li>)}</ul></div>}
                 </>
               )}
               {!fragment && (
@@ -920,32 +923,25 @@ export default function Studio({
                       fail("");
                     }}
                   />
-                  {pin && !fragment && (
-                    <small>
-                      {w(
-                        "For sensitive gifts, use a long password.",
-                        "ব্যক্তিগত তথ্য থাকলে দীর্ঘ পাসওয়ার্ড ব্যবহার করুন।",
-                        "للهدايا الحساسة استخدم كلمة مرور طويلة.",
-                      )}
-                    </small>
-                  )}
                 </label>
               )}
-              {!fragment && <p>{hint}</p>}
+              {login && !fragment && <aside role="status">
+                <a href={`/${locale}/profile/`} target="_blank" rel="noopener">{w("Sign in with Google ↗","Google লগইন ↗","تسجيل الدخول عبر Google ↗")}</a>
+              </aside>}
               <button
                 disabled={
                   busy ||
                   invalidPin ||
-                  (!fragment && (!card.note.trim() || !shop.loaded))
+                  (!fragment && (!archiveReady || (!pkg&&!card.note.trim()) || !shop.loaded))
                 }
               >
                 {busy
                   ? "…"
                   : !fragment && shop.payment.enabled
                     ? w(
-                        "Finish gift & continue to payment",
-                        "গিফট তৈরি করে পেমেন্টে যান",
-                        "إكمال الهدية والدفع",
+                        "Review gift",
+                        "গিফট দেখে নিন",
+                        "مراجعة الهدية",
                       )
                     : t(fragment ? "open" : "generate")}
               </button>
@@ -975,9 +971,6 @@ export default function Studio({
           <b>obocas.com</b>
           <button className="plain" onClick={() => jump("collection")}>
             {w("Themes", "থিম", "القوالب")}
-          </button>
-          <button className="plain" onClick={() => jump("how")}>
-            {w("How it works", "কীভাবে বানাবেন", "الخطوات")}
           </button>
           <button className="plain" onClick={() => jump("faq")}>
             FAQ

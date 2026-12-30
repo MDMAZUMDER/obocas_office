@@ -356,6 +356,7 @@ async function signed(page, customer = false, google = true) {
     "0016_permissions",
     "0017_team_activity",
     "0018_selected_slips",
+    "0019_heart_tree",
   ])
     db.exec(readFileSync("drizzle/" + name + ".sql", "utf8"));
   if (customer) {
@@ -735,8 +736,8 @@ test("live phone editor", async ({ page }, info) => {
     mimeType: "image/png",
     buffer: picture,
   });
+  await page.locator(".draft-preview-button").tap();
   await expect(page.locator(".device-screen .wall img")).toHaveCount(1);
-  await page.locator(".preview-switch button").last().tap();
   await expect(page.locator(".device-screen .letter")).toContainText("বৃষ্টি");
   await fit(page);
   await page.screenshot({
@@ -747,7 +748,7 @@ test("live phone editor", async ({ page }, info) => {
   await page.locator(".try-opening").tap();
   await expect(page.locator(".device-screen .screen-play")).toBeVisible();
   await page.locator(".try-opening").tap();
-  await page.locator(".preview-switch button").first().tap();
+  await page.locator(".draft-preview .dialog-secondary").first().tap();
   await expect(page.locator(".names input").first()).toHaveValue("নীলা");
   await page.setViewportSize({ width: 1366, height: 940 });
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -758,6 +759,7 @@ test("live phone editor", async ({ page }, info) => {
     animations: "disabled",
   });
   await page.locator(".names input").first().fill("লাবণ্য");
+  await page.locator(".draft-preview-button").click();
   await expect(page.locator(".device-screen article small")).toHaveText(
     "লাবণ্য",
   );
